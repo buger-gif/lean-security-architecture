@@ -1,0 +1,14 @@
+name = "SecarchAdapterIdentity"
+version = "0.1.0"
+defaultTargets = ["SecarchAdapterIdentity"]
+
+[[lean_lib]]
+name = "SecarchAdapterIdentity"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchTrustBoundary"
+path = "../../theory/secarch-trust-boundary"

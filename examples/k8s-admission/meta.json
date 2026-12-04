@@ -12,7 +12,7 @@
   "lane_mode": "solo",
   "claim_status": "conditional",
   "decision": "go-with-controls",
-  "decision_grade": "B",
+  "decision_grade": "A",
   "deficit": [
     {
       "gap": "例外台账尚未建立（HC1/P1 未满足）：命名空间例外、豁免与到期复核仍是手工评审，没有可审计台账。",
@@ -21,16 +21,16 @@
       "closing_evidence": "lanes/governance.md §5 例外台账登记表与首轮双签审批样例；proof-certificate.md §2 P1 改为“已满足”"
     },
     {
-      "gap": "12 条未建模向量的承担控制只有 E0/E1 证据，未达到 E2：运行时检测与节点基线尚未复跑。",
+      "gap": "12 条未建模向量的承担控制只有 E0/E1 证据，未达到 S 档要求的「关键假设 ≥E2 且至少一项由 I≥I2 独立验证」：运行时检测与节点基线尚未复跑。",
       "owner": "sre-runtime",
       "due": "2027-03-31",
-      "closing_evidence": "lanes/evidence.md 新增 E-8 至 E-12 的可复跑命令、输出与采集时间；proof-certificate.md §11 证据等级更新"
+      "closing_evidence": "lanes/evidence.md 新增 E-8 至 E-12 的可复跑命令、输出与采集时间，并由 I≥I2 复核复跑；proof-certificate.md §11 证据等级更新；满足后重评 §13.1 的 S5"
     },
     {
-      "gap": "本 case 尚无独立 reviewer（当前为作者自证），不满足 A 级要求的独立验证（I3）。",
+      "gap": "本 case 尚无 I≥I2 非作者评审：当前为作者自证（I1）。A 档不设独立评审门槛（自证允许但须如实披露 I1 与 COI），S 档要求非作者评审 I≥I2 + COI。",
       "owner": "security-architecture-review",
       "due": "2027-06-30",
-      "closing_evidence": "review.md 由非作者签署 + lanes/governance.md §3 COI 声明与 §5 四方一致核对记录"
+      "closing_evidence": "review.md 由非作者以 I≥I2 签署 + lanes/governance.md §3 COI 声明与 §5 四方一致核对记录；满足后重评 §13.1 的 S6"
     }
   ],
   "coverage": {

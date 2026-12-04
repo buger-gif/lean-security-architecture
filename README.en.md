@@ -17,7 +17,18 @@ _English translation. The default README is [Simplified Chinese](README.md)._
 - **This is not a certification, an audit opinion, or a compliance conclusion.** It does not prove that a system is secure. It produces model-level evidence, with assumptions and coverage stated explicitly.
 - **No warranty.** The repository is a methodology plus a small verified model; its validity depends on the model being faithful and the assumptions being true.
 
-What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the decision grade is B (conditional).* Every output is phrased this way.
+What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the decision grade is A (theoretical maximum, not yet verified in deployment).* Every output is phrased this way.
+
+### What the decision grades (S / A / B / C) mean
+
+| Grade | Meaning | How it can be used |
+|---|---|---|
+| **S** | **Verification passed**: beyond the machine-checked model, implementation-level verification evidence exists (proof-to-code/version binding, code review, unit tests, telemetry, red teaming), coverage is measured at 100%, critical assumptions are >=E2 with at least one independent I>=I2 check, and a non-author review at I>=I2 is recorded. | May `go` under the stated conditions. |
+| **A** | **Theoretical maximum**: model-level proved or conditional, with every theoretical gap (assumptions, coverage, preconditions, residual risks) registered with owner/due; not verified in deployment. **A is the highest grade pure theoretical analysis can reach.** | `go-with-controls` / `pilot`. |
+| **B** | **Not verified**: no model / `unknown`, unregistered critical gaps, `unavailable` evidence, or net benefit unproven/zero; does not constitute a passed check. | Argument reference / pre-study only, or `pilot` / `defer`. |
+| **C** | **Excluded**: counterexample, refuted key assumption, failed hard constraint, or an uncompensated negative benefit. | Must be `no-go`; cannot be rescued by other passing theorems. |
+
+The legacy A/B/C/D scale has shifted up one level (old A to S, old B to A, old C to B, old D to C). A grade measures evidence completeness and decision-readiness only; it does not measure whether the design is worth doing relative to the status quo — that is the net-benefit gate in `references/method.md` section 1.6. See `references/method.md` sections 1.3-1.6, `references/glossary.md`, and the grade quick reference in `references/certificate-template.md`.
 
 **Contents:** [Why](#why-this-exists) · [What you get](#what-you-get) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
 
@@ -34,30 +45,20 @@ Security architecture reviews usually fail in one of four ways. This repository 
 
 ## What you get
 
-A generated case is a self-contained directory (18 files; 22 with `--lean`):
+A generated case is a self-contained directory (18 files; 22 with `--lean`) covering the W0–W5 outputs:
 
 ```text
 cases/<case-id>/
-├── meta.json                  # machine-readable: lane_mode, claim_status, decision, grade
-├── decision-brief.md          # W0: question, constraints, owner, kill criteria
-├── threat-model.md
-├── assumptions.md             # assumption ledger seed
-├── decision-matrix.md         # W3: hard constraints first, then weights
-├── tradeoff.md
-├── adr.md                     # architecture decision record
+├── meta.json, decision-brief.md, threat-model.md, assumptions.md
 ├── lanes/{logic,attack,evidence,ops,governance}.md
 ├── options/{O0-status-quo,O1-minimal,O2-target}/option-card.md
-├── proof-certificate.md       # 14 fixed sections, conclusion card first
-├── review.md
-├── decision.md                # one-page decision card
-└── lean/                      # only with --lean
-    ├── lakefile.toml
-    ├── lean-toolchain
-    ├── Contract.lean
-    └── Proof.lean
+├── decision-matrix.md, tradeoff.md, adr.md, review.md
+├── decision.md                # one-page decision report: TLDR + option funnel + design sketch + gates + evidence index
+├── proof-certificate.md       # 14 fixed sections; section 0 = machine fields + theorem digest
+└── lean/                      # only with --lean: lakefile.toml, lean-toolchain, Contract.lean, Proof.lean
 ```
 
-Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [SKILL.md](SKILL.md) and [references/meta-schema.md](references/meta-schema.md).
+Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [SKILL.md](SKILL.md) and [assets/templates/case/](assets/templates/case/).
 
 ## Install
 
@@ -99,11 +100,11 @@ cp -R lean-security-architecture .claude/skills/
 Archive install (no git history in the skill directory):
 
 ```bash
-# Download lean-security-architecture-0.1.0.zip and SHA256SUMS from the releases page,
+# Download lean-security-architecture-0.3.0.zip and SHA256SUMS from the releases page,
 # verify the checksum, then unpack it into your host's skills directory.
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.3.0.zip -d ~/.dsh/skills/
 ```
 
 Upgrade: re-run the install command for the new version (remove the old directory
@@ -124,7 +125,7 @@ Verify the install: the host lists `lean-security-architecture` as a skill, and 
 | Requirement | Needed for | Without it |
 |---|---|---|
 | Python 3.9+ (CI: 3.9 on Ubuntu 22.04, 3.12 on ubuntu-latest) | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
-| Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; the case cannot exceed grade C |
+| Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; with no reusable theorem the case caps at grade B (citing an existing machine-checked theorem may allow A) |
 | bash 3.2+ | `scripts/check.sh` | run the Python scripts individually |
 | git | cloning and versioning cases | download the archive instead |
 
@@ -147,6 +148,7 @@ cd lean-security-architecture
 # 1) Default for reversible (Type 2) decisions: lightweight case (2 files; no Lean)
 python3 scripts/new_case.py --id svc-mesh-pilot --title "Service mesh pilot" --owner architecture --out ./cases --light
 ./scripts/check.sh --case cases/svc-mesh-pilot --no-lean
+python3 scripts/report_metrics.py cases/svc-mesh-pilot/decision.md --budget   # first-screen / full-text budget (incl. bare-ID, trust-root and residual-handling checks)
 
 # 2) Upgrade to the full contract when adversarial validation is needed (18 files; 22 with Lean)
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
@@ -155,7 +157,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 ./scripts/check.sh --case cases/tenant-isolation
 
 # 3) Repository self-check without a Lean toolchain
-./scripts/check.sh --no-lean
+./scripts/check.sh --no-lean   # includes the attention-budget step (templates + example reports)
 ```
 
 Upgrade from light to full (default is light only for Type 2 reversible decisions):
@@ -166,26 +168,34 @@ Upgrade from light to full (default is light only for Type 2 reversible decision
 
 Expected behavior:
 
-- Step 1 prints `created .../cases/svc-mesh-pilot` and `files: 2` (`meta.json` + `decision.md`; `meta.light=true`, `reversibility=type2`, `lean_proof=null`); its check verifies the light contract. Light cases keep `claim_status` at `conditional`/`unknown` and `decision_grade` at B (with a reusable theorem/evidence) or C, never A.
+- Step 1 prints `created .../cases/svc-mesh-pilot` and `files: 2` (`meta.json` + `decision.md`; `meta.light=true`, `reversibility=type2`, `lean_proof=null`); its check verifies the light contract. Light cases keep `claim_status` at `conditional`/`unknown` and `decision_grade` at A (with a reusable theorem/evidence) or B, never S.
 - Step 2 prints `files: 18`, and the check reports file inventory, `meta.json` fields and enums, leftover placeholders, and the 14 certificate sections. Exit code 0 means pass.
 - Step 3 validates the skill frontmatter, relative links, templates, and repository layout; Lean steps are skipped with an install hint.
 
-Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (grade B allowed); with no reusable theorem it stays at C or below. Light cases follow the same cap.
+Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (grade A allowed); with no reusable theorem it stays at B or below. Light cases follow the same cap.
 
 ## Workflow at a glance
 
-Six stages, five gates. A gate is a review checkpoint; failing it returns to the previous stage.
+Six stages, five gates: W0 intake → W1 options → W2 verification → W3 convergence → W4 decision and proof → W5 change review. Failing a gate returns to the previous stage.
 
-| Stage | Question | Output | Gate |
-|---|---|---|---|
-| W0 Intake | What decision is this, and is it worth formalizing? | `decision-brief.md` | G0: question, hard constraints, owner, kill criteria, reversibility, scope |
-| W1 Options | Which mechanisms differ materially? | option cards O0–O3 | G1: at least 3 mechanism-different options including baseline O0; falsifiable kill criteria |
-| W2 Verification | Where does each option hold or fail? | `lanes/*.md`, `lean/Proof.lean` | G2: per option × lane `pass`/`conditional`/`fail`/`inconclusive` plus an evidence pointer; missing evidence is `inconclusive` |
-| W3 Convergence | Which option wins under hard constraints, and why? | `decision-matrix.md`, `tradeoff.md` | G3: elimination reasons, sourced scores, weight sensitivity, dominance check, problem restatement, flip conditions, exceptions |
-| W4 Decision and proof | What do we commit to, and on what assumptions? | `adr.md`, `proof-certificate.md`, `decision.md` | G4: conclusion card, 14 sections, grade matching evidence, diagram-to-theorem table, assumption ledger, axiom audit, coverage, residual risk, non-author review |
-| W5 Change review | What would invalidate the conclusion? | `review.md` | Triggers: evidence expiry, model or assumption change, incident |
+- **Criteria and outputs**: the single source of truth for stage outputs and G0–G4 gate criteria is [references/workflows.md](references/workflows.md) §2 (G4 includes the S1–S9 upgrades and the net-benefit gate); see the W0–W5 table in [SKILL.md](SKILL.md) for a one-page overview.
+- **Five verification lanes inside W2**: V1 logic (Lean), V2 attack (counterexamples), V3 evidence (configuration, telemetry, third party), V4 delivery, V5 governance. The execution mode is recorded in `meta.json` as `lane_mode`: `solo`, `team`, or `independent`. A single agent does not run five independent parallel lanes; grade S requires non-author verification (I>=I2); grade A has no independent-review threshold but must disclose independence honestly.
 
-Five verification lanes run inside W2: V1 logic (Lean), V2 attack (counterexamples), V3 evidence (configuration, telemetry, third party), V4 delivery, V5 governance. Execution mode is recorded in `meta.json` as `lane_mode`: `solo`, `team`, or `independent`. A single agent does not run five independent parallel lanes; the mode is recorded honestly and grade A requires non-author verification.
+## Theorem packs (out-of-the-box Lean facts)
+
+A theorem pack is a **Lean 4 project**: statements, proofs, the versions and open standards of the upstream components they depend on, configuration prerequisites, and entry metadata all live in Lean. Consume a pack through a Lake dependency plus `import`; verify it with `lake build` and the `#print axioms` audit in `Audit.lean`. This repository keeps no separate TOML/JSON entry mirror and no extra checker.
+
+`packs/` contains **17 landed packs** (1 core + 6 theory + 6 adapters + 4 scenarios): 152 entries / 986 theorems, in **format v1.3**.
+
+- **Pack catalog (start here)**: [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) (17-pack overview, dependency graph, citation strings)
+- **Usage and authoring**: [references/theorem-pack-guide.md](references/theorem-pack-guide.md)
+- **Format spec v1.3**: [references/theorem-pack-format.md](references/theorem-pack-format.md)
+- **Correctness semantics and gates**: [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) (three premises, P0–P4, parsing-difference modeling)
+- **Version-threshold matrix**: [references/open-source-version-matrix.md](references/open-source-version-matrix.md) (§5.1 capability ids, §13 parsing differences)
+- **Architecture taxonomy**: [references/theorem-taxonomy.md](references/theorem-taxonomy.md)
+- **Integration spec (condensed)**: [packs/SPEC.md](packs/SPEC.md); **buildable skeleton**: [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md)
+
+Cite an entry as `<pack-id>@<pack-version>#<entry-id>`; a `gate` constraint only states that a mechanism exists, not that a property holds. Pack versions are independent of the skill version: cite the pack's own version and `reviewedAt`, never the skill version.
 
 ## Repository layout
 
@@ -196,8 +206,10 @@ lean-security-architecture/
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / CITATION.cff
 ├── references/                    # loaded on demand, not up front
-├── assets/lean/                   # Contract.lean, BusinessRules.lean, Scenarios/, Audit.lean
+├── packs/                         # 17 theorem packs (Lean 4 projects) + SPEC.md integration spec
+├── assets/lean/                   # 141 theorems/lemmas across 13 theorem-bearing modules (checked by --check)
 ├── assets/templates/case/         # case templates (18 files, plus lean/ for --lean)
+├── assets/templates/lean-theorem-pack/  # theorem pack skeleton (Lean 4, validated by lake build)
 ├── assets/vectors/                # k8s-escape.yaml: 18 escape vectors, 6 modeled
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py, check_case.py, check.sh, and helpers
@@ -216,16 +228,25 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 |---|---|
 | [references/workflows.md](references/workflows.md) | W0–W5 details, entry types I1–I5, routes R1–R5, gates G0–G4, execution modes, stop rules |
 | [references/lanes.md](references/lanes.md) | Verification lanes V1–V5, independence levels, verdicts, merge and arbitration |
-| [references/method.md](references/method.md) | Modeling, the five proof obligations, evidence levels, model boundary, when not to use Lean |
-| [references/certificate-template.md](references/certificate-template.md) | The 14-section proof certificate and its conclusion card |
+| [references/method.md](references/method.md) | Modeling, the five proof obligations, evidence levels, model boundary, reporting standard (§12: every count needs a technical phrase; §13: six security questions), when not to use Lean |
+| [references/certificate-template.md](references/certificate-template.md) | The 14-section proof certificate, diagram rules, and attention budget |
 | [references/review-checklist.md](references/review-checklist.md) | Reviewer checklist for gates and certificates |
 | [references/decision-matrix-template.md](references/decision-matrix-template.md) | Hard constraints first, weighted scores second |
 | [references/business-constraints.md](references/business-constraints.md) | Business-constraint track (EB0–EB3); not a security proof |
 | [references/lean-patterns.md](references/lean-patterns.md) | Reusable Lean modeling patterns for architectural invariants |
+| [references/lean-landscape.md](references/lean-landscape.md) | Lean security-formalization asset map: reusable projects, four reusable artifacts, scenario MVPs, and boundaries |
+| [references/links.md](references/links.md) | Public Lean/security project and specification links (Cedar, LNSym, seLe4n, Cilium, NIST, etc.) |
+| [references/theorem-pack-format.md](references/theorem-pack-format.md) | Theorem pack format v1.3 (Lean-native: structs, statuses, version constraints, citation strings, extension rules) |
+| [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) | Theorem pack correctness semantics and gates (three premises, P0–P4, parsing-difference modeling) |
+| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 17 landed packs: overview, dependency graph, and citation strings |
+| [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | Open-source baseline/version-threshold matrix (§0 counts, §5.1 capability ids, §13 parsing differences) |
+| [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | How to consume, author, maintain, and cite theorem packs, including review checklists |
+| [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | Architecture categories, reusable theorem families, and the pack index |
 | [references/examples.md](references/examples.md) | Worked examples A–D, including the Kubernetes admission case |
 | [references/glossary.md](references/glossary.md) | Terms and a mapping to standards concepts (positioning only, not compliance) |
 | [references/meta-schema.md](references/meta-schema.md) | Field-by-field `meta.json` reference and schema pointer |
-| [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions |
+| [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions; covers the `SecurityArch` scenario package (6 theorem-bearing modules, 68 theorems) and 141 theorems across `assets/lean` |
+| [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | Theorem pack skeleton: layout, build, and rename steps |
 | [docs/hosts.md](docs/hosts.md) | Host compatibility matrix and verification status |
 | [docs/release-checklist.md](docs/release-checklist.md) | What is checked before a release |
 
@@ -240,7 +261,7 @@ A cross-tenant object storage design with a compiling Lean proof and a certifica
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-The certificate conclusion is B: cross-tenant writes are impossible in the model, while read isolation, returned content, error codes, and timing are not covered. The Lean theorem names used in the certificate exist in `assets/lean`.
+The certificate conclusion is A (theoretical maximum): cross-tenant writes are impossible in the model; read isolation, returned content, error codes, and timing are not covered, and nothing is validated on a live system, so it is not S. The Lean theorem names used in the certificate exist in `assets/lean`; the conclusion card also lists the missing S1/S4/S5/S6/S7/S8/S9 items.
 
 ### Kubernetes admission (measured coverage)
 
@@ -264,7 +285,8 @@ Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe
 
 ## Versioning and compatibility
 
-- **Version 0.1.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
+- **Version 0.3.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
+- **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 17 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
 - **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
 - **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).
 - **Platforms:** CI covers Linux and macOS. Windows is not tested; Git Bash with Python and elan is expected to work but unverified.
@@ -272,7 +294,7 @@ Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Before opening a pull request, run `./scripts/check.sh --no-lean` (and `--full` if you have Lean). Examples and certificates must reference theorem names that exist in `assets/lean`, and must not include personal paths, internal hostnames, or claims that go beyond L2. Security reports: see [SECURITY.md](SECURITY.md). Participation is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Before opening a pull request, run `./scripts/check.sh --no-lean` (and `--full` if you have Lean). Examples and certificates must reference theorem names that exist in `assets/lean`, and must not include personal paths, internal hostnames, or claims that go beyond L2. A theorem pack must pass `lake build` and the `Audit.lean` axiom audit, and must not add a TOML/JSON entry mirror or an extra checker (the Lean source is the single source of truth). Security reports: see [SECURITY.md](SECURITY.md). Participation is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 

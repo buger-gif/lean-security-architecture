@@ -1,0 +1,22 @@
+name = "SecarchScenarioParserDifferential"
+version = "0.1.0"
+defaultTargets = ["SecarchScenarioParserDifferential"]
+
+[[lean_lib]]
+name = "SecarchScenarioParserDifferential"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchCanonicalization"
+path = "../../theory/secarch-canonicalization"
+
+[[require]]
+name = "SecarchMediation"
+path = "../../theory/secarch-mediation"
+
+[[require]]
+name = "SecarchAdapterHttpProxy"
+path = "../../adapters/secarch-adapter-httpproxy"

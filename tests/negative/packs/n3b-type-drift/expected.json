@@ -1,0 +1,11 @@
+{
+  "fixture": "n3b-type-drift",
+  "description": "P0.5：pack-meta.lock.json 记录的定理类型与当前源码不一致（类型漂移）。",
+  "expected": {
+    "exit_nonzero": true,
+    "failure_stage": "P0.5",
+    "message_contains": [
+      "类型漂移"
+    ]
+  }
+}

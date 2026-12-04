@@ -1,0 +1,11 @@
+{
+  "fixture": "n4-missing-discriminates",
+  "description": "P2：安全层 modelChecked 条目缺少 discriminates（反例）。",
+  "expected": {
+    "exit_nonzero": true,
+    "failure_stage": "P2",
+    "message_contains": [
+      "缺少 discriminates"
+    ]
+  }
+}

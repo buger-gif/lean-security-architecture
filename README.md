@@ -17,7 +17,18 @@
 - **不是认证、不是审计意见、不是合规结论。** 它不证明系统安全，只产出模型级证据，并如实写明假设与覆盖范围。
 - **无担保。** 仓库提供的是方法和一个小规模可检查的模型；结论成立与否取决于模型是否忠实、假设是否为真。
 
-本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；决策建议等级为 B（有条件）。*
+本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；决策建议等级为 A（理论最高档，未实机验证）。*
+
+### 结论等级（decision_grade）的表述意义
+
+| 档 | 含义 | 可以怎么用 |
+|---|---|---|
+| **S** | **实际验证通过**：模型内已证之外，还有实现级验证证据（证明↔代码/版本绑定，或代码审查、单测、遥测、红队），覆盖实测 100%，关键假设 ≥E2 且至少一项由 I≥I2 非作者独立验证，并有 I≥I2 非作者评审。 | 可按声明条件 `go`。 |
+| **A** | **理论最高档**：模型内已证或条件成立、理论缺口（假设/覆盖/前置/残余风险）全部登记并带 owner/due，但没有实机验证。**理论分析能到的最高档就是 A。** | `go-with-controls` / `pilot`。 |
+| **B** | **未验证**：无模型 / `unknown`、关键缺口未登记、证据 `unavailable`，或净收益未证/为零；不构成检查通过。 | 仅作论证参考 / 预研，或 `pilot` / `defer`。 |
+| **C** | **被排除**：模型内反例、关键假设被证据反驳、硬约束失败，或不可补偿的负收益。 | 必须 `no-go`，不得靠其他定理翻案。 |
+
+旧版 A/B/C/D 已整体上移一级（旧 A→S、旧 B→A、旧 C→B、旧 D→C）。等级只表示"证据有多完整、能否据此决策"，不表示"相对现状有没有用"——净收益由 `references/method.md` §1.6 单独把关。详见 `references/method.md` §1.3–§1.6、`references/glossary.md` 与 `references/certificate-template.md` 的结论等级速查。
 
 ## 为什么需要它
 
@@ -32,30 +43,20 @@
 
 ## 产出：一个 case 目录
 
-生成出来的 case 是自包含目录（18 个文件，`--lean` 时 22 个）：
+生成出来的 case 是自包含目录（18 个文件，`--lean` 时 22 个），覆盖 W0–W5 的产物：
 
 ```text
 cases/<case-id>/
-├── meta.json                  # 机器可读：lane_mode、claim_status、decision、grade
-├── decision-brief.md          # W0：问题、边界、硬约束、owner、kill criteria（放弃条件）
-├── threat-model.md
-├── assumptions.md             # 假设账本初始内容
-├── decision-matrix.md         # W3：先硬约束，再加权打分
-├── tradeoff.md
-├── adr.md                     # 架构决策记录
+├── meta.json、decision-brief.md、threat-model.md、assumptions.md
 ├── lanes/{logic,attack,evidence,ops,governance}.md
 ├── options/{O0-status-quo,O1-minimal,O2-target}/option-card.md
-├── proof-certificate.md       # 固定 14 节，结论卡在最前
-├── review.md
-├── decision.md                # 一页决策卡
-└── lean/                      # 仅 --lean
-    ├── lakefile.toml
-    ├── lean-toolchain
-    ├── Contract.lean
-    └── Proof.lean
+├── decision-matrix.md、tradeoff.md、adr.md、review.md
+├── decision.md              # 1 页决策报告：首屏 TLDR + 选型图 + 方案图 + 门禁 + 证据索引
+├── proof-certificate.md     # 固定 14 节；§0 机器字段 + 定理速览在最前
+└── lean/                    # 仅 --lean：lakefile.toml、lean-toolchain、Contract.lean、Proof.lean
 ```
 
-生成物是带占位符的模板；脚手架会替换 case id、标题、owner 和日期，case 校验器会拒绝残留的双花括号占位符。完整契约见 [SKILL.md](SKILL.md) 与 [references/meta-schema.md](references/meta-schema.md)。
+生成物是带占位符的模板；脚手架会替换 case id、标题、owner 和日期，case 校验器会拒绝残留的双花括号占位符。完整文件契约见 [SKILL.md](SKILL.md) 与 [assets/templates/case/](assets/templates/case/)。
 
 ## 安装
 
@@ -93,10 +94,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.1.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.3.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.3.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -116,7 +117,7 @@ unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
 | 依赖 | 用途 | 缺失后果 |
 |---|---|---|
 | Python 3.9+（CI：3.9 跑 Ubuntu 22.04，3.12 跑 ubuntu-latest） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
-| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；无可复用定理时结论最高 C 级（引用已有机器检查定理可 B） |
+| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；无可复用定理时结论最高 B 级（引用已有机器检查定理可 A） |
 | bash 3.2+ | `scripts/check.sh` | 逐个运行 Python 脚本 |
 | git | 克隆、case 版本管理 | 改为下载压缩包 |
 
@@ -139,6 +140,7 @@ cd lean-security-architecture
 # 1) 可逆（Type2）决策默认：轻量 case（2 文件，不需要 Lean）
 python3 scripts/new_case.py --id svc-mesh-pilot --title "Service mesh pilot" --owner architecture --out ./cases --light
 ./scripts/check.sh --case cases/svc-mesh-pilot --no-lean
+python3 scripts/report_metrics.py cases/svc-mesh-pilot/decision.md --budget   # 首屏/全文注意力预算（含裸编号、信任根与不可解项处置检查）
 
 # 2) 需要对抗验证时再升级完整契约（18 文件；加 Lean 为 22 文件）
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
@@ -147,7 +149,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 ./scripts/check.sh --case cases/tenant-isolation
 
 # 3) 仓库自检（不需要 Lean）
-./scripts/check.sh --no-lean
+./scripts/check.sh --no-lean   # 含注意力预算步骤：模板与 examples 的 decision/证书报告
 ```
 
 从 light 升级到 full（只有 Type2 可逆决策默认 light）：
@@ -158,26 +160,34 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 预期行为：
 
-- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，`decision_grade` 最高 B（有可复用定理/证据支撑）或 C，不得 A。
+- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，`decision_grade` 最高 A（有可复用定理/证据支撑）或 B，不得 S。
 - 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
 - 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
-没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（允许 B）；没有任何可复用定理时最高 C。light case 同样遵守此上限。
+没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（可到 A，理论最高档）；没有任何可复用定理时最高 B。light case 同样遵守此上限。
 
 ## 工作流一览
 
-六个阶段，五道门禁。门禁是评审检查点，不通过就退回上一阶段。
+六个阶段、五道门禁：W0 入口 → W1 选项 → W2 验证 → W3 收敛 → W4 决策与证明 → W5 变更复审；门禁不通过就退回上一阶段。
 
-| 阶段 | 回答的问题 | 产物 | 门禁 |
-|---|---|---|---|
-| W0 入口 | 这是什么决策，值不值得形式化 | `decision-brief.md` | G0：问题、硬约束、owner、kill criteria、可逆性、范围 |
-| W1 选项 | 哪些机制有实质差异 | 选项卡 O0–O3 | G1：至少 3 个机制不同的选项且含基线 O0；每个选项有可证伪的 kill criterion |
-| W2 验证 | 各选项在哪些条件下成立或失败 | `lanes/*.md`、`lean/Proof.lean` | G2：每个选项 × 每条验证线给出 `pass`/`conditional`/`fail`/`inconclusive` 及证据指针；缺证据记 `inconclusive` |
-| W3 收敛 | 在硬约束下哪个选项胜出，为什么 | `decision-matrix.md`、`tradeoff.md` | G3：淘汰原因、分数来源、权重敏感性、支配性检查、问题重述、翻转条件、例外台账 |
-| W4 决策与证明 | 承诺什么，建立在哪些假设上 | `adr.md`、`proof-certificate.md`、`decision.md` | G4：结论卡、14 节齐全、等级与证据匹配、图↔定理对应表、假设账本、公理审计、覆盖性、残余风险、非作者评审 |
-| W5 变更复审 | 什么会让结论失效 | `review.md` | 触发条件：证据过期、模型或假设变化、发生事件 |
+- **判据与产物**：各阶段产物与 G0–G4 门禁判据的唯一来源是 [references/workflows.md](references/workflows.md) §2（G4 含 S1–S9 升级清单与净收益门）；一页速查见 [SKILL.md](SKILL.md) 的 W0–W5 表。
+- **W2 内部五条验证线**：V1 逻辑（Lean）、V2 攻击（反例）、V3 证据（配置、遥测、第三方）、V4 交付、V5 治理。执行模式记录在 `meta.json` 的 `lane_mode`：`solo`/`team`/`independent`；单个 Agent 不等于五条独立并行验证线，S 级要求非作者独立验证（I≥I2），A 级不设独立评审门槛但 solo/自证必须如实披露。
 
-W2 内部包含五条验证线：V1 逻辑（Lean）、V2 攻击（反例）、V3 证据（配置、遥测、第三方）、V4 交付、V5 治理。执行模式记录在 `meta.json` 的 `lane_mode`：`solo`/`team`/`independent`。单个 Agent 不等于五条独立并行验证线；模式必须如实记录，且 A 级要求非作者验证。
+## 定理包（开箱即用的 Lean 基础定理）
+
+定理包是一个 **Lean 4 项目**：命题、证明、依赖组件的版本与开源标准、配置前提、条目元数据都在 Lean 里；消费方式为 Lake 依赖 + `import`，验证只需 `lake build` 与 `Audit.lean` 的 `#print axioms`。本仓库不维护独立的条目文件或额外校验器。
+
+`packs/` 下现有 **17 个已落盘包**（1 core + 6 theory + 6 adapters + 4 scenarios），合计 152 条条目 / 986 条定理，格式为 **v1.3**。
+
+- **包目录（先看）**：[references/theorem-pack-catalog.md](references/theorem-pack-catalog.md)（17 包总览、依赖图、引用串）
+- **使用与创作**：[references/theorem-pack-guide.md](references/theorem-pack-guide.md)
+- **格式规范 v1.3**：[references/theorem-pack-format.md](references/theorem-pack-format.md)
+- **正确性语义与门禁**：[references/theorem-pack-correctness.md](references/theorem-pack-correctness.md)（三前提、P0–P4、解析差异建模）
+- **版本门槛矩阵**：[references/open-source-version-matrix.md](references/open-source-version-matrix.md)（§5.1 能力 id、§13 解析差异）
+- **架构分类与选型**：[references/theorem-taxonomy.md](references/theorem-taxonomy.md)
+- **接入规范（精简版）**：[packs/SPEC.md](packs/SPEC.md)；**可构建骨架**：[assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md)
+
+引用条目写 `<pack-id>@<pack-version>#<entry-id>`；`gate` 只说明机制存在，不说明性质成立。包版本独立于 skill 版本，引用时以包自身版本与 `reviewedAt` 为准，不要用 skill 版本号代替。
 
 ## 仓库结构
 
@@ -188,8 +198,10 @@ lean-security-architecture/
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / CITATION.cff
 ├── references/                    # 按需阅读，不要一次读完
-├── assets/lean/                   # Contract.lean、BusinessRules.lean、Scenarios/、Audit.lean
+├── packs/                         # 17 个定理包（Lean 4 工程）+ SPEC.md 接入规范
+├── assets/lean/                   # 141 条 theorem/lemma，13 个含定理模块（--check 核对）
 ├── assets/templates/case/         # case 模板（18 个文件，--lean 另加 lean/）
+├── assets/templates/lean-theorem-pack/  # 定理包骨架（Lean 4，lake build 即验证）
 ├── assets/vectors/                # k8s-escape.yaml：18 条逃逸向量，6 条建模
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py、check_case.py、check.sh 及辅助脚本
@@ -208,16 +220,25 @@ lean-security-architecture/
 |---|---|
 | [references/workflows.md](references/workflows.md) | W0–W5 细则、入口类型 I1–I5、路由 R1–R5、门禁 G0–G4、执行模式、停止规则 |
 | [references/lanes.md](references/lanes.md) | 验证线 V1–V5、独立性等级、结论口径、合并与仲裁 |
-| [references/method.md](references/method.md) | 建模、五项证明义务、证据等级、模型边界、何时不要用 Lean |
-| [references/certificate-template.md](references/certificate-template.md) | 14 节证明书模板与结论卡 |
+| [references/method.md](references/method.md) | 建模、五项证明义务、证据等级、模型边界、报告叙述标准（§12：数字必须配技术短语；§13：安全六问）、何时不要用 Lean |
+| [references/certificate-template.md](references/certificate-template.md) | 14 节证明书模板、图示规范与注意力预算 |
 | [references/review-checklist.md](references/review-checklist.md) | 门禁与证明书的评审清单 |
 | [references/decision-matrix-template.md](references/decision-matrix-template.md) | 先硬约束、后加权打分的决策矩阵 |
 | [references/business-constraints.md](references/business-constraints.md) | 业务约束线（EB0–EB3）；不是安全证明 |
 | [references/lean-patterns.md](references/lean-patterns.md) | 可复用的 Lean 建模模式 |
+| [references/lean-landscape.md](references/lean-landscape.md) | Lean 安全形式化资产地图：可复用项目、四种可复用物、场景 MVP 与边界 |
+| [references/links.md](references/links.md) | 公开 Lean/安全项目与规范链接（Cedar、LNSym、seLe4n、Cilium、NIST 等） |
+| [references/theorem-pack-format.md](references/theorem-pack-format.md) | 定理包格式 v1.3（Lean 原生：结构体、状态、版本约束、引用串、扩展规则） |
+| [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) | 定理包正确性语义与门禁（三前提、P0–P4、解析差异建模） |
+| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 17 个已落盘包的总览、依赖图与引用串 |
+| [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | 开源基线/版本门槛矩阵（§0 统计、§5.1 能力 id、§13 解析差异） |
+| [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | 定理包使用、创作、维护、引用规则与评审清单 |
+| [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | 架构分类、基础开源定理选题与已有包索引 |
 | [references/examples.md](references/examples.md) | 示例 A–D，含 Kubernetes admission 示例 |
 | [references/glossary.md](references/glossary.md) | 术语表与标准概念映射（只做定位，不宣称合规） |
 | [references/meta-schema.md](references/meta-schema.md) | `meta.json` 逐字段说明与 schema 指针 |
-| [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明 |
+| [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明；含 `SecurityArch` 场景包（6 个含定理模块、68 条）与 `assets/lean` 全库 141 条定理 |
+| [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | 定理包骨架：目录、构建、改名步骤 |
 | [docs/hosts.md](docs/hosts.md) | 宿主兼容矩阵与验证状态 |
 | [docs/release-checklist.md](docs/release-checklist.md) | 发布前检查项 |
 
@@ -232,7 +253,7 @@ lean-security-architecture/
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-证明书结论为 B：模型内跨租户写不可能，但读隔离、读返回内容、错误码和时序不在覆盖范围内。证明书引用的定理名存在于 `assets/lean`。
+证明书结论为 A（理论最高档）：模型内跨租户写不可能；读隔离、读返回内容、错误码和时序不在覆盖范围内，未实机验证，因此不是 S。证明书引用的定理名存在于 `assets/lean`，结论卡同时列出距 S 级还缺 S1/S4/S5/S6/S7/S8/S9。
 
 ### Kubernetes admission（已测量覆盖）
 
@@ -256,7 +277,8 @@ python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清�
 
 ## 版本与兼容性
 
-- **版本 0.1.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **版本 0.3.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。17 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
 - **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
 - **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。
 - **平台：** CI 覆盖 Linux 与 macOS。Windows 未测试；Git Bash 加 Python、elan 预期可用但未验证。
@@ -264,7 +286,7 @@ python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清�
 
 ## 参与贡献
 
-先读 [CONTRIBUTING.md](CONTRIBUTING.md)。提交 PR 前跑 `./scripts/check.sh --no-lean`（有 Lean 时跑 `--full`）。示例与证明书只能引用 `assets/lean` 中真实存在的定理名，不得写入个人路径、内部主机名或超出 L2 的主张。安全问题见 [SECURITY.md](SECURITY.md)；参与行为受 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) 约束。
+先读 [CONTRIBUTING.md](CONTRIBUTING.md)。提交 PR 前跑 `./scripts/check.sh --no-lean`（有 Lean 时跑 `--full`）。示例与证明书只能引用 `assets/lean` 中真实存在的定理名，不得写入个人路径、内部主机名或超出 L2 的主张。定理包须通过 `lake build` 与 `Audit.lean` 公理审计，且不得另设 TOML/JSON 条目副本或额外校验器（Lean 源码是唯一事实来源）。安全问题见 [SECURITY.md](SECURITY.md)；参与行为受 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) 约束。
 
 ## 许可证
 

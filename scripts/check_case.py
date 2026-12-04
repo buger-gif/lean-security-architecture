@@ -27,10 +27,11 @@ In both modes the check never rewrites the case. Additional checks:
     the first `## 1` section (a numbered `# 1.` heading is rejected),
   * decision.md states the three dimensions separately,
   * meta <-> certificate consistency and the claim_status / decision_grade
-    semantics (proved needs a Lean proof, A needs measured 100% coverage,
-    refuted needs D + no-go/defer, no model cannot be graded A/B),
+    semantics (proved needs a Lean proof, S needs measured 100% coverage and
+    implementation-level verification, refuted needs C + no-go/defer,
+    no model cannot be graded A/S),
   * light case semantics (Type2, lean_proof=null, claim_status not proved,
-    decision_grade not A),
+    decision_grade not S),
   * the Lean project builds when lean/ exists (skipped with a warning if lake
     is absent; `--lean` without lake is an environment error, exit 2).
 """
@@ -375,7 +376,7 @@ _DIMENSION_ALIASES = {
         "defer": ("推迟", "延期", "暂缓"),
     },
     "decision_grade": {
-        grade: (f"{grade} 级", f"{grade}级") for grade in ("A", "B", "C", "D")
+        grade: (f"{grade} 级", f"{grade}级") for grade in ("S", "A", "B", "C")
     },
 }
 
@@ -398,6 +399,20 @@ def _dimension_value(text: str, dimension: str, value: object) -> bool:
     return False
 
 
+_MACHINE_VALUE_RE = re.compile(
+    r"(?<![_A-Za-z0-9])(claim_status|decision_grade|decision)"
+    r"\s*=\s*`?([A-Za-z][A-Za-z0-9-]*)`?"
+)
+
+
+def _machine_values(text: str) -> dict[str, str]:
+    """Parse `key = value` lines/fields from a decision page machine row."""
+    values: dict[str, str] = {}
+    for match in _MACHINE_VALUE_RE.finditer(text):
+        values.setdefault(match.group(1), match.group(2))
+    return values
+
+
 def _check_light_decision(decision_text: str, meta: dict | None, record) -> None:
     """The 2-file contract for decision.md (light mode)."""
     body = _body_chars(decision_text)
@@ -412,6 +427,12 @@ def _check_light_decision(decision_text: str, meta: dict | None, record) -> None
            + (f"; missing: {missing_headings}" if missing_headings else ""))
     record(re.search(r"(?<![A-Za-z0-9])O0(?![A-Za-z0-9])", decision_text) is not None,
            "light decision.md names the baseline option O0 (or O0-status-quo)")
+    option_ids = sorted(set(
+        re.findall(r"(?<![A-Za-z0-9])(O[0-9])(?![A-Za-z0-9])", decision_text)
+    ))
+    record("O0" in option_ids and len(option_ids) >= 3,
+           "light decision.md lists at least 3 mechanism-distinct options including O0"
+           + f" (found: {', '.join(option_ids) if option_ids else 'none'})")
     matrix_rows = sum(
         1 for line in decision_text.splitlines() if line.strip().startswith("|")
     )
@@ -537,7 +558,7 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
                f"light case claim_status is conditional/unknown (got {claim!r}; "
                "proved needs the full contract)")
         grade = meta.get("decision_grade")
-        record(grade != "A", f"light case decision_grade is not A (got {grade!r})")
+        record(grade != "S", f"light case decision_grade is not S (got {grade!r})")
         record(not (case_dir / "lanes").is_dir() and not (case_dir / "options").is_dir()
                and not (case_dir / "lean").is_dir(),
                "light case has no lanes/, options/ or lean/ project")
@@ -601,6 +622,16 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             record(not missing_sections,
                    "proof-certificate.md has sections 1..14"
                    + (f"; missing/unnumbered: {missing_sections}" if missing_sections else ""))
+            missing_upgrade = [
+                label for label, pattern in (
+                    ("§13.1 A→S 升级验收清单", r"13\.1"),
+                    ("§13.2 净收益与目标达成", r"13\.2"),
+                )
+                if not re.search(pattern, cert_text)
+            ]
+            record(not missing_upgrade,
+                   "proof-certificate.md carries §13.1/§13.2 (A→S checklist + net benefit)"
+                   + (f"; missing: {missing_upgrade}" if missing_upgrade else ""))
             h1_numbered = [
                 index for index, line in enumerate(cert_lines)
                 if re.match(r"^#\s+1[.、,，:：\s]", line.strip())
@@ -634,6 +665,20 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             record("claim_status" in decision_text, "decision.md states claim_status")
             record(_standalone_token(decision_text, "decision"), "decision.md states decision")
             record("decision_grade" in decision_text, "decision.md states decision_grade")
+            # machine row values must match meta.json (the other two copies are
+            # checked against the certificate card above; this is the third).
+            if meta is not None:
+                stated = _machine_values(decision_text)
+                for key in ("claim_status", "decision", "decision_grade"):
+                    expected = meta.get(key)
+                    got = stated.get(key)
+                    if expected is None or not got or got.startswith("<"):
+                        info(f"decision.md {key} machine value not comparable (placeholder/missing)")
+                        continue
+                    record(
+                        str(got).lower() == str(expected).lower(),
+                        f"decision.md {key}={got!r} matches meta ({expected!r})",
+                    )
     else:
         record(False, "decision.md present")
 
@@ -690,7 +735,7 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
                    "claim_status=proved requires lean_proof=true and lean/Proof.lean")
         else:
             record(True, f"claim_status={claim!r}: proved-requires-Lean rule not triggered")
-        if grade == "A":
+        if grade == "S":
             measured = _coverage_measured(case_dir)
             covered = (
                 measured is True
@@ -699,18 +744,24 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
                 and total > 0 and modeled == total and not out_of_scope
             )
             record(claim == "proved" and lean_declared is True and proof_entry and covered,
-                   "decision_grade=A requires proved + Lean proof + measured 100% coverage "
+                   "decision_grade=S requires proved + Lean proof + measured 100% coverage "
                    "(modeled==total>0, no out_of_scope vectors)")
         else:
-            record(True, f"decision_grade={grade!r}: A-grade coverage rule not triggered")
+            record(True, f"decision_grade={grade!r}: S-grade coverage rule not triggered")
         if claim == "refuted":
-            record(grade == "D" and decision in {"no-go", "defer"},
-                   "claim_status=refuted requires decision_grade=D and decision in {no-go, defer}")
+            record(grade == "C" and decision in {"no-go", "defer"},
+                   "claim_status=refuted requires decision_grade=C and decision in {no-go, defer}")
         else:
             record(True, f"claim_status={claim!r}: refuted rule not triggered")
-        if lean_declared is None and grade in {"A", "B"}:
+        if grade == "A":
+            record(claim in {"proved", "conditional"},
+                   "decision_grade=A (theoretical maximum) requires claim_status in "
+                   "{proved, conditional} (a proven/conditionally-proven model-level result)")
+        else:
+            record(True, f"decision_grade={grade!r}: A-grade claim rule not triggered")
+        if lean_declared is None and grade in {"S", "A"}:
             record(False, f"lean_proof is null but decision_grade={grade!r}: "
-                          "no model => no A/B grade (use C or null)")
+                          "no model => no A/S grade (use B, C or null)")
         else:
             record(True, f"lean_proof={lean_declared!r} / decision_grade={grade!r}: "
                          "no-model grade rule not triggered")

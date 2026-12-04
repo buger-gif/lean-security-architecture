@@ -19,6 +19,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Fail if the tag does not match the skill version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, sys
+          tag = os.environ["TAG_NAME"].lstrip("v")
+          skill = pathlib.Path("SKILL.md").read_text(encoding="utf-8")
+          match = re.search(r"""^  version:\s*["']?([^"'\s]+)["']?\s*$""", skill, re.MULTILINE)
+          if match is None:
+              sys.exit("SKILL.md frontmatter metadata.version not found")
+          if match.group(1) != tag:
+              sys.exit(f"tag {tag!r} != SKILL.md metadata.version {match.group(1)!r}")
+          PY
+      - name: Self-check before packaging
+        run: ./scripts/check.sh --no-lean
       - name: Build deterministic archive
         run: python3 scripts/build_release.py
       - name: Publish GitHub release

@@ -1,0 +1,18 @@
+name = "SecarchAdapterGateway"
+version = "0.1.0"
+defaultTargets = ["SecarchAdapterGateway"]
+
+[[lean_lib]]
+name = "SecarchAdapterGateway"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchMediation"
+path = "../../theory/secarch-mediation"
+
+[[require]]
+name = "SecarchTrustBoundary"
+path = "../../theory/secarch-trust-boundary"

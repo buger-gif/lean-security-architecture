@@ -24,7 +24,7 @@
 - 时间：2026-12-18 变更冻结点前完成 staging dry-run、误拒演练与例外台账；冻结后只允许紧急修复，不允许扩大策略范围。
 - 合规或组织约束：生产 Pod 不得出现清单中 6 类可判定字段；例外必须双签（platform-security + security-architecture-review）且有 ≤90 天到期日。本 case 不引用任何外部认证标准，也不输出“合规达标”结论。
 - 技术约束：只使用既有控制面能力（kube-apiserver + ValidatingAdmissionPolicy + 既有审计管道 + 既有 CNI/镜像策略），不新增托管控制面组件；策略对象由 GitOps 单一来源下发；不得把运行时专有 agent 当作唯一阻断点。
-- **证据约束**：本 case 无 `lean/` 证明入口，最高只能引用资产库模型（`assets/lean/Scenarios/K8sAdmission.lean`，L1 参考）作为背景；本 case 的证明强度为 L1，决策等级上限 B；A 级所需的覆盖 100%、关键假设 ≥E2 与独立复核均不具备。
+- **证据约束**：本 case 无 `lean/` 证明入口，最高只能引用资产库模型（`assets/lean/Scenarios/K8sAdmission.lean`，L1 参考）作为背景；本 case 的证明强度为 L1。按新口径结论为 A 档（理论最高档，未实机验证）：A 档不要求自有 Lean、不要求覆盖实测 100%、不设独立评审门槛，其所需模型级检查（引用资产库定理）、理论缺口登记（覆盖 6/18 的未测部分、承担控制 E0/E1、前置条件）与净收益为正均已具备；S 档所需的覆盖 100%、关键假设 ≥E2 且 I≥I2、非作者评审与实现级验证均不具备。
 
 ## 3. 可逆性判断
 
@@ -44,7 +44,7 @@
 
 - 发现任何可绕过准入链的生产路径（kubelet 静态 Pod、apiserver 启动参数、特权豁免标签、聚合层后门），且 48 小时内无法封堵 → 暂停上线，假设 `A-ADMISSION-ENFORCED` 失效，回到 O0 重新建模。
 - staging 演练显示关键平台组件无法豁免或误拒不可消除 → HC2 不满足，方案降为 `pilot`，不得写 `go` / `go-with-controls`。
-- 例外台账无法在 2026-12-18 前建立 → `decision_grade` 降为 C，`decision` 不得写 `go` / `go-with-controls`。
+- 例外台账无法在 2026-12-18 前建立 → `decision_grade` 降为 B 档（unavailable；若被反例否定则 C 档），`decision` 不得写 `go` / `go-with-controls`。
 - 向量清单版本或 SHA-256 发生变化 → 现覆盖声明失效，暂停并按 `proof-certificate.md` §14 复审。
 
 ## 6. Deadline 与默认动作

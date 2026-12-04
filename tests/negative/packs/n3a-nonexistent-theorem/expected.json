@@ -1,0 +1,11 @@
+{
+  "fixture": "n3a-nonexistent-theorem",
+  "description": "P1/P0.5：entry.theoremName 指向不存在的定理。",
+  "expected": {
+    "exit_nonzero": true,
+    "failure_stage": "P1",
+    "message_contains": [
+      "不是包内声明的定理"
+    ]
+  }
+}

@@ -27,6 +27,15 @@ file in the repository; "looks fine" is not a check.
 - [ ] `python3 scripts/new_case.py --id smoke --title "Smoke" --owner ci --out /tmp/smoke --lean` then `python3 scripts/check_case.py --case /tmp/smoke/smoke` passes.
 - [ ] `python3 scripts/gen_axiom_audit.py --check` passes and `assets/lean/Audit.lean`
       covers every theorem.
+- [ ] The theorem pack skeleton builds and audits:
+      `cd assets/templates/lean-theorem-pack && lake build && lake env lean Audit.lean`;
+      `grep -rn 'sorry\|admit' ExampleTheoremPack` returns nothing.
+- [ ] Theorem pack docs are reachable from all three indexes: the `SKILL.md` navigation
+      table, the README documentation index, and `references/theorem-taxonomy.md`.
+- [ ] `references/theorem-taxonomy.md` has no stale rows: every listed pack/version
+      exists, and the TOML reference implementation is still marked as not citable.
+- [ ] No standalone theorem-pack validator or TOML/JSON entry mirror was added; the Lean
+      source under `assets/templates/lean-theorem-pack/` is the single source of truth.
 - [ ] Negative tests fail as designed: `python3 tests/run_negative.py` exits 0 while
       injecting an axiom backdoor and a `sorry`.
 - [ ] GitHub Actions CI is green on the release commit.
@@ -47,6 +56,8 @@ file in the repository; "looks fine" is not a check.
 - [ ] The README disclaimer is present: not a certification, not an audit opinion,
       no warranty, not a proof that a system is secure.
 - [ ] No personal data, customer names, hostnames, or secret-looking strings.
+- [ ] No internal design-record paths or design numbers: `validate_skill.py`
+      rejects them (design records are internal provenance, not skill content).
 
 ## Packaging
 
@@ -67,7 +78,7 @@ file in the repository; "looks fine" is not a check.
 
 ## After publishing
 
-- [ ] Tag matches the version (`v0.1.0`) and was created **after** all items
+- [ ] Tag matches the version (`v<version>`, e.g. `v0.3.0`) and was created **after** all items
       above passed; the tag-triggered release workflow packages the archive.
 - [ ] Release notes link the changelog and repeat the scope limits.
 - [ ] Update the marketplace metadata if the description changed.

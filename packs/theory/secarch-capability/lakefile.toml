@@ -1,0 +1,10 @@
+name = "SecarchCapability"
+version = "0.1.0"
+defaultTargets = ["SecarchCapability"]
+
+[[lean_lib]]
+name = "SecarchCapability"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

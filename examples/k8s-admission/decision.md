@@ -1,77 +1,87 @@
-# k8s-admission · 决策卡（Decision）
+# K8s 准入链控制组合 · A 档（未实机验证）conditional / go-with-controls
 
-<!--
-谁写：case owner 定稿，reviewer 在 review.md 签署后生效；篇幅控制在 1 页。
-本页与 meta.json 冲突时以本页为准并立即修正 meta；不复制证书正文。
--->
+> `claim_status = conditional` · `decision = go-with-controls` · `deficit = 3 项` · `decision_grade = A` · 有效期 `2027-06-30` · case `k8s-admission` · owner `platform-security`
 
-## 决策问题
+## 0 TLDR（30 秒）
 
-> Which container escapes does the admission PEP block? —— 在本集群准入链上采用哪种控制组合，使 18 条逃逸向量清单 v0.1.0 中的 6 条 modeled 被强制拒绝、12 条 unmodeled 有登记的承担控制与 Owner，并在证据不足时不越级声称“已证明安全”。
+- **结论**：只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。**A 档（未实机验证）**，距 S 缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。
+- **信任根**：安全押在所有 Pod 经准入链、策略由 GitOps 锁定；被绕过（静态 Pod/直连 etcd）即全盘失效。
+- **最大风险点**：未覆盖运行时字段、镜像供应链与台账腐化可能绕过准入。
+- **挡不住时**：12 条未建模靠运行时检测、镜像签名、漂移告警兜底（E0/E1）；sre-runtime 接受（H-5），2027-03-31 前补齐（E2）。
+- **能不能上**：台账、演练、培训未补齐则降试点。
+- **什么会推翻**：准入可被绕过或承担控制被证伪 → 降 unknown。
 
-## 三个维度（不要合并成一个；decision_grade 是单独的决策建议档位）
+## 1 选型：为什么是 O2
 
-| 维度 | 取值 | 一句理由 | 依据 |
+```mermaid
+flowchart LR
+  O0["O0 现状：无强制准入"] -->|"kill：HC1 / HC4 不满足"| X0["淘汰"]
+  O1["O1 最小闭环：只拒 6 条 modeled"] -->|"score 3.30 · HC1 / HC2 / HC4 不满足"| X1["淘汰"]
+  O2["O2 准入 + 运行时不变量 + 例外台账"] -->|"score 3.60 · HC1–HC4 通过（HC2 条件）"| PICK["选定 O2"]
+```
+
+O1 加权分高于 O0，但两者都被硬约束淘汰：O0 无强制拒绝且覆盖未测量；O1 放 12 条 unmodeled 无台账、无例外流程。O2 是唯一四项全满足的选项，加权排序在成本权重上调时翻转，故门槛而非分数定案（`decision-matrix.md` §1/§3–§5）。
+
+## 2 方案与信任边界
+
+```mermaid
+flowchart LR
+  subgraph B1["信任边界 B1：提交侧 → 平台控制面"]
+    C1["C1 kube-apiserver（PEP）"]
+    C2["C2 ValidatingAdmissionPolicy（PDP）"]
+  end
+  U["用户 / 工作负载"] -->|"F1 Pod spec"| C1
+  CT["控制器"] -->|"F2 生成的 Pod"| C1
+  C4["C4 GitOps 策略源"] -->|"F3 策略对象"| C2
+  C1 -->|"F4 准入请求"| C2
+  C2 -->|"F5 判定"| C1
+  C1 -->|"F7 持久化 / 调度"| C5["C5 kubelet / CRI"]
+  C5 -->|"F8 创建容器"| C6["C6 受保护资源：运行时 / 内核"]
+  C2 -.->|"F11 决策事件"| C10["C10 审计 + 例外台账"]
+```
+
+- 一句话：PEP 在 B1 上拦 Pod 创建/更新，交 PDP 判 6 个声明字段并 fail-closed；12 条 unmodeled 由 C6/C7/C8/C9 的运行期、网络、供应链、身份控制兜底。
+- **信任根**：所有 Pod 必过 C1 准入、策略由 C4 GitOps 锁定；静态 Pod 或直连 etcd 绕过即全盘失效。
+- 省略：`F10`、`B2/B3/B4` 及完整组件表、边界表、「图元素 → 模型 → 定理/PO → 证据」映射见证书 §3.1–§3.4。
+
+## 3 门禁与风险
+
+> P1 ❌ 组织治理 · P2 ⚠️ 平台版本 · P3 ⚠️ 身份凭证 · P4 ⚠️ 网络部署 · P5 ⚠️ 数据合规 · P6 ❌ 运维可观测 · P7 ❌ 人员能力
+
+| 未关闭项 | Owner | 关闭日期 | 未关闭的后果 |
 |---|---|---|---|
-| claim_status | `conditional` | 只在清单 v0.1.0 口径与模型边界内成立：strict 准入拒绝 6 条 modeled；12 条 unmodeled 未证、仅有承担控制。 | `proof-certificate.md` §1 / §6 / §9 |
-| decision | `go-with-controls` | 现在采用 O2（准入 + 运行时不变量 + 例外台账），但以 P1/P6/P7 在 2026-12-18 前完成为生效条件；未完成则降 `pilot`。 | `decision-matrix.md` §3–§5 |
-| deficit | 3 项未关闭：例外台账未建立、12 条 unmodeled 承担控制证据仅 E0/E1、无独立复核（I1） | 逐项见下方覆盖与缺口与 `meta.json` 的 `deficit` | `proof-certificate.md` §12 / §13 |
-| decision_grade（决策建议档位，非真值等级） | `B` | 覆盖 6/18、关键假设证据 ≤E1（H-1/E1 达 B 级门槛；H-2/H-5/H-6/E0 低于 B 级门槛）、无独立复核（I1），故不能更高；缺一项以上即降 C。 | `proof-certificate.md` §8 / §11 / §12 |
+| P1 例外台账 + 双签 + ≤90 天清理（deficit ①） | platform-security | 2026-12-18 | HC1 不满足，不得上线 |
+| P6 误拒/回滚演练（HC2） | sre-runtime | 2026-12-18 | 降 `pilot` |
+| P7 手册、例外流程与培训 | platform-security | 2026-12-18 | 团队绕过流程 |
+| 12 条承担控制证据仅 E0/E1（deficit ②） | sre-runtime | 2027-03-31 | 保持 `conditional`，不得升 S；关键假设缺 E2 即 S5 未满足 |
+| 无 I≥I2 非作者评审（deficit ③，当前自证 I1） | security-architecture-review | 2027-06-30 | 不满足 S 档 S6；A 档不设独立评审门槛，自证允许但 I1 已如实披露 |
 
-## 覆盖与缺口
+**净收益：正** —— top 威胁 U1（privileged/hostPath 逃逸）在 O0 放行、本方案由 6 条 modeled 策略拒绝；U2–U5 与 12 条 unmodeled 不变现状、登记为承担缺口；目标达成部分达成（§4 G-1–G-5）；结构性不可达无（EX-3 属不覆盖）。支撑 go-with-controls（§13.2）。
 
-- 覆盖：`6/18`（33.3%；来源 `python3 scripts/coverage.py --case examples/k8s-admission`，向量文件 `assets/vectors/k8s-escape.yaml` v0.1.0，SHA-256 `b9ed6e51ff06a90e885042f0f1b5569d242fe7399a86252702f3d29b85602ab4`）。
-- 未建模：`k8s-007, k8s-008, k8s-009, k8s-010, k8s-011, k8s-012, k8s-013, k8s-014, k8s-015, k8s-016, k8s-017, k8s-018`（12 条，全部在 `meta.coverage.out_of_scope`，见下表承担控制）。
-- 未证 / 未满足前置条件：P1 例外台账、P6 误拒与回滚演练、P7 手册与培训（P2–P5 待证据）；H-1/H-2/H-5/H-6 未达 E2；H-7 未验证；PO-2/PO-3/PO-4 open；EX-2/EX-3 未消解。
+**Top 残余风险**（逐项兜底、Owner 与复审见证书 §12）：准入链可被静态 Pod/直写 etcd 绕过、12 条承担控制的证据停在 E0/E1、strict 策略误伤关键组件。
 
-## 补偿控制：12 条 unmodeled 向量（否则降 C）
+## 4 证据索引
 
-12 条**不在**本 case 模型内，依靠运行期检测、网络策略、镜像签名、身份控制兜底；每条必须有 Owner 与证据等级，任一条缺失即 `decision_grade` 降 `C` 且 `decision` 降 `pilot`。
+| 你想确认 | 去看 |
+|---|---|
+| 证明强度与五类义务 | 证书 §1、§8 |
+| 假设、证据等级与现行条件 | 证书 §5、§7、§11 |
+| 覆盖了哪些攻击面、反例试过什么 | 证书 §9、§10 |
+| 净收益与目标达成（正/零/负、达成/部分达成/未达成/不在范围、结构性不可达三分法） | 证书 §13.2 |
+| 距 S 还差哪些验收项（7 项） | 证书 §13.1（S1/S4/S5/S6/S7/S8/S9 逐项状态与证据指针） |
+| 实施与运维风险、复审条件 | 证书 §12、§14 |
+| 选型过程、打分与取舍 | `decision-matrix.md`、`tradeoff.md` |
 
-| 向量 ID | 承担控制 | 承担层 / Owner | 证据等级 | 备注 |
-|---|---|---|---|---|
-| k8s-007 capabilities | PSS restricted 基线 + 运行期能力审计 | sre-runtime | E0（计划 E-8） | 集合语义不建模，靠运行期 |
-| k8s-008 allowPrivilegeEscalation | 镜像扫描（setuid/文件能力）+ 运行期检测 | supply-chain / sre-runtime | E0（计划 E-8） | 依赖镜像内容，准入不可判 |
-| k8s-009 seccompProfile | 运行时默认 seccomp + 拒绝事件观测 | sre-runtime | E0（计划 E-8） | 过滤效果依赖运行时 |
-| k8s-010 appArmorProfile | 节点 profile 加载巡检 | sre-runtime | E0（计划 E-9） | 依赖节点状态 |
-| k8s-011 sysctls | 节点内核基线巡检 | sre-runtime | E0（计划 E-9） | 内核版本相关 |
-| k8s-012 hostPort | NetworkPolicy 默认拒绝 + 端口登记 | network-security | E0（计划 E-10） | 网络暴露面 |
-| k8s-013 mountPropagation | 运行期挂载审计 + 告警 | sre-runtime | E0（计划 E-9） | 传播语义依赖挂载源 |
-| k8s-014 procMount | 运行时 /proc 掩码核验 | sre-runtime | E0（计划 E-9） | 实现内建行为 |
-| k8s-015 ephemeralContainers | RBAC 收紧 + 调试容器审计告警 | identity-security | E0（计划 E-11） | 准入之后引入 |
-| k8s-016 serviceAccountToken | 默认不挂载 + audience/有效期限制 | identity-security | E1（计划升 E2，E-11） | 身份凭据类，非容器逃逸 |
-| k8s-017 imageSupplyChain | 镜像签名验证 + 扫描阻断 | supply-chain | E0（计划 E-12） | 准入层无法证明镜像内容 |
-| k8s-018 hostUsers | 节点用户命名空间支持核验 | sre-runtime | E0（计划 E-9） | 依赖内核/运行时 |
+## 5 落地与下一步
 
-## 关键前置条件（未满足项）
-
-| 编号 | 前置条件 | Owner | 补齐日期 |
-|---|---|---|---|
-| P1 | 例外台账 + 双签审批 + ≤90 天到期清理 | platform-security | 2026-12-18 |
-| P6 | staging 误拒演练 + 回滚演练留记录 | sre-runtime | 2026-12-18 |
-| P7 | 策略手册、例外流程、误报处理培训 | platform-security | 2026-12-18 |
-| P2–P5 | 平台/身份/网络/数据四类前置的验证证据（E-4） | platform-security / identity-security / network-security | 2027-03-31 |
-
-## 残余风险
-
-- RR-1 准入链被绕过（静态 Pod/启动参数/直写 etcd）——H-1 巡检与审计告警；失效即暂停上线。
-- RR-2 12 条 unmodeled 承担控制证据停在 E0/E1——本卡补偿控制表逐条 Owner，2027-03-31 前升 E2，期间保持 `conditional`。
-- RR-4 strict 策略误伤平台关键组件——staging 误拒演练 + 命名空间例外 + 回滚到 `Warn`（P6）。
-- 完整清单见 `proof-certificate.md` §12。
-
-## 下一步
-
-| 动作 | Owner | 截止 |
+| 事项 | 内容 | Owner |
 |---|---|---|
-| 建立例外台账并完成首轮双签样例（关闭 deficit ①） | platform-security | 2026-12-18 |
-| 执行 staging 误拒与回滚演练（E-4，P6） | sre-runtime | 2026-12-18 |
-| 12 条承担控制逐条盘点取证（E-8 至 E-12） | sre-runtime / network-security / identity-security / supply-chain | 2027-03-31 |
-| 非作者独立复核并签署（E-7，关闭 deficit ③） | security-architecture-review | 2027-06-30 |
-| 季度复审（重跑 `coverage.py --check` 与 `check_case.py`） | platform-security | 2027-03-31 |
+| 改动点 | VAP strict 策略 + binding；例外台账模板；运行时审计规则 | platform-security |
+| 接口与依赖 | kube-apiserver + ValidatingAdmissionPolicy（钉版本）、GitOps 策略源、审计管道 | platform-security |
+| 上线顺序 | staging dry-run → 2 staging + 1 非关键生产灰度 → 全量；先 `Warn` 后 `Enforce` | sre-runtime |
+| 回滚与观测 | binding 降 `Warn` → 观察一个发布周期 → 移除；观测拒绝率、P99 延迟、台账超期数、误拒数 | sre-runtime |
+| 验证命令 | `python3 scripts/check_case.py --case examples/k8s-admission`；`python3 scripts/coverage.py --check` | platform-security |
 
-## 约束与有效期
+---
 
-- 本决策有效至：**2027-06-30** 或首次审计后（以先到者为准）；到期自动降级为 `defer` 并走复审。
-- 生效条件：P1/P6/P7 于 2026-12-18 前完成；未完成则降 `pilot`，不得对外声称已阻断 6 条 modeled。
-- 本决策**不**意味着：系统安全、已证明安全、可认证、合规达标、覆盖全部攻击面。6/18 是清单口径，不是系统整体安全覆盖率。
-- 变更本决策必须：更新 `meta.json`、`proof-certificate.md` §13、`decision.md`、`lanes/governance.md` 四方一致，并重跑 `python3 scripts/coverage.py --check`。
+有效至 `2027-06-30`（或首次审计后，以先到者为准）；模型、前置条件或覆盖清单任一变化即重跑并更新本页与 meta.json。本页是决策报告，不是系统安全的证明。

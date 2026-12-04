@@ -29,11 +29,11 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
 
 | 字段 | 类型 | 枚举 | 必填 | 含义与校验 |
 |---|---|---|---|---|
-| `type` | string | `security` / `business` | 是 | 轨道。`business` 见 §6：不跑 Lean、不输出 A–D、证据用 EB0–EB3 |
+| `type` | string | `security` / `business` | 是 | 轨道。`business` 见 §6：不跑 Lean、不输出 S–C 等级、证据用 EB0–EB3 |
 | `reversibility` | string | `type1` / `type2` | 是 | Type1 不可逆 / 高切换成本（需完整证明链，禁止 light）；Type2 可逆 / 低切换成本（可用轻量模式，`light=true` 时固定 `type2`） |
 | `entry` | string | `I1`–`I5` | 是 | 入口类型：I1 新设计 / I2 既有评审 / I3 事件驱动 / I4 选型 / I5 合规取证 |
 | `route` | string | `R1`–`R5` | 是 | 路由，见 [workflows.md](workflows.md) |
-| `lane_mode` | string | `solo` / `team` / `independent` | 是 | 评审独立性模式：solo 最高 B；team/independent 才可能 A（见 [lanes.md](lanes.md)） |
+| `lane_mode` | string | `solo` / `team` / `independent` | 是 | 评审独立性模式：solo 自评最高 A；team/independent 才可能 S（见 [lanes.md](lanes.md)） |
 
 ### 决策三维度
 
@@ -47,9 +47,9 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
 
 | 字段 | 类型 | 枚举 | 必填 | 含义与校验 |
 |---|---|---|---|---|
-| `decision_grade` | string \| null | `A` / `B` / `C` / `D` / `null` | 是 | **决策建议档位 A–D**，由证据完备度决定，不能替代 `claim_status`：A=模型内已证+五项义务齐全+覆盖实测 100%（`coverage.measured=true`、`modeled==total>0`、`out_of_scope` 为空）+A 级假设 ≥E2 且至少一项非作者独立验证+评审非作者且披露 COI+无 open defeater；B=模型内已证但覆盖（含任何 out-of-scope 项）、假设或独立性有一项不足；C=模型不完整/无证明/证据缺失（≠已被反驳）；D=refuted 或关键假设被证据反驳，不得上线；`null`=未评级 |
+| `decision_grade` | string \| null | `S` / `A` / `B` / `C` / `null` | 是 | **决策建议档位 S–C**（S 最高，C 为被排除），由最弱的必要条件决定，不做加权平均，不能替代 `claim_status`：S=实际验证通过（模型内已证且关键 PO 全 proved/非空虚且有区分 witness、公理干净、覆盖实测 100%〔`coverage.measured=true`、`modeled==total>0`、`out_of_scope` 为空〕、关键假设 ≥E2 且至少一项由 I≥I2 独立验证、非作者评审 I≥I2 + COI 披露、净收益为正、无 open defeater、有实现级验证证据、`decision=go`）；A=理论最高档（模型内已证或条件成立、机器检查齐全、关键假设 ≥E1、理论缺口全部登记、净收益不为零或负、允许已登记覆盖缺口、不要求独立评审（solo/自证须披露；I≥I2 非作者评审只在 S 档要求），但不得当"已验证可用"）；B=未验证/仅论证参考（`claim_status=unknown`、关键证据 `unavailable`、无可审计证明或模型不完整、净收益未证或为零、覆盖不可测）；C=被排除（`refuted`、硬约束失败、净收益为负且无补偿、主威胁路径仍可达却对外声称挡住）；`null`=未评级。等级与 `decision` 必须相容：只有 S 可 `go`；A 只能 `go-with-controls`/`pilot`；B 只能 `pilot`/`defer`；C 必须 `no-go` |
 
-`schema` 里的 `description` 是简写，语义以上表与 [certificate-template.md](certificate-template.md) 的"结论等级速查"为准。派生规则（评审与 `check_case` 之外的语义校验）：`refuted` → D；证据 `unavailable` → 最高 C 且不得判 D；任何 `out_of_scope` 非空 → 最高 B；自评 A 无效（A 需 I≥I2 非作者评审 + COI 披露）；solo 最高 B；`light=true` 的 case 不得 `proved`、不得 A（有可复用定理/证据可 B，否则 C）。
+`schema` 里的 `description` 是简写，语义以上表与 [certificate-template.md](certificate-template.md) 的"结论等级速查"及 [method.md](method.md) §1.3 / §1.6 为准。派生规则（评审与 `check_case` 之外的语义校验）：`refuted` → C；证据 `unavailable` → 封顶 B；任何 `out_of_scope` 非空或覆盖 <100% → 封顶 A；自评 S 无效（S 需 I≥I2 非作者评审 + COI 披露，AI 复核最多 I1）；solo/AI 自评最高 A；没有模型（无 Lean/无证明）→ 最高 B；`light=true` 的 case 不得 `proved`、不得 S（有可复用定理/证据可 A，否则 B；`null` 允许）；证据过期不得支撑 S（结论降为 A 档）。**旧档位对照**：0.3.x 起等级体系为 S/A/B/C，旧 A/B/C/D 依次映射为 S/A/B/C（旧 D→C）；老文档里的"B 级上限"即现行"A 级上限（理论最高档）"。
 
 ### 覆盖与产物
 
@@ -66,7 +66,7 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
-| `light` | boolean | `true` = 轻量（Type2）case：2 文件契约（`meta.json` + `decision.md`），不要求 lanes/、证明书与 Lean；必须同时 `reversibility=type2`、`lean_proof=null`（未生成 Lean 工程）；等级上限 B（需可复用定理/证据支撑），不得 A、不得 `proved` |
+| `light` | boolean | `true` = 轻量（Type2）case：2 文件契约（`meta.json` + `decision.md`），不要求 lanes/、证明书与 Lean；必须同时 `reversibility=type2`、`lean_proof=null`（未生成 Lean 工程）；档位最高 A（理论最高档，需可复用定理/证据支撑），不得 S、不得 `proved` |
 | `deficit` | array\<object\> | 缺口台账：每项 `{gap, owner, due, closing_evidence}`；有缺口时必填（三维度之一；`claim_status=proved` 且无缺口时才可省略） |
 | `notes` | string | 自由备注，不承载证据 |
 
@@ -87,7 +87,7 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
   "lane_mode": "independent",
   "claim_status": "conditional",
   "decision": "go-with-controls",
-  "decision_grade": "B",
+  "decision_grade": "A",
   "coverage": {
     "modeled": 0,
     "total": 0,
@@ -111,14 +111,14 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
 | 错误 | 后果 | 改法 |
 |---|---|---|
 | `coverage.total=0` 却在结论书写"覆盖 100%" | 无来源数字，评审退回 | 未测量写"未测量"；有清单才填分子/分母 |
-| `decision_grade=A` 但 `lane_mode=solo` | 自评 A 无效 | 降 B，或补 I≥I2 非作者评审与 COI 披露 |
+| `decision_grade=S` 但 `lane_mode=solo` | 自评 S 无效 | 降 A，或补 I≥I2 非作者评审与 COI 披露 |
 | `artifacts` 漏列文件或列了不存在的文件 | `check_case` 失败 | 用 `new_case.py` 生成，改文件后同步清单 |
 | `options` 只有 2 项或没有 O0 | 选项门失败 | 至少 3 个机制不同选项，O0 必选 |
 | `case_id` 与目录名不一致 | 校验失败 | 二者统一为 kebab-case |
-| `type=business` 却填 `decision_grade=A` | 业务轨道不适用 A–D | 填 `null`，证据用 EB0–EB3（见 [business-constraints.md](business-constraints.md)） |
+| `type=business` 却填 `decision_grade=A` | 业务轨道不产出 S–C 等级 | 填 `null`，证据用 EB0–EB3（见 [business-constraints.md](business-constraints.md)） |
 | 把 `updated_at` 当天填成未来日期 | 有效期/复审计算混乱 | 只填实际日期 `YYYY-MM-DD` |
 | `light=true` 却填 `reversibility=type1` 或 `lean_proof=true` | 轻量契约自相矛盾 | light 固定 Type2；需要 Lean 就走完整契约 |
-| `light=true` 却写 `claim_status=proved` 或 `decision_grade=A` | 轻量 case 无证明书/lanes/Lean，等级上限 B | 有可复用定理/证据支撑可 B，否则 C |
+| `light=true` 却写 `claim_status=proved` 或 `decision_grade=S` | 轻量 case 无证明书/lanes/Lean，档位最高 A（理论最高档） | 有可复用定理/证据支撑可 A，否则 B |
 | `decision` 与 `claim_status` 互相冒充（用 `go` 顶替 `proved`） | 三维度被合并，结论不可审 | 三维度分开写；档位只写 `decision_grade` |
 
 ## 6. 两条轨道的字段差异
@@ -126,7 +126,7 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
 | 字段 | 安全轨道 `type=security` | 业务轨道 `type=business` | schema 是否强制 |
 |---|---|---|---|
 | `claim_status` | 四值均可 | 通常只 `unknown` / `conditional` | 否（约定，评审检查） |
-| `decision_grade` | A–D 或 null | `null` | 否（约定） |
+| `decision_grade` | S–C 或 null | `null` | 否（约定） |
 | `lean_proof` | 模型内结论默认 `true` | 通常 `false` | 是（与 `lean/` 目录一致） |
 | `coverage` | 清单 + 分子/分母 | 不看覆盖；`modeled=0,total=0` | 是（字段结构） |
 | 证据等级 | E0–E3（[method.md](method.md)） | EB0–EB3（[business-constraints.md](business-constraints.md)） | 否（证据文件内） |

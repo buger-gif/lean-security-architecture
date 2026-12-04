@@ -11,10 +11,10 @@
 
 | 示例 | 可复跑 | 是否用 Lean | 结论上限 |
 |---|---|---|---|
-| A 多租户隔离 | 是 | 是 | B（条件性） |
-| B K8s 准入覆盖 | 是 | 是 | B（条件性） |
+| A 多租户隔离 | 是 | 是 | A（理论最高档；未实机验证） |
+| B K8s 准入覆盖 | 是 | 是 | A（理论最高档；覆盖 6/18 封顶） |
 | C 设备绑定建模练习 | 否（仅示意） | 未建模 | unknown |
-| D 轻量工具选型 | 否（模板） | 否 | C（有可复用定理/证据可 B） |
+| D 轻量工具选型 | 否（模板） | 否 | B（有可复用定理/证据可 A） |
 
 建议阅读顺序：先看 [示例 B](#示例-bk8s-准入与容器逃逸覆盖) 的"问题问对了没有"，再看 [示例 A](#示例-a多租户对象存储前缀隔离可复跑) 的模型与定理，最后看 C/D 的边界写法。
 
@@ -33,7 +33,7 @@
 
 **可逆性**：**Type1（不可逆 / 高切换成本）**——隔离跨信任边界、影响多租户数据与凭据，必须走完整五线并保留 Lean 证明，不能用轻量模式。
 
-**结论**：`claim_status=conditional`，`decision=go-with-controls`，`deficit`：覆盖未测量（owner architecture）、三条关键假设证据欠账（owner platform-security）、solo 独立评审欠账（owner governance）；`decision_grade=B`（决策建议档位）。理由：模型内命题已证，但完全中介、前缀↔租户映射配置、对象存储服务端策略仍是模型外条件。
+**结论**：`claim_status=conditional`，`decision=go-with-controls`，`deficit`：覆盖未测量（owner architecture）、三条关键假设证据欠账（owner platform-security）、solo 独立评审欠账（owner governance）；`decision_grade=A`（理论最高档，未实机验证；决策建议档位）。理由：模型内命题已证，但完全中介、前缀↔租户映射配置、对象存储服务端策略仍是模型外条件。
 
 **关键条件（≤3）**：
 
@@ -81,7 +81,7 @@
 
 **可逆性**：**Type2（可逆 / 低切换成本）**——准入策略与台账可灰度、可回滚，回退不改变数据与身份根基。
 
-**结论**：`claim_status=conditional`，`decision=go-with-controls`，`deficit`：12 条 unmodeled 向量的兜底证据仍为 E0/E1（owner platform-security）、异常注入批量演练欠账、solo 独立评审欠账；`decision_grade=B`（决策建议档位）。覆盖 6/18 < 100%，未建模 12 条全部登记 owner/到期/补齐证据；对外只能写"在模型与假设下，strict 阻止 6/18 条 modeled 向量"，不能写"K8s 安全"。
+**结论**：`claim_status=conditional`，`decision=go-with-controls`，`deficit`：12 条 unmodeled 向量的兜底证据仍为 E0/E1（owner platform-security）、异常注入批量演练欠账、solo 独立评审欠账；`decision_grade=A`（理论最高档；覆盖 6/18 < 100% 封顶，未实机验证；决策建议档位）。覆盖 6/18 < 100%，未建模 12 条全部登记 owner/到期/补齐证据；对外只能写"在模型与假设下，strict 阻止 6/18 条 modeled 向量"，不能写"K8s 安全"。
 
 **假设（进 §7）**：准入 webhook 覆盖所有创建路径（含控制器/静态 Pod/直接 kubelet）；failurePolicy=Fail；策略不可被 cluster-admin 或启动参数绕过；API 版本与清单版本锁定。每条假设给 E 等级与 owner。
 
@@ -119,7 +119,7 @@ python3 scripts/new_case.py --id svc-mesh-pilot --title "服务网格选型" --o
 ./scripts/check.sh --case cases/svc-mesh-pilot --no-lean    # 或 python3 scripts/check_case.py --case cases/svc-mesh-pilot
 ```
 
-**结论上限**：`claim_status=conditional` 或 `unknown`（不得 `proved`）；`decision_grade` 最高 B（需可复用机器检查定理或证据支撑），无证明支撑时 C（常态），`null` 允许，**不得 A**；`lean_proof=null`；`coverage` 用 `{modeled:0,total:0,vectors:null,out_of_scope:[]}` 表示不适用。不得写"已证明"。
+**结论上限**：`claim_status=conditional` 或 `unknown`（不得 `proved`）；`decision_grade` 最高 A（理论最高档，需可复用机器检查定理或证据支撑），无证明支撑时 B（常态），`null` 允许，**不得 S**；`lean_proof=null`；`coverage` 用 `{modeled:0,total:0,vectors:null,out_of_scope:[]}` 表示不适用。不得写"已证明"。
 
 `decision.md` 固定二级标题（六个）：
 
@@ -166,7 +166,7 @@ python3 scripts/new_case.py --id svc-mesh-pilot --title "服务网格选型" --o
 - 判据与 owner：<...>；下一次复审：<YYYY-MM-DD>。
 ```
 
-**教学点**：轻量模式省掉的是 Lean 与 14 节，不是"证据与边界"；2 文件契约不等于完整契约，需要 A/B 之外的证明或 lanes 时回完整 case。`pilot` 不是"通过"，`claim_status` 与 `decision_grade` 不能合并。
+**教学点**：轻量模式省掉的是 Lean 与 14 节，不是"证据与边界"；2 文件契约不等于完整契约，需要 S 档证明或 lanes 时回完整 case。`pilot` 不是"通过"，`claim_status` 与 `decision_grade` 不能合并。
 
 ## 索引
 

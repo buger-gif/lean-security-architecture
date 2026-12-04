@@ -1,0 +1,10 @@
+name = "SecarchTrustBoundary"
+version = "0.1.0"
+defaultTargets = ["SecarchTrustBoundary"]
+
+[[lean_lib]]
+name = "SecarchTrustBoundary"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

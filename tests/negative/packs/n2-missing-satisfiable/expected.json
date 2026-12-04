@@ -1,0 +1,11 @@
+{
+  "fixture": "n2-missing-satisfiable",
+  "description": "P2：安全层 modelChecked 条目缺少 satisfiableBy（非空虚 witness）。",
+  "expected": {
+    "exit_nonzero": true,
+    "failure_stage": "P2",
+    "message_contains": [
+      "缺少 satisfiableBy"
+    ]
+  }
+}

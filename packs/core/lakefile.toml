@@ -1,0 +1,6 @@
+name = "SecarchCore"
+version = "0.1.0"
+defaultTargets = ["SecarchCore"]
+
+[[lean_lib]]
+name = "SecarchCore"

@@ -1,0 +1,10 @@
+name = "SecarchCanonicalization"
+version = "0.1.0"
+defaultTargets = ["SecarchCanonicalization"]
+
+[[lean_lib]]
+name = "SecarchCanonicalization"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

@@ -1,6 +1,6 @@
 # k8s-admission · V3 证据线（Evidence Lane）
 
-证据采用“假设账本式”组织：每条证据标明支撑哪条假设/PO、等级（E0–E3）、可复现方式与反证条件。**本 case 当前没有 E2 级集群侧证据**，这是 `decision_grade=B` 与 `conditional` 的主要理由。
+证据采用“假设账本式”组织：每条证据标明支撑哪条假设/PO、等级（E0–E3）、可复现方式与反证条件。**本 case 当前没有 E2 级集群侧证据**，这是结论停在 A 档（理论最高档，未实机验证）与 `conditional` 的主要理由。
 
 ## 1. 证据清单
 
@@ -53,11 +53,11 @@ python3 scripts/coverage.py --check
 |---|---|---|---|
 | 覆盖 6/18 可复跑 | E2 | E-1、E-2（E2） | 是 |
 | PO-1 模型内主张（仅清单口径） | 资产库 L1 参考 | E-3（L1 参考） | 部分：可作背景，不构成本集群证明 |
-| H-1 准入链不可绕过 | A 级假设 ≥E2（现 H-1 为 B 级/E1，未达 A 级） | E-4（E0） | 否 → deficit，`claim_status` 不得 proved |
-| H-2 fail-closed | A 级假设 ≥E2（现 H-2 为 B 级/E0，低于 B 级门槛） | E-4（E0） | 否 → PO-4 open，转 deficit |
-| H-5 12 条承担控制 | A 级假设 ≥E2（现 H-5 为 B 级/E0，低于 B 级门槛） | E-6（E0） | 否 → 保持 out_of_scope + deficit |
-| H-6 例外台账 | A 级假设 ≥E2（现 H-6 为 B 级/E0，低于 B 级门槛） | E-5（E0） | 否 → HC1 未满足 |
-| A 级决策 | 关键假设 ≥E2 + 独立复核 | E-7（E0） | 否 → 最高只能 B |
+| H-1 准入链不可绕过 | 关键假设：S 档需 ≥E2 且至少一项 I≥I2（H-1 现 E1，达 A 档门槛、未达 S 档门槛） | E-4（E0） | 否 → deficit，`claim_status` 不得 proved |
+| H-2 fail-closed | 关键假设：S 档需 ≥E2 且至少一项 I≥I2（H-2 现 E0，已进 deficit） | E-4（E0） | 否 → PO-4 open，转 deficit |
+| H-5 12 条承担控制 | 关键假设：S 档需 ≥E2 且至少一项 I≥I2（H-5 现 E0，已进 deficit） | E-6（E0） | 否 → 保持 out_of_scope + deficit |
+| H-6 例外台账 | 关键假设：S 档需 ≥E2 且至少一项 I≥I2（H-6 现 E0，已进 deficit） | E-5（E0） | 否 → HC1 未满足 |
+| A 档决策 | 关键假设 ≥E1 + 理论缺口登记 + 净收益为正 | 模型级检查（资产库定理）+ 覆盖/假设/前置条件登记 | 是 → A 档成立（未满足项均为 S 档：E2+I≥I2、覆盖 100%、非作者评审、实现级验证） |
 
 ## 4. 缺口（deficit，与 meta.json 同步）
 
@@ -65,7 +65,7 @@ python3 scripts/coverage.py --check
 |---|---|---|---|
 | 例外台账未建立（H-6/P1/HC1） | platform-security | 2026-12-18 | E-5：台账模板 + 首批双签条目 + 到期清理规则；同步证书 §2 P1 |
 | 12 条承担控制仅 E0/E1（H-5/PO-2） | sre-runtime | 2027-03-31 | E-8 至 E-12：逐条可复跑命令与输出；证书 §11 等级更新 |
-| 无独立复核（H-8/A 级独立性） | security-architecture-review | 2027-06-30 | E-7：非作者签署 + COI 声明 + 四方一致记录 |
+| 无 I≥I2 非作者评审（H-8/S6 独立性） | security-architecture-review | 2027-06-30 | E-7：非作者签署 + COI 声明 + 四方一致记录 |
 
 ## 5. 证据卫生
 
@@ -80,4 +80,4 @@ python3 scripts/coverage.py --check
 - [x] 每条证据有等级与可复现方式
 - [x] 缺口已同步到 meta 与证书（`meta.json.deficit` 三条）
 - [x] 证据卫生检查通过
-- [ ] E-4 至 E-7 采集完成（未完成 → 关键假设不得升 A 级、结论不得升 A）
+- [ ] E-4 至 E-7 采集完成（未完成 → 关键假设不得升 S 档所需 E2、结论不得升 S）

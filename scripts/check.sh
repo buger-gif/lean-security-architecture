@@ -6,14 +6,19 @@
 #
 #   (no arguments)  repository self-check:
 #                     protected-file snapshot -> validate_skill.py ->
-#                     absolute-path/secret scan -> gen_axiom_audit.py --check
+#                     absolute-path/secret scan -> report_metrics.py --budget
+#                     (决策报告注意力预算：模板 + examples) ->
+#                     gen_axiom_audit.py --check
 #                     (静态扫描 + 解析式公理白名单 + statements.lock) ->
 #                     example/case Lean audits (gen --check --dir) ->
 #                     lake build -> lake env lean Audit.lean ->
+#                     packs: check_packs.py --all ->
 #                     protected-file integrity re-check
 #   --no-lean       skip the Lean build; the axiom audit runs in --static-only
 #                   mode (still scans sources, checks Audit.lean and the
-#                   statements.lock name set)
+#                   statements.lock name set), and the theorem packs are
+#                   checked with check_packs.py --static-only (toolchain,
+#                   forbidden-construct scan, P1/P2 structure, no lake needed)
 #   --full          additionally run tests/run_negative.py,
 #                   tests/run_security_tests.py and coverage.py --check
 #   --json          one machine-readable JSON line per step on stdout
@@ -67,7 +72,8 @@ usage() {
   cat <<'USAGE'
 Usage: ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
 
-  --no-lean        skip the Lean build (axiom audit runs in --static-only mode)
+  --no-lean        skip the Lean build (axiom audit and theorem-pack checks run
+                   in --static-only mode)
   --full           also run negative tests, security tests and the coverage check
   --json           emit one JSON object per step on stdout
   --case <dir>     run scripts/check_case.py for one case, keep its exit code
@@ -341,6 +347,26 @@ _step_axiom_audit() {
 # Audit every example/case Lean entry point (not just assets/lean): case
 # projects have no statements.lock, so --dir runs the static scan + build +
 # #print axioms whitelist without requiring a lock file.
+_step_report_budgets() {
+  # 决策报告的注意力预算（references/certificate-template.md“注意力预算”）：
+  # 模板与 examples 的 decision.md / proof-certificate.md 必须可被机器验收。
+  local files=() file
+  for file in \
+    assets/templates/case/decision.md \
+    assets/templates/case/proof-certificate.md \
+    assets/templates/light/decision.md; do
+    [ -f "$REPO_ROOT/$file" ] && files[${#files[@]}]="$file"
+  done
+  for file in "$REPO_ROOT"/examples/*/decision.md "$REPO_ROOT"/examples/*/proof-certificate.md; do
+    [ -f "$file" ] && files[${#files[@]}]="${file#"$REPO_ROOT"/}"
+  done
+  if [ "${#files[@]}" -eq 0 ]; then
+    printf 'report_metrics: no decision/certificate reports found (skipped)\n'
+    return 0
+  fi
+  ( cd "$REPO_ROOT" && "$PYTHON" scripts/report_metrics.py --budget "${files[@]}" )
+}
+
 _step_example_audits() {
   local dir rc=0
   for dir in "$REPO_ROOT"/examples/*/lean "$REPO_ROOT"/cases/*/lean; do
@@ -372,6 +398,22 @@ _step_lean_build() {
 
 _step_lean_audit() {
   ( cd "$REPO_ROOT/assets/lean" && lake env lean Audit.lean )
+}
+
+_step_packs() {
+  ( cd "$REPO_ROOT" && "$PYTHON" packs/scripts/check_packs.py --all )
+}
+
+_step_packs_nolean() {
+  ( cd "$REPO_ROOT" && "$PYTHON" packs/scripts/check_packs.py --all --static-only )
+}
+
+# The template is a pack too: it must pass its own checker, otherwise every
+# pack scaffolded from it starts red.
+_step_template_pack() {
+  local extra="${1:-}"
+  ( cd "$REPO_ROOT" && "$PYTHON" packs/scripts/check_packs.py \
+      --pack assets/templates/lean-theorem-pack $extra )
 }
 
 _step_path_scan() {
@@ -551,6 +593,7 @@ if [ -n "$CASE_DIR" ]; then
   case_rc=0
   case_audit_rc=0
   case_integrity_rc=0
+  case_budget_rc=0
   case_lean=0
   if [ -d "$case_abs/lean" ] && [ -f "$case_abs/lean/Proof.lean" ]; then
     case_lean=1
@@ -582,6 +625,16 @@ if [ -n "$CASE_DIR" ]; then
   fi
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_case.py --case "$case_abs"$case_extra ) >"$case_log" 2>&1
   case_rc=$?
+  # G4 ⑪：case 的 decision.md / proof-certificate.md 必须过注意力预算
+  # （check_case.py 不负责篇幅指标，这里显式补跑 report_metrics --budget）。
+  case_reports=()
+  [ -f "$case_abs/decision.md" ] && case_reports[${#case_reports[@]}]="$case_abs/decision.md"
+  [ -f "$case_abs/proof-certificate.md" ] && case_reports[${#case_reports[@]}]="$case_abs/proof-certificate.md"
+  if [ "${#case_reports[@]}" -gt 0 ]; then
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/report_metrics.py --budget "${case_reports[@]}" ) \
+      >"$TMP_DIR/case-reports.log" 2>&1
+    case_budget_rc=$?
+  fi
   if [ "$case_build" -eq 1 ]; then
     if ! _step_integrity_verify >"$TMP_DIR/case-integrity.log" 2>&1; then
       cat "$TMP_DIR/case-integrity.log" >&2
@@ -594,6 +647,14 @@ if [ -n "$CASE_DIR" ]; then
   fi
   if [ "$final_rc" -eq 0 ] && [ "$case_integrity_rc" -ne 0 ]; then
     final_rc=1
+  fi
+  if [ "$final_rc" -eq 0 ] && [ "$case_budget_rc" -ne 0 ]; then
+    final_rc=1
+  fi
+  if [ "$case_budget_rc" -ne 0 ]; then
+    printf -- '--- case report budget output ---\n' >&2
+    cat "$TMP_DIR/case-reports.log" >&2
+    printf -- '--- end case report budget output ---\n' >&2
   fi
   if [ "$case_lean" -eq 1 ] && [ "$case_audit_rc" -ne 0 ]; then
     printf -- '--- case axiom audit output ---\n' >&2
@@ -608,6 +669,7 @@ if [ -n "$CASE_DIR" ]; then
       _emit_json case_axiom_audit "$([ "$case_audit_rc" -eq 0 ] && printf 1 || printf 0)" "$case_audit_rc" "$case_audit_cmd" 0
       _emit_json case_integrity "$([ "$case_integrity_rc" -eq 0 ] && printf 1 || printf 0)" "$case_integrity_rc" "case protected-file integrity" 0
     fi
+    _emit_json case_report_budget "$([ "$case_budget_rc" -eq 0 ] && printf 1 || printf 0)" "$case_budget_rc" "report_metrics --budget (case reports)" 0
     _emit_json check_case "$([ "$case_rc" -eq 0 ] && printf 1 || printf 0)" "$case_rc" "$case_cmd" 0
     exit "$final_rc"
   fi
@@ -641,6 +703,7 @@ fi
 
 run_step validate_skill "python3 scripts/validate_skill.py" _step_validate_skill
 run_step paths "absolute-path/secret scan" _step_path_scan
+run_step report_budgets "python3 scripts/report_metrics.py --budget (templates + examples)" _step_report_budgets
 if [ "$NO_LEAN" -eq 1 ]; then
   run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check --static-only" _step_axiom_audit
 else
@@ -651,6 +714,8 @@ run_step example_audit "gen_axiom_audit.py --check --dir examples/*/lean cases/*
 if [ "$NO_LEAN" -eq 1 ]; then
   skip_step lean_build "cd assets/lean && lake build" "--no-lean"
   skip_step lean_audit "cd assets/lean && lake env lean Audit.lean" "--no-lean"
+  run_step packs "packs: check_packs.py --all --static-only" _step_packs_nolean
+  run_step template_pack "packs: template pack check (static)" _step_template_pack --static-only
   skip_step build_integrity "protected-file integrity re-check" "--no-lean"
 else
   run_step lean_build "cd assets/lean && lake build" _step_lean_build
@@ -662,6 +727,8 @@ else
   else
     run_step lean_audit "cd assets/lean && lake env lean Audit.lean" _step_lean_audit
   fi
+  run_step packs "packs: check_packs.py --all" _step_packs
+  run_step template_pack "packs: template pack check" _step_template_pack
   run_step build_integrity "protected-file integrity re-check" _step_integrity_verify
 fi
 

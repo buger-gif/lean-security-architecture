@@ -30,5 +30,8 @@ tmp/
 *.zip
 dist/
 
+# Local sensitive-term list for --require-terms (never commit)
+.sensitive-terms
+
 # Lean manifest generated in shipped/scaffolded example projects
 examples/**/lean/lake-manifest.json

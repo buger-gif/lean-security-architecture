@@ -1,0 +1,26 @@
+name = "SecarchScenarioGatewayAuthn"
+version = "0.1.0"
+defaultTargets = ["SecarchScenarioGatewayAuthn"]
+
+[[lean_lib]]
+name = "SecarchScenarioGatewayAuthn"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchMediation"
+path = "../../theory/secarch-mediation"
+
+[[require]]
+name = "SecarchTrustBoundary"
+path = "../../theory/secarch-trust-boundary"
+
+[[require]]
+name = "SecarchAdapterGateway"
+path = "../../adapters/secarch-adapter-gateway"
+
+[[require]]
+name = "SecarchAdapterIdentity"
+path = "../../adapters/secarch-adapter-identity"

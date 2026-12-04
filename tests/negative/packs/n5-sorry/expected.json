@@ -1,0 +1,12 @@
+{
+  "fixture": "n5-sorry",
+  "description": "P0：源码静态扫描命中禁用构造 sorry。",
+  "expected": {
+    "exit_nonzero": true,
+    "failure_stage": "P0",
+    "message_contains": [
+      "含禁用构造",
+      "sorry"
+    ]
+  }
+}

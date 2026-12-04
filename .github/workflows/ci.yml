@@ -37,6 +37,14 @@ jobs:
           python3 scripts/gen_axiom_audit.py --check
       - name: Build the shipped example case
         run: python3 scripts/check_case.py --case examples/tenant-isolation --lean
+      - name: Build the theorem pack skeleton and audit it
+        run: |
+          set -euo pipefail
+          cd assets/templates/lean-theorem-pack
+          lake build
+          lake env lean Audit.lean
+      - name: Build and audit every shipped theorem pack
+        run: python3 scripts/check_packs.py --all
       - name: Negative tests (axiom backdoor, sorry)
         run: python3 tests/run_negative.py
 
@@ -61,6 +69,17 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/*.py tests/*.py
           shellcheck -S error scripts/check.sh
+      - name: Report attention budgets
+        run: |
+          set -euo pipefail
+          python3 scripts/report_metrics.py --budget \
+            assets/templates/case/decision.md \
+            assets/templates/case/proof-certificate.md \
+            assets/templates/light/decision.md \
+            examples/tenant-isolation/decision.md \
+            examples/tenant-isolation/proof-certificate.md \
+            examples/k8s-admission/decision.md \
+            examples/k8s-admission/proof-certificate.md
       - name: Self-check without Lean toolchain
         run: ./scripts/check.sh --no-lean
       - name: Shipped plain-text example case
@@ -87,6 +106,7 @@ jobs:
           out="$RUNNER_TEMP/scaffold"
           python3 scripts/new_case.py --id ci-smoke --title "CI smoke case" --owner ci --out "$out"
           python3 scripts/check_case.py --case "$out/ci-smoke"
+          python3 scripts/report_metrics.py --budget "$out/ci-smoke/decision.md" "$out/ci-smoke/proof-certificate.md"
           ./scripts/check.sh --case "$out/ci-smoke" --no-lean
       - name: Generate and build a Lean-enabled case
         run: |

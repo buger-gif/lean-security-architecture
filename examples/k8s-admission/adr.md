@@ -17,7 +17,7 @@
 
 - `claim_status`：`conditional`（仅就“清单口径 + 模型边界内，strict 策略拒绝 6 条 modeled 向量”而言；12 条 unmodeled 不在模型内）
 - `decision`：`go-with-controls`
-- `decision_grade`：`B`
+- `decision_grade`：`A`（理论最高档，未实机验证）
 - 覆盖：`6/18`（来源 `python3 scripts/coverage.py --case examples/k8s-admission`）
 
 ## 后果（Consequences）
@@ -32,7 +32,7 @@
 
 - 研发发布路径多一步校验，平台模板覆盖不足时会产生误拒或额外沟通成本。
 - 运行期检测与审计规则增加运维负担（≤1 人日/月，估算）。
-- 12 条承担控制证据当前仅 E0/E1，结论必须保持 conditional，不能升级为 A。
+- 12 条承担控制证据当前仅 E0/E1，结论必须保持 conditional，不能升为 S 档（A 档已成立：理论最高档，未实机验证）。
 
 ### 需要随之建立的前置条件
 
@@ -64,4 +64,4 @@
 
 | 日期 | 变更 | 变更人（角色） |
 |---|---|---|
-| 2026-12-04 | 初版：O2 候选，go-with-controls / conditional / B | platform-security |
+| 2026-12-04 | 初版：O2 候选，go-with-controls / conditional / A | platform-security |

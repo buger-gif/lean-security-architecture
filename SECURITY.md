@@ -9,9 +9,10 @@ as strong as the assumptions recorded in the generated proof certificates.
 
 ## Supported versions
 
-| Version | Supported |
-|---------|-----------|
-| 0.1.x   | Yes       |
+| Version | Supported          |
+|---------|--------------------|
+| 0.3.x   | Yes (current)      |
+| < 0.3   | No                 |
 
 ## Reporting a vulnerability
 
