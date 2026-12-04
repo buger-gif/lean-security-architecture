@@ -1,0 +1,9 @@
+# Lean / Lake 构建产物（不要提交）
+.lake/
+*.olean
+*.ilean
+*.trace
+*.c
+
+# 编辑器与系统文件
+.DS_Store

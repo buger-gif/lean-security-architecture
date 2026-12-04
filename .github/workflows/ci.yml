@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    name: Lean model (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: assets/lean
+          build: false
+      - name: Build the model and check axioms
+        run: |
+          set -euo pipefail
+          cd assets/lean
+          lake build
+          lake env lean Audit.lean
+          cd ../..
+          python3 scripts/gen_axiom_audit.py --check
+      - name: Build the shipped example case
+        run: python3 scripts/check_case.py --case examples/tenant-isolation --lean
+      - name: Negative tests (axiom backdoor, sorry)
+        run: python3 tests/run_negative.py
+
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax checks
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/*.py tests/*.py
+          shellcheck -S error scripts/check.sh
+      - name: Self-check without Lean toolchain
+        run: ./scripts/check.sh --no-lean
+      - name: Shipped plain-text example case
+        run: |
+          set -euo pipefail
+          python3 scripts/check_case.py --case examples/k8s-admission
+          python3 scripts/coverage.py --check
+
+  scaffold:
+    name: Case scaffolding smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: assets/lean
+          build: false
+      - name: Generate and validate a plain case
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/scaffold"
+          python3 scripts/new_case.py --id ci-smoke --title "CI smoke case" --owner ci --out "$out"
+          python3 scripts/check_case.py --case "$out/ci-smoke"
+          python3 scripts/check.sh --case "$out/ci-smoke" --no-lean
+      - name: Generate and build a Lean-enabled case
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/scaffold-lean"
+          python3 scripts/new_case.py --id ci-smoke-lean --title "CI smoke case (Lean)" --owner ci --out "$out" --lean
+          python3 scripts/check_case.py --case "$out/ci-smoke-lean"
+          cd "$out/ci-smoke-lean/lean"
+          lake build
+
+  markdown:
+    name: Markdown and links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: DavidAnson/markdownlint-cli2-action@v19
+        with:
+          config: ".markdownlint-cli2.jsonc"
+      - name: Validate skill frontmatter and relative links
+        run: python3 scripts/validate_skill.py

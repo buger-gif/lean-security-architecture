@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "case_id": "k8s-admission",
+  "title": "Which container escapes does the admission PEP block?",
+  "owner": "platform-security",
+  "created_at": "2026-12-04",
+  "updated_at": "2026-12-04",
+  "type": "security",
+  "reversibility": "type2",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "go-with-controls",
+  "decision_grade": "B",
+  "deficit": [
+    {
+      "gap": "例外台账尚未建立（HC1/P1 未满足）：命名空间例外、豁免与到期复核仍是手工评审，没有可审计台账。",
+      "owner": "platform-security",
+      "due": "2026-12-18",
+      "closing_evidence": "lanes/governance.md §5 例外台账登记表与首轮双签审批样例；proof-certificate.md §2 P1 改为“已满足”"
+    },
+    {
+      "gap": "12 条未建模向量的承担控制只有 E0/E1 证据，未达到 E2：运行时检测与节点基线尚未复跑。",
+      "owner": "sre-runtime",
+      "due": "2027-03-31",
+      "closing_evidence": "lanes/evidence.md 新增 E-8 至 E-12 的可复跑命令、输出与采集时间；proof-certificate.md §11 证据等级更新"
+    },
+    {
+      "gap": "本 case 尚无独立 reviewer（当前为作者自证），不满足 A 级要求的独立验证（I3）。",
+      "owner": "security-architecture-review",
+      "due": "2027-06-30",
+      "closing_evidence": "review.md 由非作者签署 + lanes/governance.md §3 COI 声明与 §5 四方一致核对记录"
+    }
+  ],
+  "coverage": {
+    "modeled": 6,
+    "total": 18,
+    "vectors": "assets/vectors/k8s-escape.yaml",
+    "out_of_scope": [
+      "k8s-007",
+      "k8s-008",
+      "k8s-009",
+      "k8s-010",
+      "k8s-011",
+      "k8s-012",
+      "k8s-013",
+      "k8s-014",
+      "k8s-015",
+      "k8s-016",
+      "k8s-017",
+      "k8s-018"
+    ]
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "decision.md"
+  ],
+  "lean_proof": false
+}

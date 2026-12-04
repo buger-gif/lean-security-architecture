@@ -1,0 +1,116 @@
+# k8s-escape.yaml — Kubernetes 容器逃逸向量清单（v0.1.0）
+#
+# 用途：为 assets/lean/Scenarios/K8sAdmission.lean 的覆盖度声明提供数据源。
+# coverage.py 读取本文件计算覆盖率 = modeled 条数 / total 条数（本版本 6 / 18）。
+#
+# 文件结构（固定，改动需同步 docs 与 coverage.py）：
+#   version: 数据版本；vectors: 向量列表。
+#   每条向量字段：id、name、modeled（true/false）、reason、source；
+#   modeled 为 true 时额外有 modeled_by（对应 Lean 构造子全名）。
+#
+# 哈希计算：SHA-256，对文件原始 UTF-8 字节（包括本注释）整体计算；
+# 文件内不存哈希值，避免自指。coverage.py 打印哈希供证据链引用。
+#
+# 模型边界：modeled 的向量是"准入阶段可判定的布尔字段"；unmodeled 的 12 条
+# 要么依赖运行时行为/集群状态，要么无法在准入层判定，见 method.md §模型边界。
+# 本清单不声称覆盖全部逃逸路径，也不构成安全证明。
+
+version: "0.1.0"
+
+vectors:
+  - id: k8s-001
+    name: privileged
+    modeled: true
+    reason: 特权容器直接共享宿主内核能力，是容器逃逸的首要原语；准入层可判定
+    source: Kubernetes Documentation - Pod Security Standards (Privileged)
+    modeled_by: EscapeVector.privileged
+  - id: k8s-002
+    name: hostIPC
+    modeled: true
+    reason: 共享宿主 IPC 命名空间可读写宿主进程的共享内存与信号量；准入层可判定
+    source: Kubernetes Documentation - Pod Security Standards (HostIPC)
+    modeled_by: EscapeVector.hostIPC
+  - id: k8s-003
+    name: hostPID
+    modeled: true
+    reason: 共享宿主 PID 命名空间可观察并影响宿主进程；准入层可判定
+    source: Kubernetes Documentation - Pod Security Standards (HostPID)
+    modeled_by: EscapeVector.hostPID
+  - id: k8s-004
+    name: hostNetwork
+    modeled: true
+    reason: 共享宿主网络栈可绕过网络策略并访问宿主回环服务；准入层可判定
+    source: Kubernetes Documentation - Pod Security Standards (HostNetwork)
+    modeled_by: EscapeVector.hostNetwork
+  - id: k8s-005
+    name: hostPathRoot
+    modeled: true
+    reason: 挂载宿主根路径或敏感目录（如 /var/lib/kubelet、/etc）可写宿主文件；准入层可判定挂载源
+    source: Kubernetes Documentation - Volumes (hostPath)
+    modeled_by: EscapeVector.hostPathRoot
+  - id: k8s-006
+    name: runAsRoot
+    modeled: true
+    reason: 以 root 运行容器进程，放大其他向量的影响；模型化为布尔字段（真实字段为 runAsUser=0 或 runAsNonRoot=false）
+    source: Kubernetes Documentation - Configure a Security Context for a Pod or Container
+    modeled_by: EscapeVector.runAsRoot
+  - id: k8s-007
+    name: capabilities
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- capabilities 是集合语义，合并与默认值依赖运行时，单个布尔字段无法表达
+    source: Kubernetes Documentation - Linux Capabilities
+  - id: k8s-008
+    name: allowPrivilegeEscalation
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 是否可提权取决于镜像内 setuid 文件与文件能力，准入层看不到
+    source: Kubernetes Documentation - Pod Security Standards (Allow Privilege Escalation)
+  - id: k8s-009
+    name: seccompProfile
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 过滤效果取决于 syscall 集合与运行时实现，需要运行时证据
+    source: Kubernetes Documentation - Seccomp
+  - id: k8s-010
+    name: appArmorProfile
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 依赖节点是否加载对应 profile，属集群状态而非 Pod 字段
+    source: Kubernetes Documentation - AppArmor
+  - id: k8s-011
+    name: sysctls
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 仅部分命名空间化 sysctl 安全，效果依赖内核版本与节点配置
+    source: Kubernetes Documentation - Sysctls
+  - id: k8s-012
+    name: hostPort
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 属于网络暴露面而非容器逃逸，且依赖 CNI 与节点防火墙
+    source: Kubernetes Documentation - Networking (HostPorts)
+  - id: k8s-013
+    name: mountPropagation
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 传播语义依赖挂载源与运行时，准入层无法判定最终可见范围
+    source: Kubernetes Documentation - Volumes (Mount Propagation)
+  - id: k8s-014
+    name: procMount
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 默认 /proc 掩码由 kubelet 与运行时实现，非纯策略字段
+    source: Kubernetes Documentation - Pod Security Standards (Proc Mount)
+  - id: k8s-015
+    name: ephemeralContainers
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 在准入之后通过 resize 与 ephemeral 调试容器引入，需审计运行时事件
+    source: Kubernetes Documentation - Ephemeral Containers
+  - id: k8s-016
+    name: serviceAccountToken
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 自动挂载的令牌带来集群 API 权限，属身份凭据泄露而非容器逃逸
+    source: Kubernetes Documentation - Service Accounts (automountServiceAccountToken)
+  - id: k8s-017
+    name: imageSupplyChain
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 镜像内容与签名无法在准入层证明，需要供应链证据与镜像扫描
+    source: NSA-CISA Kubernetes Hardening Guide (2022) - Supply Chain
+  - id: k8s-018
+    name: hostUsers
+    modeled: false
+    reason: not modeled in v0.1.0（模型边界，见 method.md §模型边界）- 用户命名空间默认共享宿主用户，效果依赖内核与运行时支持情况
+    source: Kubernetes Documentation - User Namespaces (hostUsers)

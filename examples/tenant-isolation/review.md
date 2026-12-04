@@ -1,0 +1,99 @@
+# 评审记录：多租户对象存储前缀隔离
+
+> 本文是 [proof-certificate.md](proof-certificate.md) 的评审记录，按 [review-checklist](../../references/review-checklist.md) 的 G0–G4 逐项勾选。评审者非作者，但仍属**同组评审**（solo 模式，独立性 I0），见 §2。
+
+## 1. 元信息
+
+| 条目 | 内容 |
+|---|---|
+| 案例 | `examples/tenant-isolation`（type=security，reversibility=type2，entry=I1，route=R1） |
+| lane_mode | **solo**：单一 agent 独立完成设计与自审，不冒充并行独立复核；独立性等级 I0 |
+| 评审者 | 安全架构评审角色（非本次设计作者） |
+| 评审日期 | 2026-12-04 |
+| 结论 | claim_status=conditional / decision=go-with-controls / decision_grade=B |
+| 评审范围 | 18 个契约文件 + lean/ 证明入口；不含真实环境与组织数据 |
+
+## 2. 利益冲突（COI）
+
+| 条目 | 说明 |
+|---|---|
+| 评审者与作者关系 | 同一团队、同一 agent 会话，非独立第三方 |
+| 已识别 COI | 评审者参与方案初稿讨论，存在确认偏误风险 |
+| 处置 | 结论封顶 B；独立复核由 governance lane 在 2027-03-04 前安排（meta deficit 已登记） |
+| 未解决项 | 本轮无 I≥I2 独立评审，故不满足 A 级独立性要求 |
+
+## 3. 检查表
+
+### 3.1 G0 — 问题定义与选项
+
+- [x] 决策问题可被回答（边界、前置条件、证据缺口已写明）
+- [x] 选项含 O0 不行动基线，且非稻草人（给出了类型/成本与保留判据）
+- [x] 允许/禁止表述已列出，未把条件结论外推为系统安全保证
+- [x] 结论与证据等级匹配（B 级条件性，无升 A 表述）
+- [x] 与仓库规范一致：结论 A/B/C 三段式、结论卡、14 节结构
+
+### 3.2 G1 — 模型与主张匹配
+
+- [x] §3 设计图有信任边界与编号数据流（B1–B4、F1–F6），组件编号 C1–C6
+- [x] §3.5 图元素 → 模型 → 定理/PO → 证据 对应表齐全
+- [x] PO-1 至 PO-4 与 references/examples.md 示例 A 一致
+- [x] 模型边界如实声明：不含前缀语法、后端语义、读返回内容、错误码、存在性、大小、时序、侧信道
+- [x] 假设账本 10 列齐全（含等级 A-B/独立性）；本 case 无 A 级假设，三项关键假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 因证据仅 E1 评为 B 级，均登记 owner/证据/有效期
+- [x] 未引用历史上已废弃的 prefix 策略提案（见 references/examples.md 历史说明，仓库资产中不存在该定理名）
+
+### 3.3 G2 — 证据质量
+
+- [x] 公理审计：仅 `propext` / `Classical.choice` / `Quot.sound`，无 `sorryAx`
+- [x] 定理名可检索：本入口引用的 15 条全部存在于 `assets/lean/Contract.lean`（共 41 条）
+- [x] 证明入口可复跑：`lake build` exit 0（2026-12-04，6 jobs）
+- [x] 覆盖状态如实：modeled=0 / total=0 / vectors=null，标注"未测量"，未冒充覆盖率
+- [x] 未把 Kubernetes 示例的 6/18 覆盖数字挪用至本 case
+- [x] 证据等级：E2（模型内可复跑）、E1（三项关键假设，B 级门槛已满足）、E0/pending（后端、运行时）
+- [ ] 是否存在 A 级假设？（**否**：A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 证据仅 E1，按规则只能评为 B 级；A 级假设缺 E2 时结论最高 B → 等级封顶 B）
+- [ ] 覆盖测量是否可复核？（**否**，未测量 → deficit 1）
+
+### 3.4 G3 — 独立性与交付
+
+- [x] lane 结论齐全：V1 logic（通过）、V2 attack（通过，4 类反例闭合 + 1 类模型外登记）、V3 evidence（B 级判据）、V4 ops（附条件）、V5 governance（B）
+- [x] `meta.json` 与证明书、decision、lane 结论四方一致（见 §3.5）
+- [x] review 记录了 lane_mode=solo 与 I0，未冒充独立并行
+- [x] 批判性 lane（attack）有实质反例尝试：EX-1 至 EX-5，含模型外未闭合项
+
+### 3.5 G4 — 结论卡与文件齐全
+
+- [x] 结论卡一页内仅含 claim_status / decision / decision_grade、证明什么/不证明什么、覆盖与边界
+- [x] 14 节齐全，§3.1–3.5 与 §8.1–8.7 子节存在
+- [x] 结论卡含定理速览 ≤5 条（含"不证明什么"与公理审计）
+- [x] 残余风险每条含 owner、触发条件、复审日期
+- [x] 四项结论表述在 meta / proof-certificate / decision / review 一致
+- [x] `python3 scripts/check_case.py --case examples/tenant-isolation --lean` 通过；`./scripts/check.sh --case examples/tenant-isolation` 通过
+
+## 4. 评审发现
+
+| ID | 级别 | 发现 | 处置 | owner |
+|---|---|---|---|---|
+| RV-1 | 阻断 A 级 | 三项关键假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 仅 E1，按规则只能评为 B 级，无 A 级假设 | 保持 B；补证前不得升 A | platform-security |
+| RV-2 | 阻断 A 级 | 威胁向量覆盖未测量（0/0/null） | deficit 登记；建清单后回填，不得估算 | architecture |
+| RV-3 | 阻断 A 级 | 无 I≥I2 独立评审（solo I0） | 2027-03-04 前安排独立复核 | governance |
+| RV-4 | 需跟踪 | 后端隔离/参数语义模型外，仅 E0 | RR-1 跟踪；后端复核与渗透待采 | storage-platform |
+| RV-5 | 需跟踪 | 读返回内容/错误码/侧信道未模型化 | RR-3 跟踪；专项分析待建 | security |
+
+**无模型内阻断发现**：PO-1 至 PO-4 的推理与公理审计未发现问题；RV-1..RV-3 均为"等级上限"类缺口，已在结论中如实体现。
+
+## 5. 复核命令与结果
+
+| 命令 | 退出码 | 结果摘要 |
+|---|---|---|
+| `python3 scripts/check_case.py --case examples/tenant-isolation --lean` | 0 | 22 文件齐全、schema、结论卡、14 节、lakefile、lake build 全 PASS |
+| `cd examples/tenant-isolation/lean && lake build` | 0 | Build completed successfully（6 jobs） |
+| `python3 scripts/coverage.py --check` | 0 | 0 measured / 2 unmeasured（本 case 记为未测量，跳过而非通过） |
+| `./scripts/check.sh --case examples/tenant-isolation` | 0 | check_case 通过 |
+| `python3 scripts/validate_skill.py` | 0 | OK：链接、相对路径、占位符、敏感信息检查通过 |
+
+## 6. 结论
+
+- **判级：B（conditional / go-with-controls）**。模型内命题已机器检查且公理化审计干净；模型外三项关键假设仅 E1（按规则评为 B 级，本 case 无 A 级假设）、覆盖未测量、独立性 I0，均不满足 A 级门槛。
+- **未升 A 的原因**：RV-1 + RV-2 + RV-3 同时命中；任何一项未闭环都不能升 A。
+- **允许的表述**："在模型 M 与假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 下，跨租户写/读/删不可达已机器检查（结论 B，条件性）"。
+- **禁止的表述**：任何把结论外推为真实系统整体安全保证、合规认证或生产可用依据的说法；不得用"覆盖率 100%"等未测量的说辞替代如实说明。
+- **复审**：2027-06-04 到期复审；PEP/映射/身份/后端变更触发即时复审（见 proof-certificate §14）。

@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Lean build artifacts
+.lake/
+*.olean
+*.ilean
+*.trace
+
+# Generated case workspaces and local scratch
+cases/
+tmp/
+.audit/
+
+# Build/package artifacts
+*.zip
+dist/
+
+# Lean manifest generated in shipped/scaffolded example projects
+examples/**/lean/lake-manifest.json

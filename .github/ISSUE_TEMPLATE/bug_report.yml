@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a broken command, wrong claim, or inconsistent documentation.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not include secrets, internal hostnames,
+        or personal data. For security issues use the Security tab instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Documentation (README/SKILL/references)
+        - Lean assets (assets/lean)
+        - Scripts (new_case.py/check.sh/check_case.py)
+        - Templates (assets/templates)
+        - Example case (examples/)
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you run, what did you expect, what did you get?
+      placeholder: |
+        $ ./scripts/check.sh
+        ...
+        expected: ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Exact commands and, if relevant, a minimal case directory.
+      render: bash
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or commit hash
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: OS, Python version, Lean/elan version (if relevant)

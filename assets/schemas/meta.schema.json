@@ -1,0 +1,234 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.invalid/lean-security-architecture/meta.schema.json",
+  "title": "Decision Case Metadata",
+  "description": "A constrained decision case. One case = one security architecture claim with evidence, cost and residual risk; the three dimensions (claim_status / decision / decision_grade) are deliberately separated.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "title",
+    "owner",
+    "created_at",
+    "updated_at",
+    "type",
+    "reversibility",
+    "entry",
+    "route",
+    "lane_mode",
+    "claim_status",
+    "decision",
+    "decision_grade",
+    "coverage",
+    "options",
+    "artifacts",
+    "lean_proof"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Schema revision. Bump only with a breaking change to this file.",
+      "const": 1
+    },
+    "case_id": {
+      "description": "Kebab-case identifier; must equal the case directory name.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "title": {
+      "description": "Decision question in one line, e.g. 'Do we enforce tenant isolation in the admission PEP?'",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "owner": {
+      "description": "Accountable human role (team or role name, never a personal identity).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "created_at": {
+      "description": "Creation date, ISO date (YYYY-MM-DD).",
+      "type": "string",
+      "format": "date"
+    },
+    "updated_at": {
+      "description": "Last substantive update, ISO date (YYYY-MM-DD).",
+      "type": "string",
+      "format": "date"
+    },
+    "type": {
+      "description": "security = the case is about whether a security claim holds; business = capacity, adoption and cost trade-offs.",
+      "type": "string",
+      "enum": [
+        "security",
+        "business"
+      ]
+    },
+    "reversibility": {
+      "description": "type1 = change the decision later at low cost; type2 = hard or expensive to reverse.",
+      "type": "string",
+      "enum": [
+        "type1",
+        "type2"
+      ]
+    },
+    "entry": {
+      "description": "Entry point. I4 and I5 must not take the lightweight path.",
+      "type": "string",
+      "enum": [
+        "I1",
+        "I2",
+        "I3",
+        "I4",
+        "I5"
+      ]
+    },
+    "route": {
+      "description": "Chosen route. R3/R4/R5 must explain why the cheaper routes are insufficient.",
+      "type": "string",
+      "enum": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ]
+    },
+    "lane_mode": {
+      "description": "solo = single-agent lane; team = multi-role lanes with independent review; independent = external verifier.",
+      "type": "string",
+      "enum": [
+        "solo",
+        "team",
+        "independent"
+      ]
+    },
+    "claim_status": {
+      "description": "What the proof state is. 'proved' refers to the bounded model only, never to the running system.",
+      "type": "string",
+      "enum": [
+        "proved",
+        "conditional",
+        "refuted",
+        "unknown"
+      ]
+    },
+    "decision": {
+      "description": "What we choose to do now. Independent from claim_status.",
+      "type": "string",
+      "enum": [
+        "go",
+        "go-with-controls",
+        "pilot",
+        "no-go",
+        "defer"
+      ]
+    },
+    "decision_grade": {
+      "description": "Strength of the decision case: A = evidence + implementation feasible + economics closed; B = one insufficient item; C = two or more; D = do not use for launch decisions. null = not graded yet.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        null
+      ]
+    },
+    "deficit": {
+      "description": "Open deficits. Each entry names what is missing, who closes it, by when, and what evidence closes it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gap",
+          "owner",
+          "due",
+          "closing_evidence"
+        ],
+        "properties": {
+          "gap": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "due": {
+            "type": "string",
+            "format": "date"
+          },
+          "closing_evidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "coverage": {
+      "description": "Coverage of the threat vectors recorded in the vectors file. total = 0 means 'not measured' and must never be rendered as 100%.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modeled",
+        "total",
+        "vectors",
+        "out_of_scope"
+      ],
+      "properties": {
+        "modeled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vectors": {
+          "description": "Repo-relative vectors file, or null when coverage is not measured.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "out_of_scope": {
+          "description": "Vector ids that are not modeled, echoed from the vectors file.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "options": {
+      "description": "Option cards on disk (at least O0 baseline plus two real alternatives). Must match the option-card.md files under options/.",
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifacts": {
+      "description": "Every file that backs this case, repo-relative to the case directory. Must include the 18 required files (22 with a Lean project).",
+      "type": "array",
+      "minItems": 18,
+      "items": {
+        "type": "string"
+      }
+    },
+    "lean_proof": {
+      "description": "true only when a buildable Lean project exists under lean/.",
+      "type": "boolean"
+    },
+    "notes": {
+      "description": "Optional short note for reviewers; never a substitute for the certificate.",
+      "type": "string"
+    }
+  }
+}

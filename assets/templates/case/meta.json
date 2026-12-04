@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "case_id": "{{CASE_ID}}",
+  "title": "{{TITLE}}",
+  "owner": "{{OWNER}}",
+  "created_at": "{{DATE}}",
+  "updated_at": "{{DATE}}",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "unknown",
+  "decision": "defer",
+  "decision_grade": null,
+  "deficit": [
+    {
+      "gap": "<what is still missing: bounded coverage, missing evidence, implementation dependency>",
+      "owner": "{{OWNER}}",
+      "due": "{{DATE}}",
+      "closing_evidence": "<file or check that will close this deficit>"
+    }
+  ],
+  "coverage": {
+    "modeled": 0,
+    "total": 0,
+    "vectors": null,
+    "out_of_scope": []
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "decision.md"
+  ],
+  "lean_proof": false
+}

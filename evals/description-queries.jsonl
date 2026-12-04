@@ -1,0 +1,23 @@
+{"query": "帮我评审这个对象存储前缀隔离方案，看能不能证明租户隔离", "should_trigger": true, "category": "review"}
+{"query": "给我们的 K8s 准入策略做一次安全架构评审，要可复核的结论", "should_trigger": true, "category": "review"}
+{"query": "这个架构决策要做 ADR，顺便把威胁模型和假设账本一起补上", "should_trigger": true, "category": "adr"}
+{"query": "用 Lean 4 把跨租户写隔离这条不变量证一下，并做公理审计", "should_trigger": true, "category": "lean"}
+{"query": "证明书写到 B 级了，帮我检查覆盖性和反例尝试够不够", "should_trigger": true, "category": "certificate"}
+{"query": "两个方案选型：默认拒绝网关 vs 每个服务自己做鉴权，帮我做决策矩阵", "should_trigger": true, "category": "selection"}
+{"query": "生产出了跨租户越权事件，倒推设计缺口并出一份可复审的结论", "should_trigger": true, "category": "incident"}
+{"query": "合规评审要我们给出安全架构的论证材料，不是渗透测试报告", "should_trigger": true, "category": "compliance"}
+{"query": "security architecture review with threat model, assumption ledger and Lean-checked invariants", "should_trigger": true, "category": "review"}
+{"query": "make a reviewable proof certificate for our tenant isolation design", "should_trigger": true, "category": "certificate"}
+{"query": "decide between two network segmentation architectures and record the tradeoffs", "should_trigger": true, "category": "selection"}
+{"query": "check whether our K8s admission policy actually blocks the escape vectors, with evidence", "should_trigger": true, "category": "review"}
+{"query": "怎么用 Lean 证明完全中介？给出模型和假设账本模板", "should_trigger": true, "category": "lean"}
+{"query": "把这份安全方案按结论先行改写成 14 节证明书", "should_trigger": true, "category": "certificate"}
+{"query": "安全架构评审的检查清单和门禁在哪，给我 G0 到 G4 的判据", "should_trigger": true, "category": "workflow"}
+{"query": "帮我写一个 Python 脚本批量重命名文件", "should_trigger": false, "category": "unrelated"}
+{"query": "对生产环境做一次渗透测试并给出漏洞利用报告", "should_trigger": false, "category": "pentest"}
+{"query": "给我讲讲零信任架构的基本概念和厂商选型", "should_trigger": false, "category": "general"}
+{"query": "修复这个 React 前端的 XSS 漏洞", "should_trigger": false, "category": "code-audit"}
+{"query": "帮我配置 AWS IAM 的最小权限策略并 rollout", "should_trigger": false, "category": "ops"}
+{"query": "我们的系统安全吗？给个结论", "should_trigger": false, "category": "overclaim"}
+{"query": "write a security certification report for SOC 2", "should_trigger": false, "category": "certification"}
+{"query": "compare Lean 4 and Coq for theorem proving performance", "should_trigger": false, "category": "general"}

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this work in research, teaching, or a design review, please cite it as below."
+title: "Lean Security Architecture"
+abstract: >-
+  A case-based workflow, templates, and a self-contained Lean 4 model for turning
+  security-architecture decisions into reviewable claims. It produces
+  machine-checked evidence at model level (L2), an explicit assumption ledger, and
+  a decision record. It is not a security certification, audit opinion, or proof
+  that a system is secure.
+authors:
+  - name: "lean-security-architecture contributors"
+version: 0.1.0
+date-released: 2026-12-04
+license: MIT
+repository-code: "https://github.com/OWNER/lean-security-architecture"
+keywords:
+  - security architecture
+  - Lean 4
+  - formal methods
+  - threat modeling
+  - architecture decision record
+  - assurance case
