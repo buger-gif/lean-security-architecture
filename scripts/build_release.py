@@ -271,7 +271,13 @@ def archive_name(relative: Path) -> str:
 
 
 def entry_mode(relative: Path, source: Path) -> int:
-    if relative.suffix == ".sh" and os.access(source, os.X_OK):
+    """Preserve the executable bit for shebang scripts (0755), everything else 0644."""
+    try:
+        with source.open("rb") as handle:
+            shebang = handle.read(2) == b"#!"
+    except OSError:
+        shebang = False
+    if (relative.suffix == ".sh" or shebang) and os.access(source, os.X_OK):
         return EXECUTABLE_FILE_MODE
     return FIXED_FILE_MODE
 
