@@ -4,7 +4,7 @@ description: "Use when a task asks for a security architecture review, a threat 
 license: MIT
 metadata:
   version: "0.1.0"
-  repository: https://github.com/OWNER/lean-security-architecture
+  repository: https://github.com/buger-gif/lean-security-architecture
   keywords: "security architecture, lean4, threat model, architecture decision record, proof obligations, formal verification, 安全架构评审, 方案选型, 证明书, 假设账本"
 ---
 
@@ -32,7 +32,7 @@ metadata:
 
 | 步骤 | 命令 | 产出 |
 |---|---|---|
-| 安装（DSH 示例；其他宿主见 [README](README.md)） | `git clone https://github.com/OWNER/lean-security-architecture.git && mkdir -p ~/.dsh/skills && cp -R lean-security-architecture ~/.dsh/skills/` | skill 目录，`SKILL.md` 在根 |
+| 安装（DSH 示例；其他宿主见 [README](README.md)） | `git clone https://github.com/buger-gif/lean-security-architecture.git && mkdir -p ~/.dsh/skills && cp -R lean-security-architecture ~/.dsh/skills/` | skill 目录，`SKILL.md` 在根 |
 | 建 case（完整） | `python3 scripts/new_case.py --id tenant-isolation --title "租户隔离对象存储" --owner architecture --out ./cases` | `cases/tenant-isolation/`，18 文件 |
 | 建 case（轻量，仅 Type2） | `python3 scripts/new_case.py --id <id> --title "<标题>" --owner <角色> --out ./cases --light` | `cases/<id>/`，2 文件（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`） |
 | 校验 | `./scripts/check.sh --case cases/<id>`；轻量 case 加 `--no-lean` | 契约报告；成功退出码 0 |

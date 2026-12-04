@@ -33,7 +33,7 @@ or project-level), keeping `SKILL.md` at the directory root. Do not copy only
 User-level install (replace the destination with your host's skills directory):
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 mkdir -p ~/.claude/skills
 cp -R lean-security-architecture ~/.claude/skills/lean-security-architecture
 ```

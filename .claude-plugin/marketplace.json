@@ -2,7 +2,7 @@
   "name": "lean-security-architecture",
   "owner": {
     "name": "lean-security-architecture contributors",
-    "url": "https://github.com/OWNER"
+    "url": "https://github.com/buger-gif"
   },
   "plugins": [
     {
@@ -19,7 +19,7 @@
         "formal-verification"
       ],
       "license": "MIT",
-      "repository": "https://github.com/OWNER/lean-security-architecture"
+      "repository": "https://github.com/buger-gif/lean-security-architecture"
     }
   ]
 }

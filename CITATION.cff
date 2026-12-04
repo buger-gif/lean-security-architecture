@@ -12,7 +12,7 @@ authors:
 version: 0.1.0
 date-released: 2026-12-04
 license: MIT
-repository-code: "https://github.com/OWNER/lean-security-architecture"
+repository-code: "https://github.com/buger-gif/lean-security-architecture"
 keywords:
   - security architecture
   - Lean 4

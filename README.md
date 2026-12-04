@@ -1,6 +1,6 @@
 # Lean Security Architecture
 
-[![CI](https://github.com/OWNER/lean-security-architecture/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/lean-security-architecture/actions/workflows/ci.yml)
+[![CI](https://github.com/buger-gif/lean-security-architecture/actions/workflows/ci.yml/badge.svg)](https://github.com/buger-gif/lean-security-architecture/actions/workflows/ci.yml)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-compatible-4B5563)](SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Lean](https://img.shields.io/badge/Lean-4.36.0-5E5086)](assets/lean/lean-toolchain)
@@ -61,9 +61,11 @@ Every generated file is a template with placeholders; the scaffold replaces the 
 
 A skill is a directory with `SKILL.md` at its root. Install means copying the whole repository into the host's skills directory; do not copy `SKILL.md` alone, because `references/`, `assets/`, and `scripts/` are part of the skill.
 
-**Placeholders.** URLs in this file use `OWNER` for the GitHub account or organization that hosts the repository. Replace it before publishing a fork or mirror, then verify with
-`git grep -n OWNER -- ':!assets/templates'` (it must return nothing); the
-[docs/release-checklist.md](docs/release-checklist.md) has the full gate.
+**Maintainer URLs.** Clone and badge URLs point at
+`github.com/buger-gif/lean-security-architecture`. Forks and mirrors must replace
+the maintainer handle in the bilingual READMEs, `SKILL.md`, `CHANGELOG.md`,
+`CITATION.cff`, `.claude-plugin/marketplace.json`, `.github/CODEOWNERS`, and the
+issue templates; [docs/release-checklist.md](docs/release-checklist.md) has the gate.
 
 | Host | User-level directory | Project-level directory | Status |
 |---|---|---|---|
@@ -79,7 +81,7 @@ Status legend: **Verified** = exercised end to end while preparing this release;
 User-level install (DSH shown; replace the destination with your host's directory):
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 mkdir -p ~/.dsh/skills
 cp -R lean-security-architecture ~/.dsh/skills/
 ```
@@ -87,7 +89,7 @@ cp -R lean-security-architecture ~/.dsh/skills/
 Project-level install, recommended when a repository pins one version:
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 mkdir -p .claude/skills
 cp -R lean-security-architecture .claude/skills/
 ```
@@ -111,7 +113,7 @@ nothing is installed outside it.
 If you installed from a `git clone`, delete the clone's `.git/` directory inside the
 skills directory to save space and avoid exposing repository internals to the host.
 
-Some hosts also accept a third-party installer (`npx skills add OWNER/lean-security-architecture`); that path is not verified by this repository.
+Some hosts also accept a third-party installer (`npx skills add buger-gif/lean-security-architecture`); that path is not verified by this repository.
 
 Verify the install: the host lists `lean-security-architecture` as a skill, and the skill directory contains `SKILL.md`, `references/`, `assets/`, and `scripts/` at the same level.
 
@@ -137,7 +139,7 @@ The first `lake build` downloads the pinned toolchain and may take a few minutes
 ## Quickstart (10 minutes)
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 cd lean-security-architecture
 
 # 1) Default for reversible (Type 2) decisions: lightweight case (2 files; no Lean)

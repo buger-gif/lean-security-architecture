@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default path, not a mandatory pipeline; agents scale it to the decision's
   reversibility and risk, and hard gates only guard outward security claims.
 - Install docs no longer assume a single host path: per-host matrix, archive
-  install, upgrade/uninstall steps, and a release-time `OWNER` placeholder gate.
+  install, upgrade/uninstall steps, and a release-time maintainer-handle gate.
 
 ### Planned
 
@@ -89,5 +89,5 @@ Initial public release.
   scan fail closed.
 - MIT license, contribution guide, security policy, code of conduct and CI.
 
-[Unreleased]: https://github.com/OWNER/lean-security-architecture/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/lean-security-architecture/releases/tag/v0.1.0
+[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.1.0

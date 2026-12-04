@@ -54,7 +54,7 @@ cases/<case-id>/
 
 skill 就是根目录含 `SKILL.md` 的目录。安装等于把整个仓库复制进宿主 skills 目录；不要只复制 `SKILL.md`，因为 `references/`、`assets/`、`scripts/` 都是 skill 的一部分。
 
-**占位符。** 本文件中的 URL 用 `OWNER` 代表托管仓库的 GitHub 账号或组织；发布 fork/镜像前请替换，并用 `git grep -n OWNER -- ':!assets/templates'` 验证已无残留；完整门禁见 [docs/release-checklist.md](docs/release-checklist.md)。
+**维护者链接。** clone 与徽章链接指向 `github.com/buger-gif/lean-security-architecture`；fork 或镜像发布前，请把维护者账号替换到中英 README、`SKILL.md`、`CHANGELOG.md`、`CITATION.cff`、`.claude-plugin/marketplace.json`、`.github/CODEOWNERS` 与 issue 模板；门禁见 [docs/release-checklist.md](docs/release-checklist.md)。
 
 | 宿主 | 用户级目录 | 项目级目录 | 状态 |
 |---|---|---|---|
@@ -70,7 +70,7 @@ skill 就是根目录含 `SKILL.md` 的目录。安装等于把整个仓库复�
 用户级安装（以 DSH 为例，把目标目录换成你的宿主）：
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 mkdir -p ~/.dsh/skills
 cp -R lean-security-architecture ~/.dsh/skills/
 ```
@@ -78,7 +78,7 @@ cp -R lean-security-architecture ~/.dsh/skills/
 项目级安装（团队或流水线需要固定某个版本时推荐）：
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 mkdir -p .claude/skills
 cp -R lean-security-architecture .claude/skills/
 ```
@@ -100,7 +100,7 @@ unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
 如果是从 `git clone` 安装，可删除 skills 目录中的 `.git/` 以节省空间并避免把仓库内部
 信息暴露给宿主。
 
-部分宿主也支持第三方安装器（`npx skills add OWNER/lean-security-architecture`）；该路径本仓库未验证。
+部分宿主也支持第三方安装器（`npx skills add buger-gif/lean-security-architecture`）；该路径本仓库未验证。
 
 验证安装：宿主把 `lean-security-architecture` 列为可用 skill，且该 skill 目录根下同时存在 `SKILL.md`、`references/`、`assets/`、`scripts/`。
 
@@ -126,7 +126,7 @@ lean --version   # 4.36.0
 ## 快速开始（10 分钟）
 
 ```bash
-git clone https://github.com/OWNER/lean-security-architecture.git
+git clone https://github.com/buger-gif/lean-security-architecture.git
 cd lean-security-architecture
 
 # 1) 可逆（Type2）决策默认：轻量 case（2 文件，不需要 Lean）

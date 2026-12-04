@@ -5,11 +5,11 @@ file in the repository; "looks fine" is not a check.
 
 ## Version and content
 
-- [ ] Every `OWNER` placeholder is replaced:
-      `git grep -n OWNER -- ':!assets/templates'` returns nothing. Check the
-      bilingual READMEs, `SKILL.md`, `CHANGELOG.md`, `CITATION.cff`,
-      `.claude-plugin/marketplace.json`, `.github/CODEOWNERS`, and the issue
-      templates.
+- [ ] (Forks and mirrors only) the maintainer handle is replaced everywhere:
+      `git grep -n 'github.com/buger-gif'` then points only at your own
+      repository. Check the bilingual READMEs, `SKILL.md`, `CHANGELOG.md`,
+      `CITATION.cff`, `.claude-plugin/marketplace.json`, `.github/CODEOWNERS`,
+      and the issue templates. On the upstream repository this item is n/a.
 
 - [ ] `SKILL.md` frontmatter `metadata.version` equals the version in
       `CHANGELOG.md`, `.claude-plugin/marketplace.json`, and `CITATION.cff`.
