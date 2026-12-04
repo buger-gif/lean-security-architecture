@@ -263,17 +263,13 @@ class Checker:
             if NAME_RE.fullmatch(name) is None:
                 self.error(f"SKILL.md frontmatter: name {name!r} is not kebab-case")
             if name != REPO_ROOT.name:
-                if REPO_ROOT.name in {name + "-main", name + "-master"}:
-                    self.warn(
-                        f"SKILL.md frontmatter: name {name!r} installed from an archive "
-                        f"directory {REPO_ROOT.name!r}; rename the directory to {name!r} "
-                        "for a canonical install"
-                    )
-                else:
-                    self.error(
-                        f"SKILL.md frontmatter: name {name!r} does not match directory name "
-                        f"{REPO_ROOT.name!r} (only {name!r} or {name!r}-main is accepted)"
-                    )
+                self.warn(
+                    f"SKILL.md frontmatter: name {name!r} differs from directory name "
+                    f"{REPO_ROOT.name!r}; hosts address skills by the frontmatter name, so "
+                    f"this is fine, but renaming the directory to {name!r} keeps installs "
+                    "canonical (archive names such as "
+                    f"{name}-main are common)."
+                )
 
         description = frontmatter.get("description")
         if not isinstance(description, str) or not description.strip():
