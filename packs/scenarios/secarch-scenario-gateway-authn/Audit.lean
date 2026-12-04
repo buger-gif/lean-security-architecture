@@ -1,0 +1,110 @@
+/-
+  SecarchScenarioGatewayAuthn.Audit
+  ================================
+
+  **公理审计入口**（SPEC §11 / AGENTS.md R2）。
+
+  对本包全部已声明定理逐个 `#print axioms`：只允许 `propext`、
+  `Classical.choice`、`Quot.sound`（或 "does not depend on any axioms"）。
+
+  覆盖三类来源：
+  1. `Pack.lean` 的全部 `theoremName`（端到端结论，18 条）；
+  2. `TM.lean` / `Coverage.lean` / `Scenario.lean` / `Assumptions.lean`
+     的全部定理（威胁捕获、覆盖性、可达性投影、前提账本）。
+-/
+import SecarchScenarioGatewayAuthn
+
+namespace SecarchScenarioGatewayAuthn
+
+/-! ## Pack 条目 theoremName（18 条端到端结论） -/
+
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_complete_mediation
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_default_deny
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_pep_pdp_consistent
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_no_bypass
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_es256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_es256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_all_properties
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_gateway_algorithm_agility
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable
+
+/-! ## TM.lean（威胁向量捕获） -/
+
+#print axioms SecarchScenarioGatewayAuthn.gatewaySpecs_captured
+#print axioms SecarchScenarioGatewayAuthn.gatewayThreats_captured
+#print axioms SecarchScenarioGatewayAuthn.identitySpecs_captured
+#print axioms SecarchScenarioGatewayAuthn.identityThreats_captured
+#print axioms SecarchScenarioGatewayAuthn.crossModelSpecs_captured
+#print axioms SecarchScenarioGatewayAuthn.captured_lift_gateway
+#print axioms SecarchScenarioGatewayAuthn.captured_lift_identity
+#print axioms SecarchScenarioGatewayAuthn.crossModelThreats_captured
+
+/-! ## Coverage.lean（覆盖性论证） -/
+
+#print axioms SecarchScenarioGatewayAuthn.coverage
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_01
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_02
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_03
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_04
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_05
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_06
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_07
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_08
+#print axioms SecarchScenarioGatewayAuthn.coverage_sga_tv_09
+#print axioms SecarchScenarioGatewayAuthn.coverage_gateway_part
+#print axioms SecarchScenarioGatewayAuthn.coverage_identity_part
+#print axioms SecarchScenarioGatewayAuthn.coverage_cross_part
+#print axioms SecarchScenarioGatewayAuthn.coverage
+#print axioms SecarchScenarioGatewayAuthn.attack_closure_subset_step
+#print axioms SecarchScenarioGatewayAuthn.tm_length
+#print axioms SecarchScenarioGatewayAuthn.tm_nonempty
+#print axioms SecarchScenarioGatewayAuthn.gatewaySpecs_length
+#print axioms SecarchScenarioGatewayAuthn.identitySpecs_length
+#print axioms SecarchScenarioGatewayAuthn.crossModelSpecs_length
+
+/-! ## Scenario.lean（实例化、lift、可达性与见证定理） -/
+
+#print axioms SecarchScenarioGatewayAuthn.attackClosure_subset_step
+#print axioms SecarchScenarioGatewayAuthn.gateway_attack_of_tm_gateway
+#print axioms SecarchScenarioGatewayAuthn.identity_attack_of_tm_identity
+#print axioms SecarchScenarioGatewayAuthn.reachable_gateway_attack
+#print axioms SecarchScenarioGatewayAuthn.reachable_identity_attack
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_complete_mediation
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_default_deny
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_pep_pdp_consistent
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_no_bypass
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible_rs256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_es256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_es256
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_all_properties
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_gateway_algorithm_agility
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_config_matches
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_attack_closure_nonempty
+#print axioms SecarchScenarioGatewayAuthn.scenario_gateway_authn_initialState_nonempty
+
+/-! ## Assumptions.lean（前提账本完整性） -/
+
+#print axioms SecarchScenarioGatewayAuthn.premises_length
+#print axioms SecarchScenarioGatewayAuthn.premises_complete
+#print axioms SecarchScenarioGatewayAuthn.premise_ids_length
+
+end SecarchScenarioGatewayAuthn

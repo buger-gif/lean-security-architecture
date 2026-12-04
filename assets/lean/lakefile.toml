@@ -1,6 +1,6 @@
 name = "security_arch_contract"
 version = "0.1.0"
-defaultTargets = ["Contract", "BusinessRules", "Scenarios.K8sAdmission"]
+defaultTargets = ["Contract", "BusinessRules", "Scenarios.K8sAdmission", "SecurityArch"]
 
 [[lean_lib]]
 name = "Contract"
@@ -10,3 +10,6 @@ name = "BusinessRules"
 
 [[lean_lib]]
 name = "Scenarios.K8sAdmission"
+
+[[lean_lib]]
+name = "SecurityArch"

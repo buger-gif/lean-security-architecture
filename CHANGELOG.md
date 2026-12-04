@@ -7,22 +7,210 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed (post-review hardening)
+## [0.3.0] - 2026-12-04
 
+Major release: the Lean-native theorem-pack system (format v1.3), the SecurityArch scenario package, S/A/B/C decision grades, and the attention-budget decision report.
+
+### Added
+
+- **Decision-grade scale redefined: S / A / B / C.** The theoretical maximum is
+  `A` (model-level, not verified in deployment); `S` is reserved for actual
+  verification passed (`S` = implementation-level verification evidence, E2
+  critical assumptions with at least one I≥I2 independent check, measured 100%
+  coverage); `B` means not verified; `C` means refuted / excluded. The old scale
+  shifts up one level (old A→S, old B→A, old C→B, old D→C). Grade meanings and
+  the allowed/forbidden wording are stated in `SKILL.md`, `references/method.md`
+  §1.3, `references/glossary.md`, and `assets/schemas/meta.schema.json`.
+- **A→S upgrade acceptance checklist**: `references/method.md` §1.5 defines the
+  S1–S9 gates (truth, machine-check completeness, axiom cleanliness, measured
+  100% coverage, real-world evidence with an I≥I2 independent check, non-author
+  review, preconditions, implementation-level verification, decision and report
+  consistency). The proof certificate §13.1 and `decision.md` §3 ship the
+  checklist with current status, evidence pointer/rerun command, owner, due
+  date, and closing evidence so users can verify an upgrade item by item.
+  Enforced by return condition 24 and the G4 review gate; `check_case.py` now
+  rejects a certificate that omits §13.1 or §13.2.
+- **Net-benefit gate and goal-achievement wording**: `references/method.md`
+  §1.6 requires every conclusion report to compare the original threat path
+  under the status quo O0 with the proposed design and to state the net benefit
+  (positive / zero / negative). Zero or unproven benefit caps the grade at `B`
+  and forces `decision` to `pilot`/`defer`; a control that leaves the primary
+  threat path feasible cannot claim it is blocked. Unreachable goals are
+  classified as structurally infeasible / not addressed / out of scope — only
+  the first may be called "structurally infeasible", and grade letters must not
+  be used for goal status. Reports carry the comparison in certificate §13.2
+  and a one-line net-benefit statement in `decision.md` §3.
+- **Report attention budget**: `decision.md` is a one-page decision report with
+  a 30-second first screen (security six questions), option funnel, design
+  sketch, P1–P7 gate strip, evidence index, and an implementer six-item table;
+  the certificate §0 is machine fields + theorem digest + a six-category NIL
+  ledger. `scripts/report_metrics.py --budget` enforces the limits (decision:
+  15 first-screen lines / 200 CJK, 900 CJK total, ≥1 diagram, zero bare IDs;
+  certificate §0: 25 lines / 400 CJK) and is wired into CI, `check.sh`, and
+  `check.sh --case`. Added the security-six-questions model
+  (`references/method.md` §13) and the "every count needs a technical phrase"
+  rule (`§12`, return conditions 22–23): the first screen must name the trust
+  anchor, the largest risk point, the containment plan (monitoring / mitigation
+  / defence-in-depth / business acceptance, with acceptor and revisit date),
+  the go/no-go conditions, and the flip trigger, and every number must name the
+  technical point it refers to. Added required diagrams: §3.0 architecture /
+  trust-boundary / numbered data-flow mermaid and §8.0 proof-structure mermaid.
+- **Machine-checked documentation and release hygiene**: `validate_skill.py`
+  now checks `CITATION.cff` and both READMEs against `SKILL.md`
+  `metadata.version`; `check_case.py` (light mode) requires at least three
+  mechanism-distinct options including `O0`; the release workflow fails when a
+  tag does not match the skill version and runs the self-check before packaging;
+  CI builds every shipped theorem pack; the PR template runs `check_case.py`
+  with its `--case` flag.
+
+- `packs/` — the standard theorem-pack system: `packs/core/` (the `secarch-core`
+  pack), `packs/theory/` (six theory packs: isolation, mediation, capability,
+  trust-boundary, hook, canonicalization), `packs/adapters/` (six adapter packs:
+  container, k8s, gateway, identity, agentplugin, httpproxy) and
+  `packs/scenarios/` (four scenario packs: multitenant-agent, gateway-authn,
+  agent-plugin, parser-differential). Each pack is an independent Lean 4 project
+  on the pinned toolchain, with a fixed dependency direction
+  `scenarios → adapters → theory → core` and no Mathlib. The 17 landed packs
+  (2026-12-04) carry 152 entries and 986 public theorems and pass
+  `python3 packs/scripts/check_packs.py --all --skip-build` 17/17.
+- `packs/SPEC.md` — the engineering and collaboration spec for `packs/`:
+  directory ownership, naming, Lake layout, per-pack checklist, parallel write
+  boundaries, and build gates. Field semantics, interface code, entry-theorem
+  shape, lock/review/citation rules stay single-sourced in
+  `references/theorem-pack-format.md`; SPEC links to it instead of restating it.
+  `references/theorem-pack-format.md` §0.3 records the 2026-12 implementation
+  calibration against the spec (TOML Lake files, lock coverage, `requires`
+  shape-only validation, adapter/scenario theorem shapes, gate switches).
+- `SecarchCore/Compat.lean` — capability/version-gate types: `Capability`,
+  `Verdict` (`applicable` / `degraded` / `noGo`), `Verdict.and`, `overall`, and
+  the monotonicity lemmas used when a scenario is gated below a version threshold.
+- Theorem-pack format v1.3: `PremiseKind.primitiveAssumption`; `Premise.ifFalse`
+  and `Premise.component`; `PremiseRef` (binder → premise id); `Entry.premises`,
+  `satisfiableBy`, `discriminates`, `threatModel`, `requires`; and
+  `PackMeta.excludes` for out-of-model content. All new fields have defaults, so
+  v1.0 packs still compile.
+- `pack-meta.lock.json` — per-pack machine lock: pack version, entries and
+  statement hashes, theorem signatures, threat coverage, compat matrix, and the
+  full-file hashes bound to the toolchain.
+- `reviews/<entry-id>.md` — the eight-section review card: intent and formal
+  statement (rendered from the lock, not hand-written), three-premise mapping,
+  boundary checks, threat-vector table, premise necessity, version applicability,
+  counterexample attempts, and non-author sign-off.
+- Canonical citation string `<pack-id>@<pack-version>#<entry-id>` with the
+  `citations.lock.json` consumption record (mechanism/config/versions/features/
+  threat-model evidence and a max conclusion level).
+- `references/theorem-pack-correctness.md` — the proof-theoretic status of the
+  three premises and the definition of "correct under cited premises"; mismatch
+  classes F1–F6 and threat-model criteria T1–T7; gates P0–P4; modelling red lines;
+  threat coverage; version-gate semantics (below threshold ⇒ not applicable /
+  degraded / no-go); an explicit honest-boundary section; a canonicalization /
+  parser-differential modelling section (view agreement, cache-key
+  canonicalization, CL/TE smuggling frames, matrix §13 verified-only gating);
+  and a section on where adapter and scenario packs sit in the three-premise
+  system (adapters register `MechanismCorrect` and prove `ConfigMatches`;
+  scenarios prove `ThreatModelCovers` and end-to-end properties without
+  inventing an `hCfg` binder).
+- `references/theorem-pack-catalog.md` — the 17-pack catalog: id, Lean package
+  name, version, layer, dependencies, entry/theorem counts, one-line scope,
+  citation examples and a mermaid dependency diagram; all 17 packs landed on
+  2026-12-04 (152 entries / 986 theorems), including the HTTP-proxy adapter and
+  the parser-differential scenario.
+- `references/theorem-pack-format.md` — upgraded to v1.3 with the pack layout,
+  metadata single source of truth, `Compat.lean`, lock file, review cards,
+  citation strings, the v1.0→v1.3 compatibility matrix, and the §0.3
+  implementation calibration (actual field usage across the 17 packs, adapter
+  vs scenario entry shapes, P0–P2 and `--skip-build`/`--static-only` semantics).
+- `references/open-source-version-matrix.md` — the open-source baseline and
+  capability-threshold matrix: §0 statistics (86 rows = 76 verified + 10 draft
+  after merging §13), §5.1 capability-id prefixes (including the §13 parser
+  differential prefixes), and §13 URI/HTTP parsing & canonicalization
+  (nginx, Servlet/Tomcat/Spring, WSGI/Django/Flask/ASGI, Go, Node/httpd/HAProxy),
+  used by `Compat.lean` and adapter selection.
+- `references/theorem-pack-guide.md` — S0–S9 workflow, the dual-track rule (a
+  theory pack ships only after ≥2 adapters consume it), adapter selection
+  (baseline versions → capabilities → applicable/degraded/blocked), and the two
+  cryptography rules (`primitiveAssumption`, two-algorithm `ConfigMatches`).
+- `references/theorem-taxonomy.md` — registered extension layers `agent`,
+  `plugin`, `language-runtime`, `proxy`, `crypto-protocol`, extension
+  categories `cryptography` / `runtime-hooks`, and the 2026-12 additions:
+  categories `canonicalization`, `request-routing`, `http-semantics`,
+  `agent-security`, plus the package-level layer values
+  (`core` / `proxy` / `adapter` / `scenario` and the mechanism-line names) and
+  the known registered-slug deviations.
+- `assets/templates/lean-theorem-pack/` — upgraded to the v1.3 fields as a
+  self-contained teaching pack (2 entries, 5 audited theorems including
+  nonvacuity and discrimination witnesses), documenting both usages: copy the
+  template for a standalone pack, or alias the shared `Standard` inside `packs/`;
+  the README also explains the adapter shape (`Compat.lean` +
+  `ConfigMatches`, no in-tree copy) without changing the buildable theory pack.
+- `assets/lean/SecurityArch/` — a scenario package covering tenant isolation,
+  K8s admission/escape, microservices, zero-trust access, device-bound proof,
+  legacy fail-open paths, object storage, and OSS public exposure: 15
+  theorem-bearing modules with 220 theorems at release. It is built by
+  `lake build` and audited by `Audit.lean`; `references/lean-landscape.md` maps
+  the external Lean security assets it draws on.
+- Lightweight contract for reversible (Type 2) decisions: `new_case.py --light`
+  produces just `meta.json` + `decision.md`, and `check_case.py` validates the
+  2-file contract (six headings, O0 baseline, decision matrix, three dimensions,
+  no `proved`/`S`; grade `A` is allowed only with reusable theorem/evidence).
+  Quickstarts are light-first.
+- `packs/scripts/` — pack gates: `check_packs.py` (P0 build/axiom audit,
+  P0.5 theorem fact check and lock signature drift, P1 entry structure,
+  P2 companion evidence; `--pack`/`--all`, `--skip-build`, `--static-only`,
+  `--json`) and `gen_pack_lock.py`; root `scripts/check_packs.py` forwards to
+  the pack script, `scripts/check.sh` runs `--all` (or `--static-only` under
+  `--no-lean`), and root Makefile targets `pack-check PACK=...` /
+  `pack-check-all` are provided.
+
+### Changed
+
+- Migrated both shipped examples to the new report shape. Each `decision.md`
+  is a one-page report (13-line first screen, 2 mermaid diagrams, zero bare
+  IDs, 789–894 CJK in total) and each certificate has the machine-field §0 +
+  `0.3` NIL + §3.0/§8.0 diagrams. `check_case.py` stays green
+  (tenant-isolation 36 checks, k8s-admission 32 checks).
+- Trimmed the remaining contract templates without touching any section
+  heading: 618 → 451 lines (−27.0%), 319 → 225 placeholders (−29.5%),
+  reader-visible CJK 3554 → 3162 (−11.0%). A generated full case still passes
+  `check_case.py` (31 checks) and a generated light case passes 24 checks.
+- Unified the certificate conclusion-layer numbering: the spec now labels the
+  layer as `§0.1` structured fields, `§0.2` theorem digest, `§0.3` NIL,
+  `§0.4` first-screen bans, `§0.5` attention budget, matching the certificate
+  template and the `§0.3` references used by the review checklist, so they no
+  longer collide with `method.md` §1.5/§1.6.
+- Unified the option-count wording: "at least 3 mechanism-distinct options
+  including the O0 baseline" everywhere (G1, light contract, decision-matrix
+  template, `docs/release-checklist.md`); G4 is consistently counted as 12
+  items in `SKILL.md` and `references/workflows.md`, with
+  `references/review-checklist.md` documented as the expanded checklist.
+- Fixed pre-existing release-gate failures: version synced to 0.3.0 across
+  `SKILL.md`, `.claude-plugin/marketplace.json`, `CITATION.cff`, `SECURITY.md`,
+  and both READMEs; two broken internal references replaced with resolvable
+  targets (including the `README.md#模型边界与非目标` anchor); one personal
+  absolute path in a pack README made relative; stale theorem counts replaced
+  by the machine-checked statement (141 theorem/lemma in `assets/lean`,
+  `SecurityArch` 6 theorem-bearing modules / 68 theorems; current values are
+  whatever `python3 scripts/gen_axiom_audit.py --check` prints).
+
+- `SKILL.md` and the READMEs describe format v1.3 and route to the theorem
+  packs and the correctness gates; the CLIs no longer expose draft/`--full`
+  variants (P3 semantic review is a human sign-off, not a CLI switch).
+- Moved single-design Lean models (zero-trust rebuild, fail-open paths,
+  gateway path identity) out of the skill's shared `assets/lean` into their
+  own design packages. The skill keeps six reusable scenarios (141
+  theorem/lemma across `assets/lean`); per-design theorems no longer enter
+  the public case or theorem-pack content.
 - The default README is now Simplified Chinese (`README.md`); the English
   translation moved to `README.en.md`. Both stay in sync and are link-checked.
-- Added a lightweight contract for reversible (Type 2) decisions: `new_case.py
-  --light` produces just `meta.json` + `decision.md`, and `check_case.py`
-  validates the 2-file contract (six headings, O0 baseline, decision matrix,
-  three dimensions, no `proved`/`A`). Quickstarts are now light-first.
 - `check_case.py` now enforces semantic consistency: `proved` requires Lean,
-  grade `A` requires measured 100% coverage with no out-of-scope vectors,
-  `refuted` requires grade `D` and a `no-go`/`defer` decision, and cases without
-  Lean cannot be graded above `C`. Empty files and conclusion cards placed after
-  section 1 are rejected. `--lean` fails with an actionable message when Lean is
-  not installed.
+  grade `S` requires measured 100% coverage with no out-of-scope vectors,
+  `refuted` requires grade `C` and a `no-go`/`defer` decision, and cases without
+  Lean cannot be graded `S`/`A`. Empty files and conclusion cards placed after
+  section 1 are rejected; `--lean` fails with an actionable message when Lean
+  is not installed.
 - `gen_axiom_audit.py` now parses `#print axioms` output, enforces the axiom
-  whitelist, forbids `sorry`/`admit`/`axiom`/`#eval`/`IO` in sources, and
+  whitelist, forbids `sorry`/`admit`/`axiom`/`#eval`/`IO` in sources, accepts
+  Lean identifiers containing `?`/`!` (for example `allow?_eq_core`), and
   records theorem statements in `assets/lean/statements.lock` so silently
   weakened statements fail the audit. The audit runs on the kit and on every
   example/case Lean project.
@@ -33,26 +221,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `build_release.py` requires a clean tracked tree, uses `git ls-files` as the
   archive manifest, and refuses symlinks and credential-like files.
 - Documentation: unified the three result dimensions (`claim_status`,
-  `decision`, `deficit`), redefined decision grades A–D as decision grades rather
-  than truth values, fixed Type 1/Type 2 semantics, removed layer letters that
-  collided with proof strength L0–L3, and rewrote the tenant-isolation
-  certificate's five obligations.
+  `decision`, `deficit`), redefined the old A–D letters as decision grades
+  rather than truth values, fixed Type 1/Type 2 semantics, removed layer
+  letters that collided with proof strength L0–L3, and rewrote the
+  tenant-isolation certificate's five obligations.
 - `SKILL.md` gained an "AI-native usage principles" section: the workflow is a
   default path, not a mandatory pipeline; agents scale it to the decision's
   reversibility and risk, and hard gates only guard outward security claims.
 - Install docs no longer assume a single host path: per-host matrix, archive
   install, upgrade/uninstall steps, and a release-time maintainer-handle gate.
 
+### Fixed
+
+- `check.sh --no-lean` now runs the theorem-pack gate in a new
+  `check_packs.py --static-only` mode (toolchain pin, forbidden-construct
+  scan, P1/P2 entry structure, lock-file format; no `lake` or build
+  artifacts needed). The packs step used to be unreachable in `--no-lean`,
+  so pack shape was only checked during a full Lean build.
+- `validate_skill.py` now rejects internal design-record paths and design
+  numbers in shipped text; `tests/run_security_tests.py` covers the rule.
+- `check.sh` validates `assets/templates/lean-theorem-pack` as well, so every
+  pack scaffolded from the template starts from a passing checker.
+
 ### Planned
 
-- Host adapters verified for Claude Code, Codex, and Cursor (only DSH is verified
-  end to end in 0.1.0).
-- Windows support: scripts are POSIX-shell based and untested on Windows; use WSL,
-  git-bash, or run the Python scripts directly.
-- Code binding (refinement/DRT) to move model evidence from L2 to L3; out of scope
-  for 0.1.0.
-- Policy translators for common engines (Cedar, OPA/Rego) that map model predicates
-  to enforceable configuration.
+- Host adapters verified for Claude Code, Codex, and Cursor (only DSH is
+  verified end to end as of 0.3.0).
+- Windows support: scripts are POSIX-shell based and untested on Windows; use
+  WSL, git-bash, or run the Python scripts directly.
+- Code binding (refinement/DRT) to move model evidence from L2 to L3.
+- Policy translators for common engines (Cedar, OPA/Rego) that map model
+  predicates to enforceable configuration.
+- Package the theorem packs as standalone tagged releases and migrate the TOML
+  reference implementation (`os-sec-theorem-pack` 0.3.0) to the Lean-native
+  format: fix the three model-level entries mislabeled `machine-checked`, add
+  `#print axioms` coverage, and generate counts from the Lean build instead of
+  prose.
 
 ## [0.1.0] - 2026-12-04
 
@@ -76,10 +280,10 @@ Initial public release.
   `sorry` scan, risky-path/secret scan, template and link checks).
 - `scripts/check_case.py` — validate a generated case against the skill's
   file inventory and proof-certificate contract.
-- `scripts/validate_skill.py`, `scripts/coverage.py`, `scripts/gen_axiom_audit.py`,
-  `scripts/build_release.py` — frontmatter/link validation, coverage accounting
-  against the shipped vector inventory, full axiom-audit generation, and a
-  deterministic release archive.
+- `scripts/validate_skill.py`, `scripts/coverage.py`,
+  `scripts/gen_axiom_audit.py`, `scripts/build_release.py` —
+  frontmatter/link validation, coverage accounting against the shipped vector
+  inventory, full axiom-audit generation, and a deterministic release archive.
 - `assets/schemas/meta.schema.json` and `assets/vectors/k8s-escape.yaml` —
   machine-readable case metadata schema and the 18-vector escape inventory
   (6 modeled, 12 out of scope with reasons).
@@ -91,5 +295,6 @@ Initial public release.
   scan fail closed.
 - MIT license, contribution guide, security policy, code of conduct and CI.
 
-[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.3.0
 [0.1.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.1.0

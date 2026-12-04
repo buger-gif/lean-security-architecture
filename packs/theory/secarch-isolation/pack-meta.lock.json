@@ -1,0 +1,603 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-isolation",
+    "title": "Secarch Isolation: 租户隔离不变量（跨租户读写、单步非干扰、共享面、资源上界）",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "isolation.no-cross-read",
+      "theoremName": "SecarchIsolation.no_cross_read",
+      "layer": "isolation",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在机制契约、配置匹配、威胁模型覆盖三前提下，攻击闭包下每个可达状态都不存在跨租户读：若主体 p 对资源 r 有读授权，则 p 与 r 同租户，或 r 是配置声明的共享面。",
+      "assumptions": [
+        "A-MECH-secarch-isolation",
+        "A-CFG-secarch-isolation",
+        "A-TM-secarch-isolation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-secarch-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-secarch-isolation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-secarch-isolation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchIsolation.satisfiable_no_cross_read",
+      "discriminates": [
+        "SecarchIsolation.discriminates_no_cross_read"
+      ],
+      "requires": [],
+      "source": "SecarchIsolation/Theorems/Isolation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "isolation.no-cross-write",
+      "theoremName": "SecarchIsolation.no_cross_write",
+      "layer": "isolation",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在机制契约、配置匹配、威胁模型覆盖三前提下，攻击闭包下每个可达状态都不存在跨租户写：写授权只存在于同租户且非共享的资源上。",
+      "assumptions": [
+        "A-MECH-secarch-isolation",
+        "A-CFG-secarch-isolation",
+        "A-TM-secarch-isolation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-secarch-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-secarch-isolation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-secarch-isolation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchIsolation.satisfiable_no_cross_write",
+      "discriminates": [
+        "SecarchIsolation.discriminates_no_cross_write"
+      ],
+      "requires": [],
+      "source": "SecarchIsolation/Theorems/Isolation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "isolation.noninterference-trace",
+      "theoremName": "SecarchIsolation.noninterference_trace",
+      "layer": "isolation",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在机制契约、配置匹配、威胁模型覆盖三前提下，攻击闭包下每个可达状态满足单步非干扰：对威胁模型中的每个攻击步骤，若事件主体与主体 p 不同租户，则 p 观察到的读/写两行访问矩阵不变（单步观察等价，不是 trace 级侧信道结论）。",
+      "assumptions": [
+        "A-MECH-secarch-isolation",
+        "A-CFG-secarch-isolation",
+        "A-TM-secarch-isolation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-secarch-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-secarch-isolation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-secarch-isolation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchIsolation.satisfiable_noninterference_trace",
+      "discriminates": [
+        "SecarchIsolation.discriminates_noninterference_trace"
+      ],
+      "requires": [],
+      "source": "SecarchIsolation/Theorems/Isolation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "isolation.shared-surface-controlled",
+      "theoremName": "SecarchIsolation.shared_surface_controlled",
+      "layer": "isolation",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在机制契约、配置匹配、威胁模型覆盖三前提下，攻击闭包下每个可达状态满足共享面受控：跨租户读共享面资源必须经逐条共享放行（shareAllow），且共享面不可写。",
+      "assumptions": [
+        "A-MECH-secarch-isolation",
+        "A-CFG-secarch-isolation",
+        "A-TM-secarch-isolation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-secarch-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-secarch-isolation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-secarch-isolation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchIsolation.satisfiable_shared_surface_controlled",
+      "discriminates": [
+        "SecarchIsolation.discriminates_shared_surface_controlled"
+      ],
+      "requires": [],
+      "source": "SecarchIsolation/Theorems/Isolation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "isolation.resource-bounded",
+      "theoremName": "SecarchIsolation.resource_bounded",
+      "layer": "isolation",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在机制契约、配置匹配、威胁模型覆盖三前提下，攻击闭包下每个可达状态的读/写授权目标都落在主体的有限资源域（Config.domain）内。",
+      "assumptions": [
+        "A-MECH-secarch-isolation",
+        "A-CFG-secarch-isolation",
+        "A-TM-secarch-isolation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-secarch-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-secarch-isolation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-secarch-isolation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchIsolation.satisfiable_resource_bounded",
+      "discriminates": [
+        "SecarchIsolation.discriminates_resource_bounded"
+      ],
+      "requires": [],
+      "source": "SecarchIsolation/Theorems/Isolation.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchIsolation.badTenantConfig_not_matches": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchIsolation.refMechanism SecarchIsolation.badTenantConfig",
+      "axioms": []
+    },
+    "SecarchIsolation.broadcastMechanism_not_correct": {
+      "type": "¬SecarchIsolation.MechanismCorrect SecarchIsolation.broadcastMechanism SecarchIsolation.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.broadcastStep_grantReadA": {
+      "type": "SecarchIsolation.broadcastMechanism.step SecarchIsolation.emptyState (SecarchIsolation.RefEvent.grantRead SecarchIsolation.pB SecarchIsolation.rA) SecarchIsolation.stateBroadcastReadA",
+      "axioms": []
+    },
+    "SecarchIsolation.broadcastStep_grantReadB": {
+      "type": "SecarchIsolation.broadcastMechanism.step SecarchIsolation.stateBroadcastReadA (SecarchIsolation.RefEvent.grantRead SecarchIsolation.pB SecarchIsolation.rB) SecarchIsolation.stateBroadcastReadB",
+      "axioms": []
+    },
+    "SecarchIsolation.config_necessity": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.config_necessity_write": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossWrite M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.defaultThreats_covered": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.ThreatModelCovers M.step (SecarchIsolation.defaultThreats M)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.discriminates_no_cross_read": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.discriminates_no_cross_write": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossWrite M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.discriminates_noninterference_trace": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoninterferenceTrace M cfg tm)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.discriminates_resource_bounded": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.ResourceBounded M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.discriminates_shared_surface_controlled": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.SharedSurfaceControlled M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.grantEntry_mono": {
+      "type": "∀ (m : SecarchIsolation.Matrix) (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource) (p' : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), m p' r' = true → SecarchIsolation.grantEntry m p r p' r' = true",
+      "axioms": []
+    },
+    "SecarchIsolation.grantEntry_of_ne": {
+      "type": "∀ (m : SecarchIsolation.Matrix) (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource) (p' : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), p' ≠ p → SecarchIsolation.grantEntry m p r p' r' = m p' r'",
+      "axioms": []
+    },
+    "SecarchIsolation.grantEntry_true_iff": {
+      "type": "∀ (m : SecarchIsolation.Matrix) (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource) (p' : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), SecarchIsolation.grantEntry m p r p' r' = true ↔ m p' r' = true ∨ p' = p ∧ r' = r",
+      "axioms": []
+    },
+    "SecarchIsolation.grantReadThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchIsolation.grantReadThreat M)",
+      "axioms": []
+    },
+    "SecarchIsolation.grantReadThreat_mem_default": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchIsolation.grantReadThreat M ∈ SecarchIsolation.defaultThreats M",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.grantWriteThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchIsolation.grantWriteThreat M)",
+      "axioms": []
+    },
+    "SecarchIsolation.grantWriteThreat_mem_default": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchIsolation.grantWriteThreat M ∈ SecarchIsolation.defaultThreats M",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.mechanism_necessity": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.no_cross_read": {
+      "type": "∀ (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.no_cross_read_init": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchIsolation.NoCrossRead M cfg s",
+      "axioms": []
+    },
+    "SecarchIsolation.no_cross_read_step": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, SecarchIsolation.NoCrossRead M cfg s → M.step s e s' → SecarchIsolation.NoCrossRead M cfg s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.no_cross_write": {
+      "type": "∀ (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossWrite M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.no_cross_write_init": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchIsolation.NoCrossWrite M cfg s",
+      "axioms": []
+    },
+    "SecarchIsolation.no_cross_write_step": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, SecarchIsolation.NoCrossWrite M cfg s → M.step s e s' → SecarchIsolation.NoCrossWrite M cfg s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.noninterference_step": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config} {s : M.State} {e : M.Event} {s' : M.State}, SecarchIsolation.MechanismCorrect M cfg → M.step s e s' → ∀ {p : SecarchIsolation.Principal}, cfg.tenantOf (M.actor e) ≠ cfg.tenantOf p → SecarchIsolation.ObsEq M p s s'",
+      "axioms": []
+    },
+    "SecarchIsolation.noninterference_trace": {
+      "type": "∀ (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoninterferenceTrace M cfg tm)",
+      "axioms": []
+    },
+    "SecarchIsolation.nonvacuity": {
+      "type": "(∃ s, SecarchIsolation.refMechanism.init s) ∧ ∃ s, SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.refMechanism (SecarchIsolation.defaultThreats SecarchIsolation.refMechanism)) SecarchIsolation.refMechanism.init s ∧ s ≠ SecarchIsolation.emptyState ∧ SecarchIsolation.NoCrossRead SecarchIsolation.refMechanism SecarchIsolation.refConfig s ∧ SecarchIsolation.NoCrossWrite SecarchIsolation.refMechanism SecarchIsolation.refConfig s ∧ SecarchIsolation.SharedSurfaceControlled SecarchIsolation.refMechanism SecarchIsolation.refConfig s ∧ SecarchIsolation.ResourceBounded SecarchIsolation.refMechanism SecarchIsolation.refConfig s",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.permissiveConfigMatches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchIsolation.permissiveMechanism SecarchIsolation.permissiveConfig",
+      "axioms": []
+    },
+    "SecarchIsolation.permissiveMechanism_not_correct": {
+      "type": "¬SecarchIsolation.MechanismCorrect SecarchIsolation.permissiveMechanism SecarchIsolation.permissiveConfig",
+      "axioms": []
+    },
+    "SecarchIsolation.permissiveStep_grantRead_cross": {
+      "type": "SecarchIsolation.permissiveMechanism.step SecarchIsolation.emptyState (SecarchIsolation.RefEvent.grantRead SecarchIsolation.pA SecarchIsolation.rB) SecarchIsolation.stateReadCrossB",
+      "axioms": []
+    },
+    "SecarchIsolation.permissiveStep_grantRead_outside": {
+      "type": "SecarchIsolation.permissiveMechanism.step SecarchIsolation.emptyState (SecarchIsolation.RefEvent.grantRead SecarchIsolation.pA SecarchIsolation.rC) SecarchIsolation.stateReadOutsideC",
+      "axioms": []
+    },
+    "SecarchIsolation.permissiveStep_grantRead_shared": {
+      "type": "SecarchIsolation.permissiveMechanism.step SecarchIsolation.emptyState (SecarchIsolation.RefEvent.grantRead SecarchIsolation.pB SecarchIsolation.rS) SecarchIsolation.stateReadSharedB",
+      "axioms": []
+    },
+    "SecarchIsolation.reachable_broadcastReadA": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.broadcastMechanism (SecarchIsolation.defaultThreats SecarchIsolation.broadcastMechanism)) SecarchIsolation.broadcastMechanism.init SecarchIsolation.stateBroadcastReadA",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_broadcastReadB": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.broadcastMechanism (SecarchIsolation.defaultThreats SecarchIsolation.broadcastMechanism)) SecarchIsolation.broadcastMechanism.init SecarchIsolation.stateBroadcastReadB",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_grantReadA": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.refMechanism (SecarchIsolation.defaultThreats SecarchIsolation.refMechanism)) SecarchIsolation.refMechanism.init SecarchIsolation.stateGrantReadA",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_grantWriteA": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.refMechanism (SecarchIsolation.defaultThreats SecarchIsolation.refMechanism)) SecarchIsolation.refMechanism.init SecarchIsolation.stateGrantWriteA",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_init_ref": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.refMechanism (SecarchIsolation.defaultThreats SecarchIsolation.refMechanism)) SecarchIsolation.refMechanism.init SecarchIsolation.emptyState",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_of_attack": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {tm : List (SecarchCore.ThreatVector M.State M.Event)} {s : M.State}, SecarchCore.Reachable (SecarchIsolation.attackStep M tm) M.init s → ∀ {tv : SecarchCore.ThreatVector M.State M.Event}, tv ∈ tm → ∀ {e : M.Event} {s' : M.State}, tv.attack s e s' → SecarchCore.Reachable (SecarchIsolation.attackStep M tm) M.init s'",
+      "axioms": []
+    },
+    "SecarchIsolation.reachable_readCrossB": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.permissiveMechanism (SecarchIsolation.defaultThreats SecarchIsolation.permissiveMechanism)) SecarchIsolation.permissiveMechanism.init SecarchIsolation.stateReadCrossB",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_readOutsideC": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.permissiveMechanism (SecarchIsolation.defaultThreats SecarchIsolation.permissiveMechanism)) SecarchIsolation.permissiveMechanism.init SecarchIsolation.stateReadOutsideC",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.reachable_readSharedB": {
+      "type": "SecarchCore.Reachable (SecarchIsolation.attackStep SecarchIsolation.permissiveMechanism (SecarchIsolation.defaultThreats SecarchIsolation.permissiveMechanism)) SecarchIsolation.permissiveMechanism.init SecarchIsolation.stateReadSharedB",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchIsolation.readThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchIsolation.readThreat M)",
+      "axioms": []
+    },
+    "SecarchIsolation.read_entry_cases": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → ∀ {p : SecarchIsolation.Principal} {r : SecarchIsolation.Resource}, M.readAccess s' p r = true → M.readAccess s p r = true ∨ p = M.actor e ∧ M.grantReadTarget e = some r ∧ M.policy (M.actor e) r = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.read_row_unchanged": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → ∀ {p : SecarchIsolation.Principal}, p ≠ M.actor e → ∀ (r : SecarchIsolation.Resource), M.readAccess s' p r = M.readAccess s p r",
+      "axioms": []
+    },
+    "SecarchIsolation.read_step_delta": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → (∃ r, M.grantReadTarget e = some r ∧ M.policy (M.actor e) r = true ∧ ∀ (p : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), M.readAccess s' p r' = SecarchIsolation.grantEntry (M.readAccess s) (M.actor e) r p r') ∨ (∃ r, M.revokeTarget e = some r ∧ ∀ (p : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), M.readAccess s' p r' = SecarchIsolation.revokeEntry (M.readAccess s) (M.actor e) r p r') ∨ ∀ (p : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), M.readAccess s' p r' = M.readAccess s p r'",
+      "axioms": []
+    },
+    "SecarchIsolation.refConfigMatches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchIsolation.refMechanism SecarchIsolation.refConfig",
+      "axioms": []
+    },
+    "SecarchIsolation.refConfig_policy_read": {
+      "type": "∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchIsolation.refConfig.allowRead p r = true → (SecarchIsolation.refPrincipalTenant p = SecarchIsolation.refResourceTenant r ∨ SecarchIsolation.refConfig.shared r = true ∧ SecarchIsolation.refConfig.shareAllow p r = true) ∧ r ∈ SecarchIsolation.refDomain p",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.refConfig_policy_write": {
+      "type": "∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchIsolation.refConfig.allowWrite p r = true → SecarchIsolation.refPrincipalTenant p = SecarchIsolation.refResourceTenant r ∧ SecarchIsolation.refConfig.shared r = false ∧ r ∈ SecarchIsolation.refDomain p",
+      "axioms": []
+    },
+    "SecarchIsolation.refMechanismCorrect": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchIsolation.refMechanism SecarchIsolation.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.refMechanismCorrect_bad": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchIsolation.refMechanism SecarchIsolation.badTenantConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.refStep_grantRead_A": {
+      "type": "SecarchIsolation.refMechanism.step SecarchIsolation.emptyState (SecarchIsolation.RefEvent.grantRead SecarchIsolation.pA SecarchIsolation.rA) SecarchIsolation.stateGrantReadA",
+      "axioms": []
+    },
+    "SecarchIsolation.refStep_grantWrite_A": {
+      "type": "SecarchIsolation.refMechanism.step SecarchIsolation.emptyState (SecarchIsolation.RefEvent.grantWrite SecarchIsolation.pA SecarchIsolation.rA) SecarchIsolation.stateGrantWriteA",
+      "axioms": []
+    },
+    "SecarchIsolation.resource_bounded": {
+      "type": "∀ (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.ResourceBounded M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.resource_bounded_init": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchIsolation.ResourceBounded M cfg s",
+      "axioms": []
+    },
+    "SecarchIsolation.resource_bounded_step": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, SecarchIsolation.ResourceBounded M cfg s → M.step s e s' → SecarchIsolation.ResourceBounded M cfg s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.revokeEntry_of_ne": {
+      "type": "∀ (m : SecarchIsolation.Matrix) (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource) (p' : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), p' ≠ p → SecarchIsolation.revokeEntry m p r p' r' = m p' r'",
+      "axioms": []
+    },
+    "SecarchIsolation.revokeEntry_sound": {
+      "type": "∀ (m : SecarchIsolation.Matrix) (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource) (p' : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), SecarchIsolation.revokeEntry m p r p' r' = true → m p' r' = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.revokeEntry_true_iff": {
+      "type": "∀ (m : SecarchIsolation.Matrix) (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource) (p' : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), SecarchIsolation.revokeEntry m p r p' r' = true ↔ m p' r' = true ∧ ¬(p' = p ∧ r' = r)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.revokeThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchIsolation.revokeThreat M)",
+      "axioms": []
+    },
+    "SecarchIsolation.satisfiable_no_cross_read": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.satisfiable_no_cross_write": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoCrossWrite M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.satisfiable_noninterference_trace": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.NoninterferenceTrace M cfg tm)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.satisfiable_resource_bounded": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.ResourceBounded M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.satisfiable_shared_surface_controlled": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchIsolation.attackStep M tm) M.init (SecarchIsolation.SharedSurfaceControlled M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.shared_surface_controlled": {
+      "type": "∀ (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.SharedSurfaceControlled M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.shared_surface_controlled_init": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchIsolation.SharedSurfaceControlled M cfg s",
+      "axioms": []
+    },
+    "SecarchIsolation.shared_surface_controlled_step": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → SecarchIsolation.ConfigMatches M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, SecarchIsolation.SharedSurfaceControlled M cfg s → M.step s e s' → SecarchIsolation.SharedSurfaceControlled M cfg s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.writeThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchIsolation.writeThreat M)",
+      "axioms": []
+    },
+    "SecarchIsolation.write_entry_cases": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → ∀ {p : SecarchIsolation.Principal} {r : SecarchIsolation.Resource}, M.writeAccess s' p r = true → M.writeAccess s p r = true ∨ p = M.actor e ∧ M.grantWriteTarget e = some r ∧ M.writePolicy (M.actor e) r = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIsolation.write_row_unchanged": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → ∀ {p : SecarchIsolation.Principal}, p ≠ M.actor e → ∀ (r : SecarchIsolation.Resource), M.writeAccess s' p r = M.writeAccess s p r",
+      "axioms": []
+    },
+    "SecarchIsolation.write_step_delta": {
+      "type": "∀ {M : SecarchIsolation.Mechanism} {cfg : SecarchIsolation.Config}, SecarchIsolation.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → (∃ r, M.grantWriteTarget e = some r ∧ M.writePolicy (M.actor e) r = true ∧ ∀ (p : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), M.writeAccess s' p r' = SecarchIsolation.grantEntry (M.writeAccess s) (M.actor e) r p r') ∨ (∃ r, M.revokeTarget e = some r ∧ ∀ (p : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), M.writeAccess s' p r' = SecarchIsolation.revokeEntry (M.writeAccess s) (M.actor e) r p r') ∨ ∀ (p : SecarchIsolation.Principal) (r' : SecarchIsolation.Resource), M.writeAccess s' p r' = M.writeAccess s p r'",
+      "axioms": []
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:e98c8554de2c4b95a0afb945cbc3a330be4ffec05c6c63d72bbcead43f67a64e",
+    "README.md": "sha256:15a216c0b3fd5dc674c1696360ce764edf9410d6f247e1ed92a0a637edd62caa",
+    "SecarchIsolation.lean": "sha256:8616ecb7fcace3bec35ec7b10cde568d7afbee662ea5c46f02c8e86889ac2103",
+    "SecarchIsolation/Companions.lean": "sha256:04358fc875ede86b67022da5e1f40a60e27c09ce577c373b5afb8fbf847ebadb",
+    "SecarchIsolation/Interface.lean": "sha256:9d7e3bbe5875b360bcaa65cb88b37796313479fe8ef7d2eda4e89df6b46cbb02",
+    "SecarchIsolation/Model.lean": "sha256:1b526f4472c333370655c1e7251cb9eb9b9f91b6e6a88e9de906237ebcfb8105",
+    "SecarchIsolation/Pack.lean": "sha256:0daeb7d80b1eef399e18cb22493ec53824f4d37428d9bacbae46e33f98303ad4",
+    "SecarchIsolation/Standard.lean": "sha256:13ec0caaa6aaa2175f3447fc566897b7f0db3d75adf595295bcf0954545ef3db",
+    "SecarchIsolation/Theorems/Isolation.lean": "sha256:0a148ea40b6f1c1b9dab5fce854cb467f9587a86caf4f2d06dcf372b48a06ae0",
+    "SecarchIsolation/Threats.lean": "sha256:cbdd6b8bfc47c202ef8098252f7aaaf2b5744ff60d7f97a717cc3f0b6d96f385",
+    "lake-manifest.json": "sha256:b2170f98454dc995cd373d9ceb1d4c9421d830b910b459e07a637fe0db897f14",
+    "lakefile.toml": "sha256:1c6a75061bcdb1fd0de413fd2f949ba45e8959401f302b6ebc0bbc27d12af99a",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-04T15:19:11+08:00"
+}

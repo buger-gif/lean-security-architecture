@@ -2,7 +2,7 @@
 {"query": "给我们的 K8s 准入策略做一次安全架构评审，要可复核的结论", "should_trigger": true, "category": "review"}
 {"query": "这个架构决策要做 ADR，顺便把威胁模型和假设账本一起补上", "should_trigger": true, "category": "adr"}
 {"query": "用 Lean 4 把跨租户写隔离这条不变量证一下，并做公理审计", "should_trigger": true, "category": "lean"}
-{"query": "证明书写到 B 级了，帮我检查覆盖性和反例尝试够不够", "should_trigger": true, "category": "certificate"}
+{"query": "证明书写到 A 级了，帮我检查覆盖性和反例尝试够不够", "should_trigger": true, "category": "certificate"}
 {"query": "两个方案选型：默认拒绝网关 vs 每个服务自己做鉴权，帮我做决策矩阵", "should_trigger": true, "category": "selection"}
 {"query": "生产出了跨租户越权事件，倒推设计缺口并出一份可复审的结论", "should_trigger": true, "category": "incident"}
 {"query": "合规评审要我们给出安全架构的论证材料，不是渗透测试报告", "should_trigger": true, "category": "compliance"}
@@ -21,3 +21,5 @@
 {"query": "我们的系统安全吗？给个结论", "should_trigger": false, "category": "overclaim"}
 {"query": "write a security certification report for SOC 2", "should_trigger": false, "category": "certification"}
 {"query": "compare Lean 4 and Coq for theorem proving performance", "should_trigger": false, "category": "general"}
+{"query": "给我一个可以直接 import 的 Lean 定理包，覆盖内核命名空间隔离的基础定理", "should_trigger": true, "category": "theorem-pack"}
+{"query": "把这几条定理打包成可复用的 Lean 包，写清依赖的开源组件版本和配置前提", "should_trigger": true, "category": "theorem-pack"}

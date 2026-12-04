@@ -3,7 +3,7 @@
 - **状态**：已接受（条件性，2026-12-04）
 - **决策主体**：architecture（platform-security、storage-platform、identity、ops 协签）
 - **可逆性**：type1（不可逆 / 高切换成本：跨租户隔离）
-- **三维度**：claim_status=conditional，decision=go-with-controls，deficit=覆盖未测量＋三项关键假设仅 E1＋solo I0；**决策建议档位** decision_grade=B（档位非真值等级）
+- **三维度**：claim_status=conditional，decision=go-with-controls，deficit=覆盖未测量＋三项关键假设仅 E1＋solo I0；**决策建议档位** decision_grade=A（理论最高档，档位非真值等级）
 - **覆盖**：未测量（modeled=0，total=0，vectors=null）
 
 ## 背景
@@ -14,7 +14,7 @@
 
 采用 **O1 最小闭环**：在既有对象网关 PEP 上增加"前缀↔租户"绑定校验（`SameTenant` 判定），复用受控映射配置与现有审计；模型内用 Lean Contract v1.1 证明跨租户写/读/删不可达、拒绝可观测与模型非空；对模型外条件（完全中介、映射配置、身份来源、后端隔离）登记假设与残余风险，并附带补偿控制（审计告警、配置双人复核、日审、复审日期）。
 
-本决策是 **conditional 的 go-with-controls**：模型内命题成立，但缺乏 E2 运行时证据、覆盖测量与独立复核，故等级为 B，不是放行之依据，而是"带条件推进 + 限期补证"。
+本决策是 **conditional 的 go-with-controls**：模型内命题成立，但缺乏 E2 运行时证据、覆盖测量与独立复核，故等级为 A（理论最高档，未实机验证），不是放行之依据，而是"带条件推进 + 限期补证"。
 
 ## 后果
 
@@ -29,7 +29,7 @@
 
 - 隔离强度低于 O2（无独立 PDP、无后端策略核验），读内容/错误码/时序/侧信道仍在模型外。
 - 新增映射配置面：前缀唯一性与回收规则需要运维纪律（A-PREFIX-MAP-CONTROLLED 风险）。
-- 结论等级 B，不能用于对外宣称或合规认证；还需在 2027-06-04 前补 E2、覆盖测量与独立复核。
+- 结论等级 A（理论最高档，未实机验证），不能用于对外宣称或合规认证；还需在 2027-06-04 前补 E2、覆盖测量与 I≥I2 独立复核以满足 S 档门槛。
 
 ## 备选与淘汰原因
 
@@ -42,11 +42,11 @@
 
 - 残余风险 RR-1 至 RR-5 见 [proof-certificate.md](proof-certificate.md) §12；每条有 owner 与触发条件。
 - 复审日期 **2027-06-04**；触发重开：架构入口变更、前缀方案/映射配置变更、身份来源变更、后端隔离事件、权重情景翻转、独立复核推翻结论。
-- 到期未关闭三项 deficit → 决策降级 pilot/C，不得继续以 B 级放行。
+- 到期未关闭三项 deficit → 决策降级 pilot/B 档，不得继续以 A 档放行。
 
 ## 变更记录
 
 | 日期 | 变更 | 影响 |
 |---|---|---|
-| 2026-12-04 | 初始决策：O1 + 控制项，conditional / go-with-controls / B | 建立 22 文件 case 与 Lean 证明入口 |
-| 2026-12-04 | 登记三项 deficit（覆盖未测量、A-COMPLETE-MEDIATION 证据 E1、solo I0） | 明确等级封顶 B 与补证动作 |
+| 2026-12-04 | 初始决策：O1 + 控制项，conditional / go-with-controls / A | 建立 22 文件 case 与 Lean 证明入口 |
+| 2026-12-04 | 登记三项 deficit（覆盖未测量、A-COMPLETE-MEDIATION 证据 E1、solo I0） | 明确等级 A 档（理论最高档）与补证动作 |

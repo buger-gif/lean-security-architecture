@@ -66,6 +66,106 @@
       "SecurityArch.Scenarios.K8sAdmission.strict_no_escape": "SecurityArch.Scenarios.K8sAdmission.strict_no_escape {p : SecurityArch.Scenarios.K8sAdmission.Pod} (h : SecurityArch.Scenarios.K8sAdmission.Admits SecurityArch.Scenarios.K8sAdmission.Policy.strict p) : ¬SecurityArch.Scenarios.K8sAdmission.Escapable p",
       "SecurityArch.Scenarios.K8sAdmission.strict_not_enabled": "SecurityArch.Scenarios.K8sAdmission.strict_not_enabled {p : SecurityArch.Scenarios.K8sAdmission.Pod} (h : SecurityArch.Scenarios.K8sAdmission.Admits SecurityArch.Scenarios.K8sAdmission.Policy.strict p) (v : SecurityArch.Scenarios.K8sAdmission.EscapeVector) : SecurityArch.Scenarios.K8sAdmission.vectorEnabled v p = false",
       "SecurityArch.Scenarios.K8sAdmission.strict_witness": "SecurityArch.Scenarios.K8sAdmission.strict_witness : ∃ p, SecurityArch.Scenarios.K8sAdmission.Admits SecurityArch.Scenarios.K8sAdmission.Policy.strict p"
+    },
+    "SecurityArch.Props.Authorization": {
+      "SecurityArch.default_deny": "SecurityArch.default_deny (pol : SecurityArch.Policy) (a : String) (hp : ¬a ∈ pol.permit) (hf : ¬a ∈ pol.forbid) : SecurityArch.decide pol a = false",
+      "SecurityArch.forbid_overrides": "SecurityArch.forbid_overrides (pol : SecurityArch.Policy) (a : String) (h : a ∈ pol.forbid) : SecurityArch.decide pol a = false",
+      "SecurityArch.permit_allows": "SecurityArch.permit_allows (pol : SecurityArch.Policy) (a : String) (hp : a ∈ pol.permit) (hf : ¬a ∈ pol.forbid) : SecurityArch.decide pol a = true"
+    },
+    "SecurityArch.Props.Isolation": {
+      "SecurityArch.cross_tenant_delete_impossible": "SecurityArch.cross_tenant_delete_impossible {s s' : SecurityArch.State} {p : SecurityArch.Principal} {r : SecurityArch.Resource} (h : SecurityArch.Step s (SecurityArch.Event.delete p r) s') (ht : ¬SecurityArch.SameTenant s p r) : False",
+      "SecurityArch.cross_tenant_write_impossible": "SecurityArch.cross_tenant_write_impossible {s s' : SecurityArch.State} {p : SecurityArch.Principal} {r : SecurityArch.Resource} {v : String} (h : SecurityArch.Step s (SecurityArch.Event.write p r v) s') (ht : ¬SecurityArch.SameTenant s p r) : False",
+      "SecurityArch.reachable_no_cross_tenant_write": "SecurityArch.reachable_no_cross_tenant_write {s0 s s' : SecurityArch.State} {p : SecurityArch.Principal} {r : SecurityArch.Resource} {v : String} (_hr : SecurityArch.Reachable s0 s) (hs : ¬SecurityArch.SameTenant s p r) (h : SecurityArch.Step s (SecurityArch.Event.write p r v) s') : False"
+    },
+    "SecurityArch.Props.Mediation": {
+      "SecurityArch.no_unauthorized_step": "SecurityArch.no_unauthorized_step {s s' : SecurityArch.State} {e : SecurityArch.Event} (h : SecurityArch.Step s e s') : ¬¬SecurityArch.Authorized s e",
+      "SecurityArch.read_preserves_data": "SecurityArch.read_preserves_data {s s' : SecurityArch.State} {p : SecurityArch.Principal} {r : SecurityArch.Resource} (h : SecurityArch.Step s (SecurityArch.Event.read p r) s') : s'.data = s.data",
+      "SecurityArch.step_authorized": "SecurityArch.step_authorized {s s' : SecurityArch.State} {e : SecurityArch.Event} (h : SecurityArch.Step s e s') : SecurityArch.Authorized s e",
+      "SecurityArch.write_changes_only_target": "SecurityArch.write_changes_only_target {s : SecurityArch.State} {r : SecurityArch.Resource} {v : String} (x : SecurityArch.Resource) (hx : x ≠ r) : (SecurityArch.setData s r (some v)).data x = s.data x"
+    },
+    "SecurityArch.Props.Noninterference": {
+      "SecurityArch.lowEq_refl": "SecurityArch.lowEq_refl (t : SecurityArch.Tenant) (s : SecurityArch.State) : SecurityArch.LowEq t s s",
+      "SecurityArch.lowObs_congr": "SecurityArch.lowObs_congr {t : SecurityArch.Tenant} {s1 s2 : SecurityArch.State} (hdata : ∀ (r : SecurityArch.Resource), s1.data r = s2.data r) (hobj : s1.objects = s2.objects) : SecurityArch.lowObs t s1 = SecurityArch.lowObs t s2"
+    },
+    "SecurityArch.Scenarios.DeviceBoundProof": {
+      "SecurityArch.accepted_attributable": "SecurityArch.accepted_attributable {g : SecurityArch.GwState} {s : SecurityArch.GwSession} {r : SecurityArch.GwReq} {p : SecurityArch.Proof} (h : SecurityArch.Verify g s r p) : ∃ k, k ∈ g.root ∧ k.jkt = p.jkt ∧ k.dev = s.dev",
+      "SecurityArch.admit_delete_by_forgery": "SecurityArch.admit_delete_by_forgery : SecurityArch.Verify SecurityArch.gA SecurityArch.sA SecurityArch.reqDelete SecurityArch.proofDelete",
+      "SecurityArch.admit_export": "SecurityArch.admit_export : SecurityArch.Verify SecurityArch.gA SecurityArch.sA SecurityArch.reqExport SecurityArch.proofExport",
+      "SecurityArch.bound_device_mismatch_rejected": "SecurityArch.bound_device_mismatch_rejected {g : SecurityArch.GwState} {s : SecurityArch.GwSession} {r : SecurityArch.GwReq} {p : SecurityArch.Proof} (hf : SecurityArch.RootFunctional g) (h : SecurityArch.Verify g s r p) (hreg : SecurityArch.Registered g p.jkt \"dev-A\") (hne : s.dev ≠ \"dev-A\") : False",
+      "SecurityArch.conflicting_registration_rejected": "SecurityArch.conflicting_registration_rejected {g : SecurityArch.GwState} (hf : SecurityArch.RootFunctional g) {jkt : SecurityArch.Jkt} {d₁ d₂ : SecurityArch.DevId} (h₁ : SecurityArch.Registered g jkt d₁) (hne : d₂ ≠ d₁) : ¬SecurityArch.Registered g jkt d₂",
+      "SecurityArch.device_binding_not_user_binding": "SecurityArch.device_binding_not_user_binding (intent : SecurityArch.GwReq → Bool) (h : intent SecurityArch.reqExport = false) : ∃ g s r p, SecurityArch.Verify g s r p ∧ intent r = false",
+      "SecurityArch.empty_registry_rejects": "SecurityArch.empty_registry_rejects {s : SecurityArch.GwSession} {r : SecurityArch.GwReq} {p : SecurityArch.Proof} (h : SecurityArch.Verify { root := [], usedJti := [], usedNonce := [] } s r p) : False",
+      "SecurityArch.exported_key_breaks_binding": "SecurityArch.exported_key_breaks_binding : ∃ cap p, cap.canSign \"jkt-A\" = true ∧ SecurityArch.Available cap SecurityArch.gA p ∧ SecurityArch.Verify SecurityArch.gA SecurityArch.sA SecurityArch.reqDelete p",
+      "SecurityArch.jti_single_use": "SecurityArch.jti_single_use {g : SecurityArch.GwState} {s : SecurityArch.GwSession} {r : SecurityArch.GwReq} {p : SecurityArch.Proof} (_h : SecurityArch.Verify g s r p) : ¬SecurityArch.Verify (SecurityArch.consume g p) s r p",
+      "SecurityArch.key_breaks_binding": "SecurityArch.key_breaks_binding {cap : SecurityArch.AdvCap} {g : SecurityArch.GwState} {p : SecurityArch.Proof} (hk : SecurityArch.KnownJkt g p.jkt) (hs : cap.canSign p.jkt = true) : SecurityArch.Available cap g p",
+      "SecurityArch.l4_admits_unverified_request": "SecurityArch.l4_admits_unverified_request : SecurityArch.L4Admit SecurityArch.gA SecurityArch.sA { proof := SecurityArch.proofExport, reqs := [SecurityArch.reqExport, SecurityArch.reqDelete] } ∧ ¬SecurityArch.Verify SecurityArch.gA SecurityArch.sA SecurityArch.reqDelete SecurityArch.proofExport",
+      "SecurityArch.local_presence_not_evidence": "SecurityArch.local_presence_not_evidence : ∃ p, SecurityArch.ObservedPresence p ∧ p.actual = false",
+      "SecurityArch.no_key_only_replay": "SecurityArch.no_key_only_replay {cap : SecurityArch.AdvCap} {g : SecurityArch.GwState} {p : SecurityArch.Proof} (h : SecurityArch.Available cap g p) (hk : cap.canSign p.jkt = false) : p ∈ cap.captured",
+      "SecurityArch.proof_bound_to_request": "SecurityArch.proof_bound_to_request {g : SecurityArch.GwState} {s : SecurityArch.GwSession} {r r' : SecurityArch.GwReq} {p : SecurityArch.Proof} (h : SecurityArch.Verify g s r p) (h' : SecurityArch.Verify g s r' p) : r'.method = r.method ∧ r'.uri = r.uri ∧ r'.token = r.token",
+      "SecurityArch.registered_A": "SecurityArch.registered_A : SecurityArch.Registered SecurityArch.gA \"jkt-A\" \"dev-A\"",
+      "SecurityArch.registered_unique": "SecurityArch.registered_unique {g : SecurityArch.GwState} (hf : SecurityArch.RootFunctional g) {jkt : SecurityArch.Jkt} {d₁ d₂ : SecurityArch.DevId} (h₁ : SecurityArch.Registered g jkt d₁) (h₂ : SecurityArch.Registered g jkt d₂) : d₁ = d₂",
+      "SecurityArch.token_proof_mismatch_rejected": "SecurityArch.token_proof_mismatch_rejected {g : SecurityArch.GwState} {s : SecurityArch.GwSession} {r : SecurityArch.GwReq} {p₁ p₂ : SecurityArch.Proof} (h : SecurityArch.Verify g s r p₁) (hne : p₂.jkt ≠ p₁.jkt) : ¬SecurityArch.Verify g s r p₂"
+    },
+    "SecurityArch.Scenarios.K8sEscape": {
+      "SecurityArch.lax_admits_escape": "SecurityArch.lax_admits_escape : ∃ p, SecurityArch.Compliant SecurityArch.laxPolicy p ∧ SecurityArch.Escapable p",
+      "SecurityArch.privileged_escapable": "SecurityArch.privileged_escapable : SecurityArch.Escapable { privileged := true }",
+      "SecurityArch.strict_compliant_not_escapable": "SecurityArch.strict_compliant_not_escapable {p : SecurityArch.PodSpec} (h : SecurityArch.Compliant SecurityArch.strictPolicy p) : ¬SecurityArch.Escapable p",
+      "SecurityArch.strict_witness": "SecurityArch.strict_witness : ∃ p, SecurityArch.Compliant SecurityArch.strictPolicy p"
+    },
+    "SecurityArch.Scenarios.Microservice": {
+      "SecurityArch.empty_edges_deny_all": "SecurityArch.empty_edges_deny_all (c : SecurityArch.Call) : ¬SecurityArch.AllowedCall [] c",
+      "SecurityArch.no_edge_no_call": "SecurityArch.no_edge_no_call {edges : List (String × String)} {c : SecurityArch.Call} (h : ¬(c.caller, c.callee) ∈ edges) : ¬SecurityArch.AllowedCall edges c",
+      "SecurityArch.no_mtls_no_call": "SecurityArch.no_mtls_no_call {edges : List (String × String)} {c : SecurityArch.Call} (h : c.mtls = false) : ¬SecurityArch.AllowedCall edges c"
+    },
+    "SecurityArch.Scenarios.ObjectStorage": {
+      "SecurityArch.acl_subset_no_extra": "SecurityArch.acl_subset_no_extra {acl policy : List String} {a : String} (h : SecurityArch.ACLSubset acl policy) (ha : a ∈ acl) : a ∈ policy",
+      "SecurityArch.hardened_not_public": "SecurityArch.hardened_not_public : ¬SecurityArch.IsPublic SecurityArch.Hardened",
+      "SecurityArch.presigned_too_long": "SecurityArch.presigned_too_long {u : SecurityArch.PresignedURL} {b k : String} (h : 900 < u.expiresIn) : ¬SecurityArch.ScopeOK u b k",
+      "SecurityArch.presigned_wrong_bucket": "SecurityArch.presigned_wrong_bucket {u : SecurityArch.PresignedURL} {b k : String} (h : u.bucket ≠ b) : ¬SecurityArch.ScopeOK u b k",
+      "SecurityArch.public_read_is_public": "SecurityArch.public_read_is_public {b : SecurityArch.BucketConfig} (h : b.publicRead = true) : SecurityArch.IsPublic b"
+    },
+    "SecurityArch.Scenarios.OssExposure": {
+      "SecurityArch.account_block_does_not_affect_cdn": "SecurityArch.account_block_does_not_affect_cdn {s : SecurityArch.Store} {d : SecurityArch.Domain} {k : SecurityArch.Key} (h : SecurityArch.CdnReadable s d k) : SecurityArch.CdnReadable (SecurityArch.BlockPublicAccess s) d k",
+      "SecurityArch.account_wide_reads_all": "SecurityArch.account_wide_reads_all {p : SecurityArch.RoleScope} (h : SecurityArch.AccountWide p) (b : SecurityArch.BucketId) : p b",
+      "SecurityArch.any_viewer_within_window": "SecurityArch.any_viewer_within_window {l : SecurityArch.Link} {t : Nat} (h : SecurityArch.LinkWorks l t) (v : SecurityArch.Viewer) : SecurityArch.judge l t v = true",
+      "SecurityArch.cdn_face_orthogonal": "SecurityArch.cdn_face_orthogonal : ∃ k, (∃ d, SecurityArch.CdnReadable SecurityArch.wExposed d k) ∧ ¬SecurityArch.DirectReadable SecurityArch.wExposed k",
+      "SecurityArch.cdn_role_breaks_bucket_isolation": "SecurityArch.cdn_role_breaks_bucket_isolation {p : SecurityArch.RoleScope} (h : SecurityArch.AccountWide p) (b₁ b₂ : SecurityArch.BucketId) : p b₁ ∧ p b₂",
+      "SecurityArch.closing_domain_keeps_other": "SecurityArch.closing_domain_keeps_other {s : SecurityArch.Store} {d₁ d₂ : SecurityArch.Domain} {k : SecurityArch.Key} (hne : d₁ ≠ d₂) (h : SecurityArch.CdnReadable s d₂ k) : SecurityArch.CdnReadable (SecurityArch.CloseDomain s d₁) d₂ k",
+      "SecurityArch.closing_one_host_keeps_other": "SecurityArch.closing_one_host_keeps_other : SecurityArch.CdnReadable (SecurityArch.CloseDomain SecurityArch.wMultiHost \"a.example\") \"b.example\" 7",
+      "SecurityArch.context_item_reaches_bucket": "SecurityArch.context_item_reaches_bucket (s : SecurityArch.Store) (b : SecurityArch.BucketId) (dir : List SecurityArch.Item) (i : SecurityArch.Item) (hi : i ∈ dir) (_hk : i.kind = SecurityArch.ItemKind.context) : SecurityArch.InBucket (SecurityArch.Publish s b dir) b i.key",
+      "SecurityArch.converged_no_internal_in_served": "SecurityArch.converged_no_internal_in_served {s : SecurityArch.Store} {Internal : SecurityArch.Key → Prop} (hc : ∀ (k : SecurityArch.Key), Internal k → ¬SecurityArch.Readable s k) (b : SecurityArch.BucketId) (d : SecurityArch.Domain) (k : SecurityArch.Key) : SecurityArch.Serves s d b → SecurityArch.InBucket s b k → ¬Internal k",
+      "SecurityArch.cred_reaches_beyond_host_bucket": "SecurityArch.cred_reaches_beyond_host_bucket (c : SecurityArch.Cred) {b' : SecurityArch.BucketId} (h : b' ∈ c.grants) : SecurityArch.CanWrite c b'",
+      "SecurityArch.cred_scope_independent_of_host_bucket": "SecurityArch.cred_scope_independent_of_host_bucket (c : SecurityArch.Cred) (_b x : SecurityArch.BucketId) : SecurityArch.CanWrite c x ↔ x ∈ c.grants",
+      "SecurityArch.direct_face_orthogonal": "SecurityArch.direct_face_orthogonal : ∃ k, SecurityArch.DirectReadable SecurityArch.wDirect k ∧ ¬∃ d, SecurityArch.CdnReadable SecurityArch.wDirect d k",
+      "SecurityArch.existence_distinguishable": "SecurityArch.existence_distinguishable : SecurityArch.Probes SecurityArch.wExposed \"cdn.example\" 3 SecurityArch.Probe.forbidden ∧ SecurityArch.Probes SecurityArch.wExposed \"cdn.example\" 99 SecurityArch.Probe.notFound ∧ SecurityArch.Probe.forbidden ≠ SecurityArch.Probe.notFound",
+      "SecurityArch.expired_link_no_access": "SecurityArch.expired_link_no_access {l : SecurityArch.Link} {t : Nat} (h : l.expiresAt < t) : ¬SecurityArch.LinkWorks l t",
+      "SecurityArch.exposed_binding": "SecurityArch.exposed_binding : SecurityArch.Serves SecurityArch.wExposed \"cdn.example\" \"front\"",
+      "SecurityArch.keeping_anon_provider_requires_open_direct": "SecurityArch.keeping_anon_provider_requires_open_direct (p : SecurityArch.Provider) (_h : p.needsAnon = true) : SecurityArch.CdnWorks false p ∧ ¬SecurityArch.DirectClosed false",
+      "SecurityArch.migration_before_gate_leaves_window": "SecurityArch.migration_before_gate_leaves_window {m g : Nat} (h : m < g) : ∃ t, m ≤ t ∧ t < g ∧ ¬SecurityArch.GateOn g t",
+      "SecurityArch.moved_without_redirect_breaks": "SecurityArch.moved_without_redirect_breaks : ¬SecurityArch.Resolves true false",
+      "SecurityArch.multi_host_shared_bucket": "SecurityArch.multi_host_shared_bucket : SecurityArch.CdnReadable SecurityArch.wMultiHost \"a.example\" 7 ∧ SecurityArch.CdnReadable SecurityArch.wMultiHost \"b.example\" 7",
+      "SecurityArch.narrowing_needed": "SecurityArch.narrowing_needed {p : SecurityArch.RoleScope} (b : SecurityArch.BucketId) (h : ¬p b) : ¬SecurityArch.AccountWide p",
+      "SecurityArch.no_uniform_switch_for_heterogeneous_origins": "SecurityArch.no_uniform_switch_for_heterogeneous_origins (p : SecurityArch.Provider) (h : p.needsAnon = true) : ¬(SecurityArch.DirectClosed true ∧ SecurityArch.CdnWorks true p)",
+      "SecurityArch.prefix_policy_not_a_boundary": "SecurityArch.prefix_policy_not_a_boundary {s : SecurityArch.Store} {d : SecurityArch.Domain} {k : SecurityArch.Key} (ks : List SecurityArch.Key) (h : SecurityArch.CdnReadable s d k) : SecurityArch.CdnReadable (SecurityArch.SetPrefix s d ks) d k",
+      "SecurityArch.presigned_has_no_revocation_channel": "SecurityArch.presigned_has_no_revocation_channel (l : SecurityArch.Link) (t : Nat) : SecurityArch.LinkWorks l t ↔ l.sigValid = true ∧ t ≤ l.expiresAt",
+      "SecurityArch.private_origin_does_not_shrink_cdn": "SecurityArch.private_origin_does_not_shrink_cdn {s : SecurityArch.Store} {b : SecurityArch.BucketId} {d : SecurityArch.Domain} {k : SecurityArch.Key} (h : SecurityArch.CdnReadable s d k) : SecurityArch.CdnReadable (SecurityArch.SetPrivate s b) d k",
+      "SecurityArch.private_private_origin_still_readable": "SecurityArch.private_private_origin_still_readable : SecurityArch.CdnReadable SecurityArch.wExposed \"cdn.example\" 1 ∧ SecurityArch.wExposed.mode \"front\" = SecurityArch.OriginMode.priv",
+      "SecurityArch.publish_uploads_every_item": "SecurityArch.publish_uploads_every_item (s : SecurityArch.Store) (b : SecurityArch.BucketId) (dir : List SecurityArch.Item) (i : SecurityArch.Item) (hi : i ∈ dir) : SecurityArch.InBucket (SecurityArch.Publish s b dir) b i.key",
+      "SecurityArch.readable_determined_by_binding_and_holds": "SecurityArch.readable_determined_by_binding_and_holds {s₁ s₂ : SecurityArch.Store} (hh : ∀ (b : SecurityArch.BucketId) (k : SecurityArch.Key), s₁.holds b k ↔ s₂.holds b k) (ho : s₁.origin = s₂.origin) (d : SecurityArch.Domain) (k : SecurityArch.Key) : SecurityArch.CdnReadable s₁ d k ↔ SecurityArch.CdnReadable s₂ d k",
+      "SecurityArch.readable_implies_served_or_direct": "SecurityArch.readable_implies_served_or_direct {s : SecurityArch.Store} {k : SecurityArch.Key} (h : SecurityArch.Readable s k) : SecurityArch.ServedBucket s k ∨ SecurityArch.DirectReadable s k",
+      "SecurityArch.redirect_keeps_link_alive": "SecurityArch.redirect_keeps_link_alive (moved : Bool) : SecurityArch.Resolves moved true",
+      "SecurityArch.remove_key_not_cdn_readable": "SecurityArch.remove_key_not_cdn_readable {s : SecurityArch.Store} {d : SecurityArch.Domain} {k : SecurityArch.Key} : ¬SecurityArch.CdnReadable (SecurityArch.RemoveKey s k) d k",
+      "SecurityArch.revoked_token_denied": "SecurityArch.revoked_token_denied {t : SecurityArch.Token} (h : t.revoked = true) : ¬SecurityArch.TokenWorks t",
+      "SecurityArch.sequential_keys_enumerable": "SecurityArch.sequential_keys_enumerable {n k : SecurityArch.Key} (h : k < n) : k ∈ SecurityArch.seqKeys n",
+      "SecurityArch.sso_empty_for_external": "SecurityArch.sso_empty_for_external (v : SecurityArch.Visitor) (h : v.hasIdentity = false) : ¬SecurityArch.SsoGate v",
+      "SecurityArch.token_works_for_external": "SecurityArch.token_works_for_external {t : SecurityArch.Token} (h : SecurityArch.TokenWorks t) : SecurityArch.TokenWorks t ∧ ¬SecurityArch.SsoGate { hasIdentity := false }",
+      "SecurityArch.unguarded_write_before_gate": "SecurityArch.unguarded_write_before_gate {gateAt t : Nat} (h : t < gateAt) : ¬SecurityArch.GateOn gateAt t"
+    },
+    "SecurityArch.Scenarios.ZeroTrust": {
+      "SecurityArch.missing_scope_no_access": "SecurityArch.missing_scope_no_access {s : SecurityArch.Session} {resource : String} (h : ¬resource ∈ s.scopes) : ¬SecurityArch.AccessGranted s resource",
+      "SecurityArch.shrink_subset": "SecurityArch.shrink_subset {s : SecurityArch.Session} {keep r : String} (h : r ∈ (SecurityArch.shrink s keep).scopes) : r ∈ s.scopes",
+      "SecurityArch.unattested_no_access": "SecurityArch.unattested_no_access {s : SecurityArch.Session} {resource : String} (h : s.device.attested = false) : ¬SecurityArch.AccessGranted s resource",
+      "SecurityArch.unmanaged_no_access": "SecurityArch.unmanaged_no_access {s : SecurityArch.Session} {resource : String} (h : s.device.managed = false) : ¬SecurityArch.AccessGranted s resource"
     }
   },
   "note": "由 python3 scripts/gen_axiom_audit.py --write-lock 生成；锁定每条 theorem/lemma 的 #check 输出（含名字与类型）。修改陈述后需审核并重新生成。",

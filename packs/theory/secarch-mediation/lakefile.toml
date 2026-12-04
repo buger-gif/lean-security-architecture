@@ -1,0 +1,10 @@
+name = "SecarchMediation"
+version = "0.1.0"
+defaultTargets = ["SecarchMediation"]
+
+[[lean_lib]]
+name = "SecarchMediation"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

@@ -1,0 +1,11 @@
+{
+  "fixture": "n1-missing-premise",
+  "description": "P1：安全条目缺少 premises（至少 1 条 PremiseRef）。",
+  "expected": {
+    "exit_nonzero": true,
+    "failure_stage": "P1",
+    "message_contains": [
+      "缺少 premises"
+    ]
+  }
+}

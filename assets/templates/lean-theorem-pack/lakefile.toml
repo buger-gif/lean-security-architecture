@@ -1,0 +1,6 @@
+name = "ExampleTheoremPack"
+version = "0.1.0"
+defaultTargets = ["ExampleTheoremPack"]
+
+[[lean_lib]]
+name = "ExampleTheoremPack"

@@ -1,0 +1,18 @@
+name = "SecarchAdapterK8s"
+version = "0.1.0"
+defaultTargets = ["SecarchAdapterK8s"]
+
+[[lean_lib]]
+name = "SecarchAdapterK8s"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchIsolation"
+path = "../../theory/secarch-isolation"
+
+[[require]]
+name = "SecarchMediation"
+path = "../../theory/secarch-mediation"

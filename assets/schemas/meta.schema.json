@@ -161,16 +161,16 @@
       ]
     },
     "decision_grade": {
-      "description": "Strength of the decision case, not the truth dimension (claim_status carries truth). A = proved + five obligations met + coverage measured 100% (modeled == total > 0, no out-of-scope vectors) + A-grade assumptions >= E2 + independent verification + no open defeater; B = proved inside the model but coverage < 100%, or E1/unverified assumptions, or weak review independence; C = incomplete model / inconclusive / no proof / missing evidence (not refuted); D = counterexample or a key assumption refuted. null = not graded yet (allowed while evidence is still being assembled).",
+      "description": "How far the evidence reaches, not the truth dimension (claim_status carries truth). S = actual verification passed: proved + five obligations met + coverage measured 100% (modeled == total > 0, no out-of-scope vectors) + critical assumptions >= E2 (at least one independently verified at I>=I2) + non-author review I>=I2 + implementation-level verification evidence + no open defeater; A = theoretical maximum without implementation verification: model-level proved/conditional with all theory gaps (assumptions, coverage gaps, out-of-scope vectors, preconditions, residual risks) registered with owner/due, critical assumptions >= E1 (E0 goes to deficit and makes the claim conditional); coverage measured 100% and non-author review are NOT required for A (solo/self-check allowed if independence is disclosed); no implementation-level verification evidence (say 'holds under the stated conditions (not verified in deployment)'); B = not verified: no model, unknown/inconclusive, unavailable evidence, unregistered critical gap, or net benefit zero/not shown (old C); C = refuted / a key assumption refuted / a hard constraint failed / net benefit negative (old D). null = not graded yet (allowed while evidence is still being assembled).",
       "type": [
         "string",
         "null"
       ],
       "enum": [
+        "S",
         "A",
         "B",
         "C",
-        "D",
         null
       ]
     },

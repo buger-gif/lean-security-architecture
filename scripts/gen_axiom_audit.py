@@ -259,7 +259,7 @@ _END_LINE_RE = re.compile(r"^end(?:\s+[A-Za-z_][\w.']*)?\s*$")
 _DECL_RE = re.compile(
     r"(?m)^[ \t]*(?:@\[[^\n]*\][ \t]*\n[ \t]*)*"
     r"(?:private[ \t]+|protected[ \t]+|noncomputable[ \t]+|unsafe[ \t]+)*"
-    r"(?:theorem|lemma)[ \t\r\n]+(?P<name>[A-Za-z_][\w.']*)"
+    r"(?:theorem|lemma)[ \t\r\n]+(?P<name>[A-Za-z_][\w.'?!]*)"
 )
 
 

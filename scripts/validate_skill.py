@@ -30,6 +30,8 @@ Checks:
     C:\\Users\\<name>);
   * no secret-looking strings (private-key headers, cloud access-key ids,
     GitHub/Slack tokens) anywhere in the package, including fenced code blocks;
+  * no internal design reference (design-record paths or design numbers):
+    design records are internal provenance, not skill content;
   * no match for the private term list (names, organizations, hosts) when one
     is configured.
 
@@ -50,6 +52,7 @@ SKILL_PATH = REPO_ROOT / "SKILL.md"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 MARKETPLACE_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 PACKAGE_PATH = REPO_ROOT / "package.json"
+CITATION_PATH = REPO_ROOT / "CITATION.cff"
 
 SKIP_DIRS = {
     ".git",
@@ -108,6 +111,10 @@ SECRET_PATTERNS = [
     "xo" + "x[baprs]-[A-Za-z0-9-]{10,}",
 ]
 SECRET_RE = re.compile("|".join(SECRET_PATTERNS))
+# Split literals so this file does not match its own scan.
+INTERNAL_DESIGN_RE = re.compile(
+    r"(?i)(?:\bdesig" + r"ns/|\bdesig" + r"n\s+0\d{3}\b)"
+)
 # GitHub Actions uses "${{ ... }}"; only bare double-brace placeholders are errors.
 PLACEHOLDER_RE = re.compile(r"(?<!\$)\{\{[^}]*\}\}")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
@@ -344,6 +351,26 @@ class Checker:
                 self.error(
                     f"version mismatch: package.json version={package['version']!r} != {version!r}"
                 )
+
+        if CITATION_PATH.is_file():
+            citation = self.read(CITATION_PATH)
+            match = re.search(r"^version:\s*['\"]?([0-9]+\.[0-9]+\.[0-9]+)", citation, re.MULTILINE)
+            if match is None:
+                self.error("CITATION.cff has no 'version:' field")
+            elif match.group(1) != version:
+                self.error(
+                    f"version mismatch: CITATION.cff version={match.group(1)!r} != {version!r}"
+                )
+
+        for readme_name in ("README.md", "README.en.md"):
+            readme_path = REPO_ROOT / readme_name
+            if not readme_path.is_file():
+                continue
+            readme = self.read(readme_path)
+            if version not in readme:
+                self.error(
+                    f"version mismatch: {readme_name} does not mention current version {version!r}"
+                )
         return version
 
     def check_markdown_links(self) -> None:
@@ -460,6 +487,15 @@ class Checker:
                     self.error(
                         f"{relative.as_posix()}:{line_number}: "
                         "secret-looking string is forbidden"
+                    )
+                if (
+                    INTERNAL_DESIGN_RE.search(line)
+                    and not relative.as_posix().startswith("tests/")
+                ):
+                    self.error(
+                        f"{relative.as_posix()}:{line_number}: internal design "
+                        "reference is forbidden; design records are internal "
+                        "provenance, not skill content"
                     )
 
     # ------------------------------------------------------------------ #

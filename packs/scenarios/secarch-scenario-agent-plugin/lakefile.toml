@@ -1,0 +1,22 @@
+name = "SecarchScenarioAgentPlugin"
+version = "0.1.0"
+defaultTargets = ["SecarchScenarioAgentPlugin"]
+
+[[lean_lib]]
+name = "SecarchScenarioAgentPlugin"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchHook"
+path = "../../theory/secarch-hook"
+
+[[require]]
+name = "SecarchCapability"
+path = "../../theory/secarch-capability"
+
+[[require]]
+name = "SecarchAdapterAgentPlugin"
+path = "../../adapters/secarch-adapter-agentplugin"

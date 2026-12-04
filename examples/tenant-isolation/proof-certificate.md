@@ -1,39 +1,37 @@
 # 证明书：多租户对象存储前缀隔离（tenant-isolation）
 
-> 本证明书判定的是**单一模型内命题**：在 Lean Contract v1.1 模型中，跨租户写/删/读不可达、拒绝可观测、模型非空。它不是对真实系统的安全背书；真实系统依赖 [assumptions.md](assumptions.md) 的模型外条件，其中三项关键假设证据均为 E1、按仓库分级规则只能评为 B 级（本 case 无 A 级假设），威胁向量覆盖未测量，结论等级为 **B（条件性）**。
+> 本证明书判定的是**单一模型内命题**：在 Lean Contract v1.1 模型中，跨租户写/删/读不可达、拒绝可观测、模型非空。它不是对真实系统的安全背书；真实系统依赖 [assumptions.md](assumptions.md) 的模型外条件，其中三项关键假设仅有文档级证据（E1），按新分级达到 A 档门槛（关键假设 ≥E1），但未达到 S 档门槛（关键假设 ≥E2 且至少一项 I≥I2，且需实现级验证）；威胁向量覆盖未测量，结论等级为 **A 档（理论最高档，未实机验证）**，距 S 档未满足 7 项（S1、S4、S5、S6、S7、S8、S9）。
 
-## 结论卡
+## 0. 结论卡（Conclusion Card）
 
-**段 A｜主张：claim_status = conditional**
+| 维度 | 取值 |
+|---|---|
+| claim_status | conditional（模型内已证，模型外未闭环） |
+| decision | go-with-controls（受控推进，绑定补偿控制） |
+| deficit | 3 项：覆盖未测量（architecture）、假设仅文档级（platform-security）、无独立复核（governance） |
+| decision_grade | A（理论最高档，非真值等级；未实机验证） |
+| 覆盖 | 0/0 未测量（禁止百分比，来源 coverage 脚本） |
+| 评审 / 有效期 | 单人自审、无独立复核；有效至 2027-06-04 |
+| 下一步 | 补证完全中介与后端复核（C-1、C-4）、回填覆盖清单（platform-security，2027-06-04） |
 
-- 命题：在模型 M（[assets/lean/Contract.lean](../../assets/lean/Contract.lean) 的 `SecurityArch.Kit`）与假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 下，跨租户写、跨租户删除、跨租户读均不可达，且跨租户对象对他租户的观察始终为 `denied`。
-- 支撑：PO-1 至 PO-4（§1、§8），证明入口 [lean/Proof.lean](lean/Proof.lean)；`lake build` 与 `#print axioms` 可复跑（E2）。
-- 边界：模型只有租户抽象属性，不含前缀语法、后端语义、读返回内容、错误码、存在性、大小、时序与侧信道。
+| # | 定理 | 证明什么人话 | 不证明什么 | 公理 |
+|---|---|---|---|---|
+| 1 | `wellformed_step_authorized` | 良构加授权可执行，谓词不空转 | 真实网关不保证执行 | 仅白名单 |
+| 2 | `step_iff_raw_authorized` | 迁移等于裸迁移加授权 | 实现与模型等价 | 仅白名单 |
+| 3 | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write` | 单步与可达状态跨租户写不可达 | 后端或运维旁路 | 仅白名单 |
+| 4 | `read_only_same_tenant`、`cross_tenant_read_impossible` | 读仅同租户，跨租户读无迁移 | 读内容、错误码、时序 | 仅白名单 |
+| 5 | `observes_other_tenant_denied`、`no_cap_no_write` | 他租户观察为拒绝，无能力不可写 | 拒绝通道与侧信道 | 仅白名单 |
 
-**段 B｜决策：decision = go-with-controls**
+### 0.3 负信息带（NIL，6 类固定）
 
-- 采用 O1 最小闭环（既有对象网关 PEP + 前缀↔租户绑定校验 + 受控映射配置 + 现有审计）。
-- 补偿控制 C-1 至 C-5（§13.4）：完全中介核验（E2 补证）、映射配置双人复核、跨租户拒绝告警与日审、后端隔离复核、证据到期降级。
-- 决策有效期至 2027-06-04；kill 判据命中即降级 pilot 并重开评审。
-
-**段 C｜等级：decision_grade = B**
-
-- 一侧不足且已登记：① 威胁向量覆盖未测量（modeled=0 / total=0 / vectors=null）；② 三项关键假设证据仅 E1（按规则评为 B 级；A 级假设需 ≥E2 且至少一项由 I≥I2 独立验证）；③ lane_mode=solo（I0），未获独立复核。
-- 升 A 条件：三项关键假设均达到 A 级（证据 ≥E2 且至少一项由 I≥I2 独立验证），覆盖测量可复核，独立评审无阻断项。
-
-**覆盖**：modeled=0 / total=0 / vectors=null，**未测量**。不得渲染为覆盖率或通过率；不得与 Kubernetes 示例的 6/18 混用。
-
-**不通过的边界**：本证明书不覆盖真实系统；不构成合规、认证或生产可用依据；不得外推为"系统安全已获保证"。
-
-**定理速览（5 条）**
-
-| 定理 | 证明什么 | 不证明什么 | 公理审计 |
+| 类别 | 计数 | 最需知道的一条（Owner / due） | 锚点 |
 |---|---|---|---|
-| `wellformed_step_authorized` | 策略良构 + 授权 ⇒ 模型迁移可执行（安全谓词不空转） | 真实 PEP 的请求会被执行 | 仅白名单 |
-| `step_iff_raw_authorized` | `Step` ↔ 裸迁移 ∧ 授权，唯一安全谓词 | 实现代码与模型逐行等价 | 仅白名单 |
-| `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write` | 单步与任意可达状态下跨租户写不可达 | 后端或运维旁路 | 仅白名单 |
-| `read_only_same_tenant`、`cross_tenant_read_impossible` | 读只发生在同租户，跨租户读无迁移 | 读返回内容/错误码/时序 | 仅白名单 |
-| `observes_other_tenant_denied`、`no_cap_no_write` | 他租户对象观察为 `denied`；无能力不可写 | 拒绝通道完整性、侧信道 | 仅白名单 |
+| 证明义务未完成（PO 未证） | 0 | 四项义务模型内通过；模型外依赖见下（platform-security，2027-06-04） | §8.0、§8.1–8.5 |
+| 模型外未覆盖 | 4 | 读内容、错误码、时序；后端、运维、身份伪造四类（security、storage-platform、ops、identity，2027-06-04） | §9 |
+| 覆盖未测量 | 1 | 模型化 0、总数 0、无向量清单，禁百分比（architecture，2027-06-04） | §9 |
+| 假设未达门槛 | 3 | 三项关键假设仅文档级（E1），达 A 档门槛、未达 S 档门槛（platform-security，2027-06-04） | §7、assumptions.md |
+| 前置条件缺口 | 7 | 七类前置（P1…P7）现状均不等于目标，缺口 7/7（2027-06-04） | §2、§12 |
+| 反例 / 高残余风险 | 6 | 不可判定反例 1 条；高残余风险 5 条（EX-5、RR-1…RR-5） | §10、§12 |
 
 ## 1. 主张
 
@@ -57,74 +55,85 @@
 ### 1.3 结论上限依据
 
 - **模型内有 E2**：构建与公理审计可复跑，故 claim_status 至少为 conditional（不是 unknown）。
-- **模型外仅 E1/E0 + 覆盖未测量 + solo I0**：故不能升 A，decision_grade 封顶 B。
-- 若把 A-COMPLETE-MEDIATION 视为必须 E2 才能支撑的主张，则本决策只能降级 pilot/C；本证明书选择显式登记 deficit，而非用声明替代证据。
+- **A 档成立**：claim_status=conditional、模型内四条 PO 全通过、公理干净、关键假设均 ≥E1、覆盖缺口已登记 owner/到期、净收益为正、无 refuted/unavailable 阻断 → decision_grade=A（理论最高档），decision 只能 go-with-controls/pilot。
+- **为什么不是 S（实际验证通过）**：S 档要求 claim_status=proved（当前 conditional，S1 未满足）、覆盖实测 100%（当前 0/0 未测量，S4 未满足）、关键假设 ≥E2 且至少一项 I≥I2（当前均 E1、I0，S5 未满足）、非作者评审 I≥I2（当前 solo 自审，S6 未满足）、七类前置条件完成（当前缺口 7/7，S7 未满足）、实现级验证（无证明↔代码绑定与实机验证，S8 未满足）、decision=go 且报告自洽（当前 go-with-controls，S9 未满足）；S2（机器检查完整）、S3（公理干净）已满足。逐项见 §13.1。
+- 若把 A-COMPLETE-MEDIATION 等关键假设包装成 E2 证据以伪造 S 档，本决策应立即降级并重开评审；本证明书选择显式登记 deficit，而非用声明替代证据。
 
 ## 2. 前置条件（P1–P7）
 
-> 说明：本示例为公开脱敏案例，下述"当前条件"按设计口径描述，不附带组织内配置与数据；采用者必须以自身证据替换并重新评级。
+> 说明：本示例为公开脱敏案例，下表"现状"按设计口径描述，不附带组织内配置与数据；七类前置条件现状均不等于目标（缺口 7/7），采用者必须以自身证据替换并重新评级。
 
-| 编号 | 前置条件 | owner | 验证方式 / 证据要求 | 缺失后果 |
-|---|---|---|---|---|
-| P1 组织 | 隔离主张由架构评审受理，跨团队变更需协签 | architecture | 评审记录与协签 | 无问责主体，结论失管 |
-| P2 平台 | PEP 是对象读/写/删除的唯一入口，无直连旁路 | platform-security | 入口清单核对 + 拒绝日志抽样（E2 待采） | 一条旁路即破坏 PO-1/PO-2 与实际系统的对应 |
-| P3 身份 | 租户声明来自受信令牌/服务注册，不可由请求体伪造 | identity | 签发与校验逻辑审查（E1） | `SameTenant` 判定失真，隔离不覆盖实际主体 |
-| P4 网络 | 对象存储后端只接受 PEP 的服务凭据，租户网络不可直连 | network | 网络策略/ACL 复核 + 穿透测试 | 模型外跨租户访问不可排除（RR-1） |
+| 类别 | 前置条件 | 现状 | 目标 | 验证方式 | 缺失后果 | 补齐动作 | Owner |
+|---|---|---|---|---|---|---|---|
+| P1 组织治理 | 隔离主张由架构评审受理，跨团队变更需协签 | 设计口径，评审记录未附实测与协签 | 评审受理并可追溯协签 | 评审记录与协签 | 无问责主体，结论失管 | 取得评审记录与协签（2027-06-04） | architecture |
+| P2 平台版本 | PEP 是对象读/写/删除的唯一入口，无直连旁路 | 对象网关为统一入口，唯一性待核验 | 入口清单核验 + 拒绝日志抽样 | 入口清单核对 + 拒绝日志抽样（E2） | 一条旁路即破坏 PO-1/PO-2 与实际系统的对应 | 采集入口清单与两周拒绝日志（2027-06-04） | platform-security |
+| P3 身份凭证 | 租户声明来自受信令牌/服务注册，不可由请求体伪造 | 令牌/服务注册口径，未验证请求体覆盖 | 签发与校验逻辑禁止请求体覆盖租户 | 签发与校验逻辑审查（E1 以上） | `SameTenant` 判定失真，隔离不覆盖实际主体 | 身份链路专项审查（2027-06-04） | identity |
+| P4 网络部署 | 对象存储后端只接受 PEP 的服务凭据，租户网络不可直连 | 设计口径，ACL 复核与穿透测试未做 | 后端仅信任 PEP 凭据与解析后命名空间 | 网络策略/ACL 复核 + 穿透测试 | 模型外跨租户访问不可排除（RR-1） | ACL 复核与穿透测试（2027-06-04） | network |
 
-| 编号 | 前置条件 | owner | 验证方式 / 证据要求 | 缺失后果 |
-|---|---|---|---|---|
-| P5 数据 | 前缀↔租户映射唯一且受控发布，无跨租户复用 | platform-security | 配置比对 + 变更双人复核（E1→E2） | 前缀歧义把对象暴露给错误租户（RR-2） |
-| P6 运维 | 变更审批、灰度、回滚与审计告警 runbook 就绪 | ops | 变更记录 + 演练 | 配置漂移或回滚失败，运行状态失控 |
-| P7 人员 | 策略配置者与审批者职责分离，跨租户拒绝事件日审 | governance | 职责矩阵 + 值班记录 | 内部越权与误配置不可发现 |
+| 类别 | 前置条件 | 现状 | 目标 | 验证方式 | 缺失后果 | 补齐动作 | Owner |
+|---|---|---|---|---|---|---|---|
+| P5 数据合规 | 前缀↔租户映射唯一且受控发布，无跨租户复用 | 控制面发布、双人复核口径，唯一性与回收规则未验证 | 映射唯一、受控发布、可对账 | 配置比对 + 变更双人复核（E1→E2） | 前缀歧义把对象暴露给错误租户（RR-2） | 映射对账与变更记录（2027-06-04） | platform-security |
+| P6 运维可观测 | 变更审批、灰度、回滚与审计告警 runbook 就绪 | 流程为设计口径，未演练 | 审批/灰度/回滚/告警链路可演练 | 变更记录 + 演练 | 配置漂移或回滚失败，运行状态失控 | 告警演练与 runbook 留档（2027-06-04） | ops |
+| P7 人员能力 | 策略配置者与审批者职责分离，跨租户拒绝事件日审 | 职责矩阵与值班记录未建 | 职责分离并每日复核拒绝事件 | 职责矩阵 + 值班记录 | 内部越权与误配置不可发现 | 职责矩阵与值班记录（2027-06-04） | governance |
 
 ## 3. 设计图
 
 设计图（组件、信任边界与编号数据流；图元素与 §3.1–§3.4 表格一一对应）：
 
 ```mermaid
-graph TD
-  C1["C1 租户调用方"] -->|"F1 请求：租户声明 + 对象键 + 动作"| C2["C2 对象网关 PEP"]
-  C3["C3 受控映射配置（PDP）"] -->|"F2 映射与允许列表"| C2
-  C2 -->|"F4 拒绝/允许事件"| C5["C5 审计日志"]
-  C2 -->|"F3 放行：服务凭据 + 解析后命名空间"| C4["C4 对象存储后端"]
+flowchart LR
+  C1["C1 租户调用方"]
+  subgraph B1["信任边界 B1：租户 → 平台入口"]
+    C2["C2 对象网关 PEP"]
+  end
+  subgraph B2["信任边界 B2：PEP ↔ 策略源"]
+    C3["C3 受控映射配置（PDP）"]
+  end
+  subgraph B3["信任边界 B3：PEP → 后端（模型外）"]
+    C4["C4 对象存储后端（模型外）"]
+  end
+  subgraph B4["信任边界 B4：控制面 → 配置发布"]
+    C6["C6 控制面配置发布（模型外）"]
+  end
+  C5["C5 审计日志"]
+  C1 -->|"F1 请求：租户声明 + 对象键 + 动作"| C2
+  C3 -->|"F2 映射与允许列表"| C2
+  C2 -->|"F3 放行：服务凭据 + 解析后命名空间"| C4
+  C2 -.->|"F4 拒绝/允许事件"| C5
   C4 -->|"F5 返回内容/错误码（模型外）"| C1
-  C6["C6 控制面配置发布"] -->|"F6 映射变更（审批/回滚）"| C3
-  C1 -.->|"B1 平台入口边界"| C2
-  C2 -.->|"B2 策略边界"| C3
-  C2 -.->|"B3 后端边界（模型外）"| C4
-  C6 -.->|"B4 变更边界"| C3
+  C6 -->|"F6 映射变更（审批/回滚）"| C3
 ```
 
 ### 3.1 组件
 
-| 编号 | 组件 | 职责 | 模型内对应 |
-|---|---|---|---|
-| C1 | 租户调用方 | 发出对象读/写/删除请求 | 请求主体 `Principal` |
-| C2 | 对象网关 PEP | 租户一致性判定、放行/拒绝、写审计 | `Step` 的构造与 `Authorized` |
-| C3 | 受控映射配置（PDP） | 维护前缀↔租户映射与允许列表 | `Policy`、`Object.tenant` 的来源 |
-| C4 | 对象存储后端 | 持久化对象与数据 | 模型外（`data` 抽象） |
-| C5 | 审计日志 | 记录拒绝/允许事件 | `Observes` 的 `denied` 标签 |
-| C6 | 控制面配置发布 | 版本化发布并支持回滚 | 模型外（配置冻结假设 B-POLICY-FREEZE） |
+| ID | 组件 | 职责 | 信任边界 | 模型内对应 |
+|---|---|---|---|---|
+| C1 | 租户调用方 | 发出对象读/写/删除请求 | B1 外侧 | 请求主体 `Principal` |
+| C2 | 对象网关 PEP | 租户一致性判定、放行/拒绝、写审计 | B1 内侧 | `Step` 的构造与 `Authorized` |
+| C3 | 受控映射配置（PDP） | 维护前缀↔租户映射与允许列表 | B2 | `Policy`、`Object.tenant` 的来源 |
+| C4 | 对象存储后端 | 持久化对象与数据 | B3（模型外） | 模型外（`data` 抽象） |
+| C5 | 审计日志 | 记录拒绝/允许事件 | B1–B3 旁路 | `Observes` 的 `denied` 标签 |
+| C6 | 控制面配置发布 | 版本化发布并支持回滚 | B4（模型外） | 模型外（配置冻结假设 B-POLICY-FREEZE） |
 
 ### 3.2 信任边界
 
-| 编号 | 边界 | 说明 |
-|---|---|---|
-| B1 | 租户 → 平台入口 | 主体身份与对象键不可信，必须由 PEP 校验 |
-| B2 | PEP → 策略源 | 映射与允许列表的完整性由受控发布保证（A-PREFIX-MAP-CONTROLLED） |
-| B3 | PEP → 后端 | 后端只信任平台凭据与解析后的命名空间，不信任调用方参数（模型外，B-BACKEND-ISOLATION） |
-| B4 | 控制面 → PEP | 配置变更必须审批、灰度、可回滚（B-POLICY-FREEZE） |
+| 编号 | 内侧 | 外侧 | 跨越方式 | 控制点与假设 |
+|---|---|---|---|---|
+| B1 | 平台入口（PEP） | 租户 | 对象请求 | 主体身份与对象键不可信，必须由 PEP 校验（A-COMPLETE-MEDIATION） |
+| B2 | PEP | 策略源（映射配置） | 策略读取 | 映射与允许列表的完整性由受控发布保证（A-PREFIX-MAP-CONTROLLED） |
+| B3 | 后端 | PEP | 放行请求 | 后端只信任平台凭据与解析后的命名空间，不信任调用方参数（模型外，B-BACKEND-ISOLATION） |
+| B4 | 控制面 | PEP / 配置 | 配置变更 | 变更必须审批、灰度、可回滚（B-POLICY-FREEZE） |
 
 ### 3.3 编号数据流
 
-| 编号 | 数据流 | 模型内是否覆盖 |
-|---|---|---|
-| F1 | 租户请求（租户声明 + 对象键 + 动作）进入 PEP | 覆盖（动作与主体/对象租户） |
-| F2 | PEP 读取映射与允许列表 | 覆盖为策略输入（配置真实性为假设） |
-| F3 | 放行请求以服务凭据转发后端（解析后命名空间） | 不覆盖（后端语义模型外） |
-| F4 | 拒绝/允许事件写审计 | 部分覆盖（`Observes = .denied`） |
-| F5 | 后端返回内容/错误码给调用方 | 不覆盖（模型外；转 RR-3） |
-| F6 | 控制面发布映射变更（审批/回滚） | 不覆盖（配置冻结假设 B-POLICY-FREEZE） |
+| 流 ID | 从 | 到 | 数据 | 是否跨越边界 | 控制点 | 模型内是否覆盖 |
+|---|---|---|---|---|---|---|
+| F1 | 租户调用方 | PEP | 租户声明 + 对象键 + 动作 | 是（B1） | PEP | 覆盖（动作与主体/对象租户） |
+| F2 | PEP | 策略源 | 映射与允许列表读取 | 是（B2） | PEP/受控配置 | 覆盖为策略输入（配置真实性为假设） |
+| F3 | PEP | 后端 | 服务凭据 + 解析后命名空间 | 是（B3） | PEP | 不覆盖（后端语义模型外） |
+| F4 | PEP | 审计日志 | 拒绝/允许事件 | 否（内侧旁路） | PEP | 部分覆盖（`Observes = .denied`） |
+| F5 | 后端 | 租户调用方 | 返回内容 / 错误码 | 是（B1/B3） | 无（模型外） | 不覆盖（模型外；转 RR-3） |
+| F6 | 控制面 | 映射配置 | 映射变更（审批/回滚） | 是（B4） | 控制面 | 不覆盖（配置冻结假设 B-POLICY-FREEZE） |
 
 ### 3.4 图元素 → 模型 → 定理/PO → 证据
 
@@ -192,21 +201,47 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 
 ## 7. 假设账本
 
-**本 case 无 A 级假设**：A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 三项关键假设证据均为 E1，按规则（A 级假设需证据 ≥E2 且至少一项由 I≥I2 独立验证；B 级假设至少 E1）只能评为 **B 级**，故结论上限 B；B-BACKEND-ISOLATION 仅 E0、低于 B 级门槛，不支撑结论，转入 RR-1 与 deficit 登记。
+**依赖等级：三项关键假设、两项一般假设**：A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 为关键假设（结论直接依赖、缺失即不成立），证据均为 E1——满足 A 档门槛（关键假设 ≥E1），但不满足 S 档门槛（关键假设 ≥E2 且至少一项由 I≥I2 独立验证），故结论停在 A 档（理论最高档）；B-BACKEND-ISOLATION 与 B-POLICY-FREEZE 为一般假设，其中 B-BACKEND-ISOLATION 仅 E0、低于一般假设门槛（≥E1），不支撑结论，转入 RR-1 与 deficit 登记。
 
-| ID | 假设 | 影响 PO | 等级 A-B | 证据等级 | 独立性 | 验证方式 | Owner | 失效后果 | 复审日期 |
+| ID | 假设 | 影响 PO | 依赖等级 | 证据等级 | 独立性 | 验证方式 | Owner | 失效后果 | 复审日期 |
 |---|---|---|---|---|---|---|---|---|---|
-| A-COMPLETE-MEDIATION | 完全中介：PEP 是对象读/写/删除的唯一入口 | PO-1、PO-3 | B（关键假设，因证据仅 E1 未达 A 级） | E1 | I0（solo 自审） | PEP 入口清单与路由核对（单点评审） | platform-security | 存在旁路则模型不再覆盖实际系统，跨租户访问不可排除 | 2027-06-04 |
-| A-PREFIX-MAP-CONTROLLED | 前缀↔租户映射唯一、受控发布，无跨租户复用 | PO-3、PO-4 | B（关键假设，因证据仅 E1 未达 A 级） | E1 | I0 | 映射配置归属与发布流程评审 | platform-security | 前缀歧义/回收遗漏产生模型外跨租户访问 | 2027-06-04 |
-| A-IDENTITY-TENANT-TRUSTED | 主体租户来自受信令牌/服务注册，不取请求体可篡改字段 | PO-3、PO-4 | B（关键假设，因证据仅 E1 未达 A 级） | E1 | I0 | 身份签发与校验逻辑审查 | identity | 伪造租户声明使 `SameTenant` 判定失真 | 2027-06-04 |
-| B-BACKEND-ISOLATION | 后端以租户/命名空间为强制隔离维度；后端实现不在模型内 | 模型外（RR-1） | B | E0（低于 B 级门槛，不支撑结论） | I0 | 后端隔离设计说明 | storage-platform | 模型外跨租户访问与侧信道不可排除，转 RR-1 | 2027-06-04 |
-| B-POLICY-FREEZE | 验证与复算期间策略配置冻结 | PO-1–PO-4（复算期） | B | E1 | I0 | 变更窗口规则 | ops | 配置漂移使已验证状态与运行状态不一致，结论重算 | 2027-06-04 |
+| A-COMPLETE-MEDIATION | 完全中介：PEP 是对象读/写/删除的唯一入口 | PO-1、PO-3 | 关键 | E1 | I0（solo 自证） | PEP 入口清单与路由核对（单点评审） | platform-security | 存在旁路则模型不再覆盖实际系统，跨租户访问不可排除 | 2027-06-04 |
+| A-PREFIX-MAP-CONTROLLED | 前缀↔租户映射唯一、受控发布，无跨租户复用 | PO-3、PO-4 | 关键 | E1 | I0 | 映射配置归属与发布流程评审 | platform-security | 前缀歧义/回收遗漏产生模型外跨租户访问 | 2027-06-04 |
+| A-IDENTITY-TENANT-TRUSTED | 主体租户来自受信令牌/服务注册，不取请求体可篡改字段 | PO-3、PO-4 | 关键 | E1 | I0 | 身份签发与校验逻辑审查 | identity | 伪造租户声明使 `SameTenant` 判定失真 | 2027-06-04 |
+| B-BACKEND-ISOLATION | 后端以租户/命名空间为强制隔离维度；后端实现不在模型内 | 模型外（RR-1） | 一般 | E0（低于一般假设门槛，不支撑结论） | I0 | 后端隔离设计说明 | storage-platform | 模型外跨租户访问与侧信道不可排除，转 RR-1 | 2027-06-04 |
+| B-POLICY-FREEZE | 验证与复算期间策略配置冻结 | PO-1–PO-4（复算期） | 一般 | E1 | I0 | 变更窗口规则 | ops | 配置漂移使已验证状态与运行状态不一致，结论重算 | 2027-06-04 |
 
 完整账本、证据明细与失效规则见 [assumptions.md](assumptions.md)。
 
 ## 8. 证明义务（五项 + 审计 + 入口）
 
-### 8.0 PO 索引（供 §10 / §11 引用；义务正文见 §8.1–8.5）
+### 8.0 证明结构（主张 → PO → 定理 / 假设）
+
+图的状态与下方 PO 索引表及 §1.1 的 PO 表一一对应：✅ 模型内已证明 / ⚠️ 依赖文档级假设 / ❌ 未证或未测量。
+
+```mermaid
+flowchart TD
+  CL["§1 主张：跨租户写/读/删不可达、拒绝可观测"]
+  PO1["PO-1 完全中介"]
+  PO2["PO-2 契约等价"]
+  PO3["PO-3 跨租户写/删不可达"]
+  PO4["PO-4 跨租户读不可达"]
+  CL --> PO1
+  CL --> PO2
+  CL --> PO3
+  CL --> PO4
+  PO1 --> T1["wellformed_step_authorized、step_iff_raw_authorized ✅"]
+  PO2 --> T2["step_iff_raw_authorized、reference_contract ✅"]
+  PO3 --> T3["cross_tenant_write_impossible、cross_tenant_delete_impossible、reachable_no_cross_tenant_write ✅"]
+  PO4 --> T4["read_only_same_tenant、cross_tenant_read_impossible ✅"]
+  PO1 --> A1["完全中介假设 ⚠️ 仅 E1"]
+  PO2 --> A2["映射受控假设 ⚠️ 仅 E1"]
+  PO3 --> A2
+  PO4 --> A3["身份受信假设 ⚠️ 仅 E1"]
+  CL -.-> N1["§9 覆盖未测量 ❌（非 PO，模型外缺口）"]
+```
+
+**PO 索引**（供 §10 / §11 引用；义务正文见 §8.1–8.5）：
 
 | PO | 义务 | 模型内结论 | 引用定理 | 模型外依赖 |
 |---|---|---|---|---|
@@ -214,6 +249,7 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 | PO-2 | 契约等价：`Step ↔ RawStep ∧ Authorized` 为唯一安全谓词 | 通过 | `step_iff_raw_authorized`、`reference_contract` | A-PREFIX-MAP-CONTROLLED（E1） |
 | PO-3 | 跨租户写/删不可达 | 通过（单步 + 任意可达状态） | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write`、`cross_tenant_delete_impossible` | A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED |
 | PO-4 | 跨租户读不可达 | 通过 | `read_only_same_tenant`、`cross_tenant_read_impossible` | A-IDENTITY-TENANT-TRUSTED（E1） |
+
 
 ### 8.1 充分性（Goal_formal ↔ Goal_natural）
 
@@ -225,21 +261,21 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 ### 8.2 覆盖性（攻击向量枚举与覆盖状态）
 
 - 攻击向量枚举：跨租户写、跨租户读、跨租户删除、无能力写入、空策略放行、前缀重新映射（模型外）——EX-1 至 EX-5 逐条登记（§10）。
-- 覆盖状态：**未测量**（`meta.coverage` 为 0/0、`vectors=null`），§9 列出 5 类未覆盖类别及 owner/补齐方式。
-- **结论**：覆盖性**不成立**（未测量）；该项是等级 B"一侧不足"的组成部分，不得写成覆盖率或通过率。
+- 覆盖状态：**未测量**（`meta.coverage` 为 0/0、`vectors=null`），§9 列出 4 类未覆盖类别及 owner/补齐方式。
+- **结论**：覆盖性**不成立**（未测量）；覆盖实测 100% 是 S4 的必要条件，本项未满足即封顶 A 档，不得写成覆盖率或通过率。
 
 ### 8.3 可实现性（E⊨A，逐条证据等级）
 
 | 假设 | 证据等级 | 独立性 | 是否支撑结论 |
 |---|---|---|---|
-| A-COMPLETE-MEDIATION | E1 | I0 | 仅满足 B 级门槛，未达 A 级（≥E2） |
+| A-COMPLETE-MEDIATION | E1 | I0 | 满足 A 档门槛，未达 S 档门槛（≥E2 且 I≥I2） |
 | A-PREFIX-MAP-CONTROLLED | E1 | I0 | 同上 |
 | A-IDENTITY-TENANT-TRUSTED | E1 | I0 | 同上 |
 | B-BACKEND-ISOLATION | E0 | I0 | 不支撑结论，转 RR-1 |
 | B-POLICY-FREEZE | E1 | I0 | 支撑复算条件 |
 
 - 模型内可实现性：`Step` / `Reachable` 在 Lean 中实际构造，"模型可表达"由 `demo_step` 等非空性 witness 证明（§8.5）。
-- **结论**：模型内可实现性成立；外部假设可实现性**部分成立**（三项关键假设 E1、一项 E0），未达 A 级证据要求。
+- **结论**：模型内可实现性成立；外部假设可实现性**部分成立**（三项关键假设 E1、一项 E0），未达 S 档（关键假设 ≥E2 且至少一项 I≥I2）证据要求。
 
 ### 8.4 无害性（新增攻击面 / 权限 / 网络路径 / 可用性 + 不变量保持）
 
@@ -260,7 +296,7 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 
 - 命令：`cd examples/tenant-isolation/lean && lake build`；证明入口对 16 条引用定理逐条 `#print axioms`。
 - 结果（2026-12-04，exit 0）：全部输出均为 `depends on axioms: [propext, Classical.choice, Quot.sound]`，或"不依赖公理"；**无 `sorryAx`、无自定义公理**。
-- 白名单：仅 `propext`、`Classical.choice`、`Quot.sound`（与 AGENTS R2 一致）。
+- 白名单：仅 `propext`、`Classical.choice`、`Quot.sound`（公理白名单与审计要求见 [references/method.md](../../references/method.md) §1.5 S3）。
 - 定理计数核对：`assets/lean/Contract.lean` 共 41 条 theorem/lemma（`grep -c "theorem\|lemma"`）；本证明入口引用其中 16 条，均可检索到。
 
 ### 8.7 证明入口
@@ -277,9 +313,10 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 | 后端实现、参数语义、供应链 | 模型外 | storage-platform | 后端隔离复核/渗透（RR-1） |
 | 运维配置错误、策略发布延迟 | 模型假设策略冻结 | ops | 审计告警、双人复核、演练（RR-2） |
 | 身份系统伪造、凭据泄露 | 模型假设身份受信 | identity | 身份系统专项评审（RR-4） |
-| 向量清单与覆盖率 | 本公开示例不附带向量文件 | architecture | 建设清单后回填 coverage（deficit 1） |
 
-覆盖性结论：**不成立**（未测量）。因此本证明书不能作为"覆盖充分"的依据；等级 B 中的"一侧不足"即包含此项。
+- 覆盖状态：`modeled=0` / `total=0`、`vectors=null`，**未测量**；无向量清单，不得写百分比。
+- 覆盖面缺口另立 deficit 1（owner architecture，due 2027-06-04）：建设向量清单后回填 `python3 scripts/coverage.py --check`，再重评覆盖等级。
+- 覆盖性结论：**不成立**（未测量）。因此本证明书不能作为"覆盖充分"的依据；等级 A 档的登记缺口即包含此项，覆盖实测 100%（S4）达标前不得升 S。
 
 ## 10. 反例尝试
 
@@ -295,15 +332,17 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 
 ## 11. 证据
 
-| 证据 | 支撑 | 等级 | 采集（日期） | 位置 |
-|---|---|---|---|---|
-| E-1 | PO-1 至 PO-4、非空性 | E2 | `lake build` + `#print axioms`（2026-12-04） | [lanes/logic.md](lanes/logic.md) §7 |
-| E-2 | A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED | E1 | 设计评审单点核对（2026-12-04；受控记录） | [lanes/evidence.md](lanes/evidence.md) §2 |
-| E-3 | A-COMPLETE-MEDIATION 运行时核验 | pending | 目标环境日志抽样（未采集） | [lanes/evidence.md](lanes/evidence.md) §3 |
-| E-4 | B-BACKEND-ISOLATION（后端隔离） | E0 | 设计说明（未采集） | [lanes/evidence.md](lanes/evidence.md) §4 |
-| E-5 | 成本量级 | E0 | 架构估算（2026-12-04） | [lanes/evidence.md](lanes/evidence.md) §5 |
+| ID | 支撑的内容 | 证据等级 | 采集方式 | 位置 | 采集日期 | valid_until | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| E-1 | PO-1 至 PO-4、非空性 | E2 | `lake build` + `#print axioms` | [lanes/logic.md](lanes/logic.md) §7 | 2026-12-04 | 待补 | 待补 |
+| E-2 | A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED | E1 | 设计评审单点核对（受控记录） | [lanes/evidence.md](lanes/evidence.md) §2 | 2026-12-04 | 待补 | 待补 |
+| E-3 | A-COMPLETE-MEDIATION 运行时核验 | pending | 目标环境日志抽样 | [lanes/evidence.md](lanes/evidence.md) §3 | 待补（未采集） | 待补 | 待补（模板未提供） |
+| E-4 | B-BACKEND-ISOLATION（后端隔离） | E0 | 设计说明 | [lanes/evidence.md](lanes/evidence.md) §4 | 待补（未采集） | 待补 | 待补（模板未提供） |
+| E-5 | 成本量级 | E0 | 架构估算 | [lanes/evidence.md](lanes/evidence.md) §5 | 2026-12-04 | 待补 | 待补 |
 
-**等级匹配**：B 级要求模型内命题有可复跑证据（E2，满足）+ 三项关键假设达到 B 级（证据 ≥E1，均为 E1，满足）+ 缺口显式登记（满足）；三项关键假设按规则只能评为 B 级，因此本 case **无 A 级假设**、结论上限 B。A 级要求关键假设 ≥E2 且至少一项由 I≥I2 独立验证、覆盖测量可复核、独立评审无阻断项（均不满足）。**若坚持三项关键假设必须按 A 级（≥E2）处理，则本 case 只能判 C/pilot**——本证明书如实登记该可能，不做升级表述。
+> `valid_until` 与 `SHA-256` 现有证据记录未提供，统一标"待补"；回填前该证据不可复核、不得据此升级。模板未提供的字段一律不编造。
+
+**等级匹配**：A 档要求 claim_status ∈ {proved, conditional}（conditional，满足）+ 模型内证明/机器检查齐全且非空虚有区分力（E1/E2 可复跑，满足）+ 公理干净（满足）+ 覆盖可测且缺口有 owner/理由/到期（缺口已登记，满足）+ 关键假设 ≥E1（三项关键假设均 E1，满足）+ 独立评审不设 A 档门槛（solo 自证、如实披露 I0 与 COI，满足 A 档披露要求）+ V4/V5 无硬缺口 + 净收益非零/非负（§13.2 正）+ 无 refuted/unavailable 阻断（无）→ 结论 **A（理论最高档）**，decision 只能 go-with-controls/pilot。S 档要求关键假设 ≥E2 且至少一项由 I≥I2 独立验证、覆盖实测 100%、非作者评审 I≥I2、实现级验证（均不满足，逐项见 §13.1），故**不升 S**。**若把三项关键假设的 E1 证据包装成 E2、或把自审包装成独立评审以声称 S 档，本 case 立即降级并重开评审**——本证明书如实登记缺口，不做升级表述。
 
 ## 12. 残余风险
 
@@ -317,35 +356,58 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 
 ## 13. 结论
 
-### 13.1 结论三维度与建议档位
+模型：`assets/lean/Contract.lean` 的 `SecurityArch.Kit`（Contract v1.1）；假设集：§7 五项假设（三项关键假设仅文档级证据）；覆盖：0/0 未测量（禁止百分比，out-of-scope 见 §9）。
 
-| 维度 | 结论 | 依据 |
+**信任根**：对象网关的完全中介 + 受控前缀映射；网关被绕过或映射漂移即隔离失效（RR-1/RR-2）。读侧泄漏等模型外问题见 §12 的监测与业务接受处置。
+
+| 维度 | 取值 | 一句理由 |
 |---|---|---|
-| claim_status | conditional | 模型内 PO-1 至 PO-4 通过（E2）；模型外条件未闭环 |
-| decision | go-with-controls | O1 通过硬约束、加权分 3.60；与补偿控制及补证计划绑定 |
-| deficit | 3 项未关闭：覆盖未测量（owner architecture，2027-06-04）、三项关键假设仅 E1（owner platform-security，2027-06-04）、solo I0 无独立评审（owner governance，2027-03-04） | §9、§7、§12；数组见 `meta.json` 的 `deficit` |
+| claim_status | conditional | 模型内四项义务均通过，模型外条件未闭环 |
+| decision | go-with-controls | 受控推进，绑定补偿控制（C-1…C-5）与补证计划；绕过网关直连或关键假设失效即降试点并重开评审 |
+| deficit | 3 项 | 覆盖未测量、三项关键假设仅文档级证据、单人自审无独立复核（owner/due 见 §12 与 meta.json） |
+| decision_grade（建议档位，不是真值） | A（理论最高档，未实机验证） | 覆盖未测、关键假设未达 S 档门槛（E2 且 I≥I2）、无 I≥I2 非作者评审、无实现级验证，四者缺一即不能升 S（S 档要求见 §13.1） |
 
-**决策建议档位**：decision_grade=B（档位不是真值等级）——一侧不足：覆盖未测量 + 三项关键假设仅 E1（按规则评为 B 级，无 A 级假设）+ solo I0。
+对外表述只允许"在声明条件下理论成立（结论 A 档，理论最高档，未实机验证）"一类句式；允许/禁止对照见 [references/certificate-template.md](../../references/certificate-template.md) §13。
 
-### 13.2 允许 / 禁止表述
+**声明**：本结论仅覆盖 §6 模型边界内；不构成"系统安全""已证明安全""合规达标"的结论。
 
-- **允许**："在模型 M 与假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 下，跨租户写/读/删不可达已机器检查（结论 B，条件性）"；"结论依赖完全中介、映射配置、身份来源与后端隔离等模型外条件"。
-- **禁止**：把模型内结论外推为真实系统的安全保证、合规认证或生产可用；用"覆盖率 100%"替代未测量的如实说明；把假设写成已验证事实；省略模型边界与残余风险。
-- 本证明书的结论上限是 B；不得在任何对外材料中升级表述。
+### 13.1 S 档升级验收清单（S1–S9，报告必须携带）
 
-### 13.3 为什么不是 A
+> 当前等级 A（理论最高档）；按 [references/method.md](../../references/method.md) §1.5 的 S1–S9 逐项核对，未满足项即"距 S 差"。等级只由最弱一项决定。
 
-A 级要求：关键假设达到 A 级（证据 ≥E2 且至少一项由 I≥I2 独立验证）、覆盖测量可复核、独立评审无阻断项。本 case 三项关键假设证据均为 E1、按规则只能评为 B 级，覆盖从未测量，执行者为 solo（I0），故最高 B；补证完成可评估升 A，证据过期则按规则降级。**若坚持三项关键假设必须按 A 级（≥E2）处理，则本 case 不成立（应降 C/pilot）**。
+| # | 验收项 | S 档门槛 | 当前状态 | 证据指针 / 复跑命令 | Owner | due | closing evidence |
+|---|---|---|---|---|---|---|---|
+| S1 | 真值 | `claim_status=proved` | 未满足（conditional） | §0；§8 四项义务模型内已过 | governance | 2027-06-04 | 关键假设证据到 E2 且模型外条件闭环后重评 |
+| S2 | 机器检查完整 | 关键 PO 全 proved、非空虚 + 区分力 | 满足 | §1.1、§8.5；`cd examples/tenant-isolation/lean && lake build` | lean-owner | — | — |
+| S3 | 公理干净 | 公理 ⊆ 白名单、无 `sorryAx` | 满足 | §8.6 审计输出（`#print axioms`） | lean-owner | — | — |
+| S4 | 覆盖实测 100% | `measured=true`、100%、`out_of_scope` 空 | 未满足（0/0 未测量） | §9；`python3 scripts/coverage.py --check` | coverage-owner | 2027-06-04 | 冻结向量清单版本 + SHA-256，逐向量标 modeled/unmodeled |
+| S5 | 现实证据 E2 + I≥I2 | 关键假设 ≥E2 且至少一项 I≥I2 | 未满足（关键假设仅 E1、solo I0） | §7、§11 | security-review | 2027-06-04 | 配置审计 + 断网演练 + 独立复跑 |
+| S6 | 非作者评审 I≥I2 | 非作者评审 I≥I2 + COI 披露 | 未满足（单人自审 I0） | `review.md` §5 | governance | 2027-06-04 | 安排非作者评审并披露 COI |
+| S7 | 前置条件 | P1–P7 无硬缺口、V4 无阻断 | 未满足（P1–P7 证据未采集，缺口 7/7） | §2、§12；review V4/V5 | platform-security | 2027-06-04 | 逐项采集 §2 证据 |
+| S8 | 实现级验证 | 证明↔代码/版本绑定（E3 候选）或等价实机验证 | 未满足（无代码绑定、无实机验证） | §6.4 仅意图级精化，无 Proof↔代码映射表 | platform-security | 2027-06-04 | 建立 PO↔代码/版本绑定并做实机拒绝验证 |
+| S9 | 决策与报告自洽 | `decision=go`、净收益为正、反例四类、三处一致 | 未满足（go-with-controls） | §0、§10、§13.2；`check_case.py` | case-owner | 2027-06-04 | 关闭补偿控制后转 go 并复核三处一致 |
 
-### 13.4 决策与补偿控制
+**一句话验收结论**：当前等级 A（理论最高档）；距 S 未满足 7 项：S1 真值仍 conditional、S4 覆盖未测量、S5 关键假设仅 E1 且无 I≥I2、S6 无 I≥I2 非作者评审、S7 前置条件证据未采集、S8 无实现级验证、S9 决策仍 go-with-controls（S4/S5/S6 即 §0 deficit ①–③）。
 
-采用 O1 + C-1 至 C-5（完全中介核验、映射双人复核、拒绝告警与日审、后端隔离复核、证据到期降级）。kill 判据：发现绕过 PEP 的直连口径、或任一关键假设被证伪/到期未复审 → 降级 pilot（单租户类型试点）或 C 并重开评审，不得在关键假设失效后继续以 B 级放行。
+### 13.2 净收益与目标达成
+
+**原始威胁路径**（引用 §4 目标映射与 [threat-model.md](threat-model.md) §5 滥用路径）：M1 跨租户写、M2 跨租户读、M3 无权限写、M4 跨租户删除；M5 前缀映射漂移、M6 侧信道推断为模型外路径。
+
+**现状（O0）结果**：O0 为"前缀命名空间 + 应用层约定"，服务端不做统一的租户一致性判定（[options/O0-status-quo/option-card.md](options/O0-status-quo/option-card.md) §1–§2）。对持有合法身份但前缀/租户构造错误的调用方，M1、M2、M4 可达，且不存在模型内可检查的不变量（§4 的 G1–G3 在现状下无机器可检查证据）。判定：现状在 top 威胁路径上失败。
+
+**本方案结果**：模型内 PO-1 至 PO-4 全通过（§1.1、§8.0）——G1/G2/G3 的跨租户写/读/删分别由 `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write`、`cross_tenant_read_impossible`、`cross_tenant_delete_impossible` 排除；G4 拒绝可观测由 `observes_other_tenant_denied` 支撑；G5 非空性与守卫必要性由 witness 支撑（§8.5）。模型外 M5/M6 不在本方案覆盖内（§9）。
+
+**净收益判定：正**。理由：对方案声称覆盖的 top 威胁路径（M1–M4），现状 O0 失败、本方案在声明模型与关键假设下成立（§4、§8）；§10 五条反例尝试在模型内全部闭合、无 open defeater，且未引入更宽的可利用路径（PEP 单点与审计通道依赖已登记为 RR-2/RR-4，§8.4 判定模型内无损）。净收益只对模型内路径成立；M5/M6 与后端直连（RR-1）不计入已挡。
+
+**目标达成判定：部分达成**（引用 §4 G1–G5）：G1 跨租户写不可达、G2 跨租户读不可达、G3 跨租户删除不可达 = 模型内达成（未实机验证）；G4 拒绝可观测 = 部分达成（模型内观察标签成立，实际审计通道未验证，E-3 pending）；G5 模型非空与守卫必要性 = 达成（E-1 可复跑）。目标状态只使用"达成/部分达成/未达成/不在范围"四值，不以等级字母表示。
+
+**结构性不可达三分法处置**：无结构性不可达申报。本方案不覆盖：后端实现与参数语义（RR-1）、前缀映射漂移（RR-2，模型无前缀概念）、策略发布延迟/运维误配置（B-POLICY-FREEZE 仅约束复算期）、身份系统伪造与凭据泄露（A-IDENTITY-TENANT-TRUSTED）；上述如实计入 §9 未覆盖类别与 §12，不计入已挡。不在范围（有 owner 理由）：读返回内容、错误码、对象存在性、大小、响应时序与侧信道（RR-3）——本 case 只判定跨租户可达性，不判定内容级泄漏，该边界在 §6.3 与 §9 已声明。
 
 ## 14. 复审条件
 
 | 触发 | 动作 | owner |
 |---|---|---|
-| 2027-06-04 到期 | 未重新采集证据/复审则假设过期自动降级（最多 C，转 pilot）；不得升 A | governance |
+| 2027-06-04 到期 | 未重新采集证据/复审则假设过期自动降级（最多 B 档，转 pilot）；不得升 S（升 S 需关键假设 ≥E2 且 I≥I2，见 §13.1） | governance |
 | 架构入口或 PEP 变更 | 重核完全中介，重算 A-COMPLETE-MEDIATION 等级 | platform-security |
 | 前缀方案或映射配置变更 | 重核 A-PREFIX-MAP-CONTROLLED，跑映射对账与回归 | platform-security |
 | 身份来源或令牌方案变更 | 重核 A-IDENTITY-TENANT-TRUSTED | identity |

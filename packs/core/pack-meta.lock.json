@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-core",
+    "title": "Secarch Core: transition systems, invariants, threat models",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "core.reachable-init",
+      "theoremName": "SecarchCore.reachable_init",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "若 s 满足初始谓词 init，则 s 相对于 (step, init) 可达。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": null,
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Basic.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.reachable-step",
+      "theoremName": "SecarchCore.reachable_step",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "若 s 可达且存在迁移 step s e s'，则 s' 可达。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": null,
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Basic.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.invariant-rule",
+      "theoremName": "SecarchCore.invariant_of_init_and_step",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "若所有初态满足 I，且每个系统迁移在 I 下保持 I，则 I 是所有可达状态的不变式。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": "SecarchCore.invariant_rule_satisfiable",
+      "discriminates": [
+        "SecarchCore.invariant_without_init_fails"
+      ],
+      "requires": [],
+      "source": "SecarchCore/Basic.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.invariant-elim",
+      "theoremName": "SecarchCore.invariant_elim",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "不变式 I 在任一满足 init 的状态上成立。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": null,
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Basic.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.nonvacuous",
+      "theoremName": "SecarchCore.nonvacuous_of_init",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "若存在满足 init 的状态，则系统非空虚（存在可达状态）。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": null,
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Companions.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.attacks-preserve-invariant",
+      "theoremName": "SecarchCore.attacks_preserve_invariant",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "若 I 在系统迁移下保持，且威胁模型的每个攻击迁移都是系统一步，则 I 在攻击可达状态下仍成立。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": "SecarchCore.threat_closure_satisfiable",
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Threats.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.compat-applicable-and",
+      "theoremName": "SecarchCore.applicable_and",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "能力裁决中 applicable 对 Verdict.and 是左单位，空能力表的整体裁决与单项裁决语义一致。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": null,
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Compat.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "core.compat-nogo-monotone",
+      "theoremName": "SecarchCore.noGo_of_mem",
+      "layer": "core",
+      "category": "access-control",
+      "status": "formalSemantics",
+      "confidence": "verified",
+      "evidenceSubject": null,
+      "statement": "若能力表中某项能力的裁决为 noGo，则整体裁决为 noGo（版本门槛阻断不会被静默降级）。",
+      "assumptions": [],
+      "premises": [],
+      "satisfiableBy": null,
+      "discriminates": [],
+      "requires": [],
+      "source": "SecarchCore/Compat.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchCore.applicable_and": {
+      "type": "∀ (v : SecarchCore.Verdict), SecarchCore.Verdict.applicable.and v = v",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCore.attacks_preserve_invariant": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init I : S → Prop} {tm : List (SecarchCore.ThreatVector S E)}, SecarchCore.Invariant step init I → (∀ (s : S) (e : E) (s' : S), I s → step s e s' → I s') → SecarchCore.ThreatModelCovers step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') init I",
+      "axioms": []
+    },
+    "SecarchCore.captured_of_mem": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {tm : List (SecarchCore.ThreatVector S E)}, SecarchCore.ThreatModelCovers step tm → ∀ {tv : SecarchCore.ThreatVector S E}, tv ∈ tm → SecarchCore.Captured step tv",
+      "axioms": []
+    },
+    "SecarchCore.invariant_elim": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init I : S → Prop}, SecarchCore.Invariant step init I → ∀ {s : S}, init s → I s",
+      "axioms": []
+    },
+    "SecarchCore.invariant_of_init_and_step": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init I : S → Prop}, (∀ (s : S), init s → I s) → (∀ (s : S) (e : E) (s' : S), I s → step s e s' → I s') → SecarchCore.Invariant step init I",
+      "axioms": []
+    },
+    "SecarchCore.invariant_rule_satisfiable": {
+      "type": "∃ S E step init I, (∀ (s : S), init s → I s) ∧ (∀ (s : S) (e : E) (s' : S), I s → step s e s' → I s') ∧ SecarchCore.Invariant step init I",
+      "axioms": []
+    },
+    "SecarchCore.invariant_without_init_fails": {
+      "type": "∃ S E step init I, (∀ (s : S) (e : E) (s' : S), I s → step s e s' → I s') ∧ ¬SecarchCore.Invariant step init I",
+      "axioms": []
+    },
+    "SecarchCore.noGo_of_mem": {
+      "type": "∀ {caps : List SecarchCore.Capability} {ok : String → Bool} {c : SecarchCore.Capability}, c ∈ caps → c.verdict (ok c.id) = SecarchCore.Verdict.noGo → SecarchCore.overall caps ok = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCore.nonvacuous_of_init": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init : S → Prop}, (∃ s, init s) → SecarchCore.Nonvacuous step init",
+      "axioms": []
+    },
+    "SecarchCore.reachable_init": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init : S → Prop} {s : S}, init s → SecarchCore.Reachable step init s",
+      "axioms": []
+    },
+    "SecarchCore.reachable_step": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init : S → Prop} {s : S} {e : E} {s' : S}, SecarchCore.Reachable step init s → step s e s' → SecarchCore.Reachable step init s'",
+      "axioms": []
+    },
+    "SecarchCore.threat_closure_satisfiable": {
+      "type": "∃ S E step init I, SecarchCore.Invariant step init I",
+      "axioms": []
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:7442625664b4dc0627e9e9ac8bf056564034b7b6ecc57c50f418cb46d6081737",
+    "Audit.lean": "sha256:1f1f117d0d716484df417d52951a75a3424e8c386163ddb851cbe3b23920a384",
+    "README.md": "sha256:22e01e77990a5ad63c4cdb9616d51e8c6ed70fbb1a30d31b748f7a7626953607",
+    "SecarchCore.lean": "sha256:f99ba6b6f2999719831380f3d180488ba88e14a6d70e49ec15734657e6a85c48",
+    "SecarchCore/Basic.lean": "sha256:137274ca0150b8251b506c6870e5e993f245d475e5b66447d057c2d6c51d48be",
+    "SecarchCore/Companions.lean": "sha256:8c68d878abcf141f4264caf583415fa9f569840bf32c02d150bd156b0cdd69be",
+    "SecarchCore/Compat.lean": "sha256:5cdae7b75b1aaa16a8bf2c3f63959591e146b580c28e02e724186c8d7a6d5cb1",
+    "SecarchCore/Pack.lean": "sha256:25f5edf28f4a7526c48acd0407d7cfd9664fe38f4f4e0c7634f85a4aef5fdd78",
+    "SecarchCore/Standard.lean": "sha256:257a7cd577403d1274156fba864e02bb95cfa4b3cce649538133830d34b568ec",
+    "SecarchCore/Threats.lean": "sha256:011fba0a968b65e3fc6ac255ed971e2aa52b5937b61f5df5094d7ded10ba5e39",
+    "lake-manifest.json": "sha256:c81cc5b86af9785b841bac802fe36942fe82e5b8ec6389de42fd85c131d466f2",
+    "lakefile.toml": "sha256:18fed89f4eee2ccb41f3f2592906c6a0c63f5e83677bc5df39a246568a3b0957",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-04T15:06:58+08:00"
+}

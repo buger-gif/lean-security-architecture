@@ -1,6 +1,6 @@
 # 验证线协议：V1–V5
 
-> **默认建议而非行政流水线**：五线是默认的检查视角，可按可逆性、风险与证据充分度裁剪（solo 小 case 可只跑关键线）；裁剪要进 `deficit` 并写下结论上限。硬底线只有安全声称：不得把未证内容写成"已证明安全/可上线"，A 级需要证据与独立性，`refuted` 不得写成可上线，等级必须与证据匹配。
+> **默认建议而非行政流水线**：五线是默认的检查视角，可按可逆性、风险与证据充分度裁剪（solo 小 case 可只跑关键线）；裁剪要进 `deficit` 并写下结论上限。硬底线只有安全声称：不得把未证内容写成"已证明安全/可上线"，S 级需要证据与独立性，`refuted` 不得写成可上线，等级必须与证据匹配。
 > 一条验证线（lane）回答一个问题、产出一份可合并的报告、给一个四选一判定。
 > 五条线不是"五个章节"，而是五种**独立取证角度**：V1 模型内、V2 攻击者视角、V3 现实证据、V4 上线运维、V5 组织治理。
 > 回到流程见 [workflows.md](workflows.md)；证据等级与模型边界见 [method.md](method.md)。
@@ -24,23 +24,23 @@
 
 | 级别 | 名称 | 定义 | 能支撑的最高档 | 记录位置 |
 |---|---|---|---|---|
-| **I0** | self | 作者自己验证/自评 | B（不能自签 A） | `review.md` 标 `independence: I0` |
-| **I1** | AI-assisted disclosed | AI 辅助，披露工具、模型、提示与输出；人做过复核 | B；可作为 V2/V3 的辅助取证 | `review.md` + 证据表 `independence` 列 |
-| **I2** | non-author human review | 非作者的人类评审/独立复跑 | A（配 COI 披露） | `review.md` 签署 |
-| **I3** | external auditor | 外部审计/第三方评估 | A（最强；仍受 scope 限制） | 审计报告 + `review.md` |
+| **I0** | self | 作者自己验证/自评 | A（不能自签 S） | `review.md` 标 `independence: I0` |
+| **I1** | AI-assisted disclosed | AI 辅助，披露工具、模型、提示与输出；人做过复核 | A（AI 复核不构成非作者评审）；可作为 V2/V3 的辅助取证 | `review.md` + 证据表 `independence` 列 |
+| **I2** | non-author human review | 非作者的人类评审/独立复跑 | S（配 COI 披露） | `review.md` 签署 |
+| **I3** | external auditor | 外部审计/第三方评估 | S（最强；仍受 scope 限制） | 审计报告 + `review.md` |
 
 规则：
 
-1. **A 级要求 ≥I2 且 COI 披露**：至少一名非作者评审人；至少一项 A 级假设由 I≥I2 独立验证；评审人签署"独立、无利益冲突（或已披露）"。
-2. 作者不能给自己的 A 级结论签字。AI 不能以任何身份替代 I2（AI 产出的复核最多算 I1，且必须披露）。
+1. **S 级要求 ≥I2 且 COI 披露**：至少一名非作者评审人；至少一项关键假设由 I≥I2 独立验证；评审人签署"独立、无利益冲突（或已披露）"。
+2. 作者不能给自己的 S 级结论签字。AI 不能以任何身份替代 I2（AI 产出的复核最多算 I1，且必须披露）。
 3. 独立性按**证据项**记录：一个 case 可以 V1 是 I2、V3 是 I0；整体档位被关键项的最弱独立性限制。
 4. `lane_mode` 必须写进 `meta.json` 与证明书结论卡（以及 `review.md`）：
 
 | `lane_mode` | 含义 | 独立性现实 | 最高档 |
 |---|---|---|---|
-| `solo` | 单 Agent/单工程师顺序做完五线 | I0（自评） | B |
-| `team` | 每条线不同人 | I1–I2（按人） | A |
-| `independent` | 评审者非作者，A 级含 I2/I3 | I2–I3 | A |
+| `solo` | 单 Agent/单工程师顺序做完五线 | I0（自评） | A |
+| `team` | 每条线不同人 | I1–I2（按人） | S |
+| `independent` | 评审者非作者，S 级含 I2/I3 | I2–I3 | S |
 
 **单 Agent 自称"五线并行"不算独立验证**：同一上下文、同一输入、同一盲点，产出的是五段文字。solo 建议顺序执行并如实标注。
 
@@ -102,14 +102,14 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 
 ### 2.5 停止规则
 
-- V2 已给出真实可复现反例时，V1 不再为被证伪的命题写证明；把反例形式化，作为该选项的 D 级证据。
+- V2 已给出真实可复现反例时，V1 不再为被证伪的命题写证明；把反例形式化，作为该选项被排除（C 档）的证据。
 - 模型写不出来且 3 次尝试仍卡在建模（而不是证明）上 → 停止 V1，记 `inconclusive`，把问题变成假设或换模型。
 - 公理审计不通过时不得交付；先修证明，不允许"先记入假设账本"。
 
 ### 2.6 裁剪与结论上限
 
 - **可裁剪**：存在可复用的既有定理（必须给出资产中的定理名与适用条件），或该 claim 没有"任意执行序列"不变量、可由证据线兜底。
-- **裁剪后**：被裁剪的 claim 不得记 `proved`，最多 `conditional`（有证据/既有定理支撑）或 `unknown`；case 级 `decision_grade` 通常 ≤B；关键不变量完全无机器检查时 ≤C。
+- **裁剪后**：被裁剪的 claim 不得记 `proved`，最多 `conditional`（有证据/既有定理支撑）或 `unknown`；case 级 `decision_grade` 通常 ≤A；关键不变量完全无机器检查时 ≤B。
 
 ### 2.7 常见错误
 
@@ -174,7 +174,7 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 ### 3.7 裁剪与结论上限
 
 - Type1 不可裁剪；Type2 可缩为"争议不变量 + 组合字段"的最小攻击清单。
-- 裁剪后最高 B；"未做红队/无攻击验证"必须进 `deficit`，不得在结论卡写"已覆盖攻击面"。
+- 裁剪后最高 A；"未做红队/无攻击验证"必须进 `deficit`，不得在结论卡写"已覆盖攻击面"。
 
 ---
 
@@ -185,31 +185,33 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 ### 4.1 目的与输入
 
 - 目的：把每条假设变成一条可复查的证据（命令/位置/日期/有效期/哈希/独立性）。
-- 输入：`assumptions.md`（含 A/B 级、影响 PO）、配置与代码位置、遥测与审计日志、第三方报告。
+- 输入：`assumptions.md`（含关键/一般假设、影响 PO）、配置与代码位置、遥测与审计日志、第三方报告。
 - 输出：`lanes/evidence.md`。
 
 ### 4.2 证据等级
+
+等级定义、S/A 门槛与 E0–E3 语义以 [method.md](method.md) §5.1 为准；本表是 lane 的操作口径。
 
 | 等级 | 类型 | 例子 | 能支撑 |
 |---|---|---|---|
 | **E0** | 声明/文档 | 厂商白皮书、架构文档、会议纪要 | 只能作线索 |
 | **E1** | 配置审计/单测/策略用例 | `failurePolicy: Fail`、准入用例、策略单测 | 有条件成立 |
-| **E2** | 运行时遥测/独立复跑/红队 | 审计日志、抓包、渗透测试、故障演练、独立复跑命令 | A 级假设 |
+| **E2** | 运行时遥测/独立复跑/红队 | 审计日志、抓包、渗透测试、故障演练、独立复跑命令 | 关键假设 |
 | **E3** | 第三方审计/形式化绑定 | 等保测评、SOC2、DRT、代码绑定报告 | 强成立（仍受 scope 限制） |
 
 规则：
 
-1. **A 级假设 ≥E2 且至少一项由 I≥I2 独立验证**；B 级假设至少 E1。
+1. **S 档：关键假设 ≥E2 且至少一项由 I≥I2 独立验证；A 档：关键假设 ≥E1；一般假设 ≥E1。**
 2. 每条证据记录：`id`、`claim`、`type`、`level`、`independence`（I0–I3）、`artifact`、`command`（可复跑）、`collected_at`、`valid_until`、`owner`、`hash`（工件/输出 sha256）。
-3. **证据过期自动降级**：`valid_until` 到期即降一级，且不得再支撑 A；过期证据不是 `refuted`，是"不再有效"。
+3. **证据过期自动降级**：`valid_until` 到期即降一级，且不得再支撑 S；过期证据不是 `refuted`，是"不再有效"。
 4. **refuted 与 unavailable 必须分开**（见下表），并在 `assumptions.md` 与证书 §11 分别标注。
 
 | 状态 | 含义 | 对结论的影响 |
 |---|---|---|
 | `supported` | 证据成立，在有效期内 | 按等级支撑 |
-| `refuted` | 证据显示假设**不成立** | 结论 **D**；该假设不得再用于任何 A/B 结论 |
-| `unavailable` | 没跑 / 不可得 / 未执行 / 无权限 | **最多 C**；进 `deficit`，给 owner 与补齐日期 |
-| `expired` | 曾成立但已过 `valid_until` | 降级；不再支撑 A |
+| `refuted` | 证据显示假设**不成立** | 结论 **C**；该假设不得再用于任何 S/A 结论 |
+| `unavailable` | 没跑 / 不可得 / 未执行 / 无权限 | **最多 B**；进 `deficit`，给 owner 与补齐日期 |
+| `expired` | 曾成立但已过 `valid_until` | 降级；不再支撑 S |
 
 ### 4.3 判定
 
@@ -223,7 +225,8 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 ### 4.4 裁剪与结论上限
 
 - 非关键假设可合并采信（E0/E1），但不得把合并后的 E1 当 E2。
-- A 级假设不可裁剪；裁剪后最高 B；关键假设 `unavailable` 时最高 C。
+- 关键假设不可裁剪；裁剪后最高 A；关键假设 `unavailable` 时最高 B。
+- 等级还受净收益门限制（[method.md](method.md) §1.6）：净收益为正才可能 S/A；净收益为零或未证最高 B；负收益（且无补偿）为 C。
 
 ---
 
@@ -258,7 +261,7 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 ### 5.4 裁剪与结论上限
 
 - 非关键路径可裁剪为"回滚开关 + on-call"两项；Type1 上线前必须演练。
-- 裁剪后最高 B；无回滚演练的结论不得为 A。
+- 裁剪后最高 A；无回滚演练的结论不得为 S。
 
 ---
 
@@ -296,7 +299,7 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 | `fail` | 硬合规不满足（如数据出境无依据、无 owner） |
 | `inconclusive` | 关键治理事实拿不到（无审批记录/无 owner） |
 
-裁剪：低风险局部改动可缩为"owner + 例外台账"两项；Type1 不可裁剪 P1–P7 全部；裁剪后最高 B。
+裁剪：低风险局部改动可缩为"owner + 例外台账"两项；Type1 不可裁剪 P1–P7 全部；裁剪后最高 A。
 
 ---
 
@@ -309,14 +312,14 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 1. 不取平均分，不做"每条线各让一步"的折中。
 2. 输家的结论建议保留在 `decision-matrix.md` 与证书附录，便于复审时重开对比。
 3. 同一事实在不同线出现时，以**证据优先级**高者为准：机器检查 > 独立复跑/审计 > 自报 > 文档。
-4. 无法对齐的事实记为 `open defeater`，写进 `review.md`；存在 open defeater 时不得判 A。
+4. 无法对齐的事实记为 `open defeater`，写进 `review.md`；存在 open defeater 时不得判 S。
 
 ### 7.2 冲突仲裁
 
 | 冲突 | 仲裁 | 理由 |
 |---|---|---|
 | V1 证明 vs V2 反例 | **以 V2 反例优先**；V1 必须重审模型 | 可复现的外部事实胜过模型内定理；模型可能漏事件/边界 |
-| V1 proved vs V3 `refuted` | 以 V3 `refuted` 为准 → D | 现实前提不成立时，模型内定理只是条件命题 |
+| V1 proved vs V3 `refuted` | 以 V3 `refuted` 为准 → C | 现实前提不成立时，模型内定理只是条件命题 |
 | 任意线 `fail` vs 另一线 `pass` | `fail` 优先，不得用 `pass` 抵消 | 存在性反例/硬约束不满足是决定性的 |
 | `fail` vs `inconclusive` | `fail` 优先 | 有证据的不成立胜过没证据 |
 | 两条线证据等级相近且矛盾 | 升级 decision owner 仲裁，记 open defeater | 不得由单方宣布"已解决" |
@@ -351,7 +354,7 @@ open_questions: ["<未决问题>"]
 | `claim_status` | 合并后 | `proved` / `conditional` / `refuted` / `unknown`；`refuted` 一旦出现即不可被其他线覆盖 |
 | `decision` | W3/W4 | `go` / `go-with-controls` / `pilot` / `no-go` / `defer` |
 | `deficit` | 各线裁剪与未决项 | 每项 `gap` / `owner` / `due` / `closing_evidence` |
-| `decision_grade` | W4/G4 | A/B/C/D；受最弱关键线限制；`refuted`→D、`unavailable`→≤C |
+| `decision_grade` | W4/G4 | S/A/B/C；受最弱关键线限制；`refuted`→C、`unavailable`→≤B |
 
 ---
 

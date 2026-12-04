@@ -1,0 +1,30 @@
+name = "SecarchScenarioMultitenantAgent"
+version = "0.1.0"
+defaultTargets = ["SecarchScenarioMultitenantAgent"]
+
+[[lean_lib]]
+name = "SecarchScenarioMultitenantAgent"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"
+
+[[require]]
+name = "SecarchIsolation"
+path = "../../theory/secarch-isolation"
+
+[[require]]
+name = "SecarchMediation"
+path = "../../theory/secarch-mediation"
+
+[[require]]
+name = "SecarchCapability"
+path = "../../theory/secarch-capability"
+
+[[require]]
+name = "SecarchAdapterK8s"
+path = "../../adapters/secarch-adapter-k8s"
+
+[[require]]
+name = "SecarchAdapterContainer"
+path = "../../adapters/secarch-adapter-container"

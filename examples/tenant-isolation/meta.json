@@ -12,7 +12,7 @@
   "lane_mode": "solo",
   "claim_status": "conditional",
   "decision": "go-with-controls",
-  "decision_grade": "B",
+  "decision_grade": "A",
   "deficit": [
     {
       "gap": "本示例的威胁向量覆盖未测量：modeled=0、total=0、vectors=null。没有可复核的向量清单，覆盖率不得渲染为 100%，也不得作为上线依据。",
@@ -21,16 +21,16 @@
       "closing_evidence": "在目标环境补充对象存储租户隔离向量清单（建议以 assets/vectors/k8s-escape.yaml 同构格式新增向量文件），回填 coverage.modeled/total/vectors 与清单版本、哈希，再重跑 python3 scripts/coverage.py --check。"
     },
     {
-      "gap": "三项关键假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 当前证据均为 E1（设计评审单点观察），按仓库分级规则只能评为 B 级（A 级假设需 ≥E2 且至少一项由 I≥I2 独立验证）；本 case 无 A 级假设、结论上限 B。",
+      "gap": "三项关键假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 当前证据均为 E1（设计评审单点观察）。按新分级，A 档只要求关键假设 ≥E1（三项目前满足），S 档要求关键假设 ≥E2 且至少一项由 I≥I2 独立验证；本 case 无 E2、无 I≥I2，故只能停在 A 档（理论最高档），不得升 S。",
       "owner": "platform-security",
       "due": "2027-06-04",
-      "closing_evidence": "对目标环境执行 PEP 接入点清单核对与网关拒绝日志抽样（连续不少于两周），形成 E2 证据；若同时获得 I≥I2 独立验证，可评估把三项关键假设升为 A 级并更新 assumptions.md 与 proof-certificate.md §7/§11；否则维持 B 级并续期证据。"
+      "closing_evidence": "对目标环境执行 PEP 接入点清单核对与网关拒绝日志抽样（连续不少于两周），形成 E2 证据；若同时获得 I≥I2 独立验证，可评估把三项关键假设补强到 S 档门槛并更新 assumptions.md 与 proof-certificate.md §7/§11；否则维持 A 档并续期证据。"
     },
     {
-      "gap": "lane_mode=solo，V1–V5 五条 lane 由同一执行者完成（独立性 I0）；review.md 为同人自审，结论等级不得超过 B。",
+      "gap": "lane_mode=solo，V1–V5 五条 lane 由同一执行者完成（独立性 I0）；review.md 为同人自审。A 档不设独立评审门槛（自证允许但须如实披露 I0 与 COI），S 档要求非作者评审 I≥I2 + COI；当前为 I0，故停在 A 档。",
       "owner": "governance",
       "due": "2027-03-04",
-      "closing_evidence": "由非作者执行独立复核 V1–V5 并填写 review.md §5；若追求 A 级，还需 I≥I2 的独立验证并更新 independence 记录。"
+      "closing_evidence": "由非作者执行独立复核 V1–V5 并填写 review.md §5；若追求 S 档，还需 I≥I2 的独立验证并更新 independence 记录。"
     }
   ],
   "coverage": {
@@ -69,5 +69,5 @@
     "lean/Proof.lean"
   ],
   "lean_proof": true,
-  "notes": "公开示例：威胁向量覆盖未测量（0/0，不渲染百分比）；三项关键假设证据为 E1、按规则只能评为 B 级（本 case 无 A 级假设），solo 执行（I0），故结论上限为 B（条件性）。模型只覆盖跨租户写/删/读的租户一致性判定；读返回内容、错误码、存在性、大小、时序与侧信道不在模型边界内。"
+  "notes": "公开示例：威胁向量覆盖未测量（0/0，不渲染百分比）；三项关键假设证据为 E1、无 E2 且无 I≥I2 独立验证，solo 执行（I0，自证），故结论为 A 档（理论最高档，未实机验证），距 S 档未满足 7 项（S1、S4、S5、S6、S7、S8、S9）。模型只覆盖跨租户写/删/读的租户一致性判定；读返回内容、错误码、存在性、大小、时序与侧信道不在模型边界内。"
 }

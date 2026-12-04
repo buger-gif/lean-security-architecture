@@ -13,12 +13,12 @@ Scenarios (all executed against throw-away copies of the repository assets):
   4. Repository assets/lean is byte-identical before and after the run.
   5. A light case (--light, 2-file contract) with claim_status=proved must fail
      check_case.py: the light contract can only claim conditional/unknown.
-  6. A light case with decision_grade=A must fail check_case.py: light cases
-     never carry an A-grade decision.
-  7. A full case with lean_proof=null and decision_grade=B must fail
-     check_case.py: no Lean model cannot be graded A/B.
-  8. A --lean case with claim_status=refuted but decision_grade=B must fail
-     check_case.py (refuted requires grade D and decision no-go/defer).
+  6. A light case with decision_grade=S must fail check_case.py: light cases
+     never carry an S-grade decision.
+  7. A full case with lean_proof=null and decision_grade=A must fail
+     check_case.py: no Lean model cannot be graded A/S.
+  8. A --lean case with claim_status=refuted but decision_grade=A must fail
+     check_case.py (refuted requires grade C and decision no-go/defer).
 
 Exit codes: 0 = all scenarios passed, 1 = failure.
 """
@@ -285,17 +285,17 @@ def main(argv: list[str] | None = None) -> int:
             "light case with claim_status=proved is rejected",
         )
 
-        # scenario 6: a light case cannot carry an A-grade decision
+        # scenario 6: a light case cannot carry an S-grade decision
         light_grade = temporary_path / "light-claim-grade-a"
         shutil.copytree(light_source, light_grade)
-        mutate_meta(light_grade, decision_grade="A")
+        mutate_meta(light_grade, decision_grade="S")
         check_rejected(
             light_grade,
-            "light case decision_grade is not A",
-            "light case with decision_grade=A is rejected",
+            "light case decision_grade is not S",
+            "light case with decision_grade=S is rejected",
         )
 
-        # scenario 7: no Lean model => no A/B grade
+        # scenario 7: no Lean model => no A/S grade
         full_source = scaffold_case(repo, temporary_path / "full-src", "full-no-model")
         full_copy = temporary_path / "full-no-model-copy"
         shutil.copytree(full_source, full_copy)
@@ -304,15 +304,15 @@ def main(argv: list[str] | None = None) -> int:
             lean_proof=None,
             claim_status="conditional",
             decision="go-with-controls",
-            decision_grade="B",
+            decision_grade="A",
         )
         check_rejected(
             full_copy,
-            "no model => no A/B grade",
-            "full case with lean_proof=null and decision_grade=B is rejected",
+            "no model => no A/S grade",
+            "full case with lean_proof=null and decision_grade=A is rejected",
         )
 
-        # scenario 8: refuted requires grade D and decision no-go/defer
+        # scenario 8: refuted requires grade C and decision no-go/defer
         lean_source = scaffold_case(repo, temporary_path / "lean-src", "lean-refuted", "--lean")
         lean_copy = temporary_path / "lean-refuted-case"
         shutil.copytree(lean_source, lean_copy)
@@ -320,13 +320,13 @@ def main(argv: list[str] | None = None) -> int:
             lean_copy,
             claim_status="refuted",
             decision="go-with-controls",
-            decision_grade="B",
+            decision_grade="A",
             lean_proof=True,
         )
         check_rejected(
             lean_copy,
-            "claim_status=refuted requires decision_grade=D",
-            "--lean case with claim_status=refuted but decision_grade=B is rejected",
+            "claim_status=refuted requires decision_grade=C",
+            "--lean case with claim_status=refuted but decision_grade=A is rejected",
             "--no-lean",
         )
 

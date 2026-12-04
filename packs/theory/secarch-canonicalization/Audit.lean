@@ -1,0 +1,323 @@
+import SecarchCanonicalization
+
+/-!
+# 公理审计（Audit）
+
+本文件对 `SecarchCanonicalization` 理论包的全部公开声明做 `#check`，
+并对全部定理逐条 `#print axioms`。白名单只允许 `propext`、`Classical.choice`、
+`Quot.sound`（Lean 4 标准三公理），或「不依赖任何公理」（`does not depend on any axioms`）。
+
+条目定理（`Pack.lean` entries 的 theoremName）在此全部覆盖；伴随定理
+（每条 entry 的 satisfiableBy / discriminates、机制必要性、配置必要性、非空虚）同样覆盖。
+-/
+
+
+/-! ## Standard -/
+
+#check SecarchCanonicalization.formatVersion
+#check SecarchCanonicalization.PackMeta
+#check SecarchCanonicalization.Component
+#check SecarchCanonicalization.ConfigItem
+#check SecarchCanonicalization.ConstraintKind
+#check SecarchCanonicalization.VersionConstraint
+#check SecarchCanonicalization.Status
+#check SecarchCanonicalization.Confidence
+#check SecarchCanonicalization.EvidenceSubject
+#check SecarchCanonicalization.PremiseKind
+#check SecarchCanonicalization.Premise
+#check SecarchCanonicalization.PremiseRef
+#check SecarchCanonicalization.Entry
+
+/-! ## Interface -/
+
+#check SecarchCanonicalization.RawRequest
+#check SecarchCanonicalization.RequestView
+#check SecarchCanonicalization.ResourceId
+#check SecarchCanonicalization.resourceId
+#check SecarchCanonicalization.splitOnCharAux
+#check SecarchCanonicalization.splitOnChar
+#check SecarchCanonicalization.segmentsOf
+#check SecarchCanonicalization.queryOf
+#check SecarchCanonicalization.NormPolicy
+#check SecarchCanonicalization.strictPolicy
+#check SecarchCanonicalization.keepNonEmpty
+#check SecarchCanonicalization.keepNonDot
+#check SecarchCanonicalization.normSegs
+#check SecarchCanonicalization.normalize
+#check SecarchCanonicalization.normalizeView
+#check SecarchCanonicalization.isPrefixB
+#check SecarchCanonicalization.isProtectedB
+#check SecarchCanonicalization.IdempotentPolicy
+#check SecarchCanonicalization.CanonicalList
+#check SecarchCanonicalization.map_fixed_of_fixed
+#check SecarchCanonicalization.flatMap_split_singleton
+#check SecarchCanonicalization.filter_eq_of_all
+#check SecarchCanonicalization.mem_filter_left
+#check SecarchCanonicalization.filter_sat
+#check SecarchCanonicalization.canon_fixed_of_map_mem
+#check SecarchCanonicalization.keepNonEmpty_ne
+#check SecarchCanonicalization.keepNonDot_props
+#check SecarchCanonicalization.keepNonEmpty_true
+#check SecarchCanonicalization.keepNonDot_true
+#check SecarchCanonicalization.normSegs_canonical
+#check SecarchCanonicalization.map_id_of_fixed
+#check SecarchCanonicalization.normSegs_of_canonical
+#check SecarchCanonicalization.normSegs_idempotent
+#check SecarchCanonicalization.normalize_idempotent
+#check SecarchCanonicalization.strictPolicy_idempotent
+#check SecarchCanonicalization.IsProtected
+#check SecarchCanonicalization.FramingConflict
+#check SecarchCanonicalization.FramingVerdict
+#check SecarchCanonicalization.Config
+#check SecarchCanonicalization.EventKind
+#check SecarchCanonicalization.EventDesc
+#check SecarchCanonicalization.CheckRecord
+#check SecarchCanonicalization.RouteRecord
+#check SecarchCanonicalization.CacheRecord
+#check SecarchCanonicalization.FrameRecord
+#check SecarchCanonicalization.Proj
+#check SecarchCanonicalization.Mechanism
+#check SecarchCanonicalization.MechanismCorrect
+#check SecarchCanonicalization.ConfigMatches
+#check SecarchCanonicalization.NormalizeIdempotent
+#check SecarchCanonicalization.CanonicalAgreement
+#check SecarchCanonicalization.NoDifferentialBypass
+#check SecarchCanonicalization.NoRouteConfusion
+#check SecarchCanonicalization.NoCacheConfusion
+#check SecarchCanonicalization.NoSmuggling
+#check SecarchCanonicalization.CacheKeyCanonical
+
+/-! ### Interface：公理审计 -/
+
+#print axioms SecarchCanonicalization.map_fixed_of_fixed
+#print axioms SecarchCanonicalization.flatMap_split_singleton
+#print axioms SecarchCanonicalization.filter_eq_of_all
+#print axioms SecarchCanonicalization.mem_filter_left
+#print axioms SecarchCanonicalization.filter_sat
+#print axioms SecarchCanonicalization.canon_fixed_of_map_mem
+#print axioms SecarchCanonicalization.keepNonEmpty_ne
+#print axioms SecarchCanonicalization.keepNonDot_props
+#print axioms SecarchCanonicalization.keepNonEmpty_true
+#print axioms SecarchCanonicalization.keepNonDot_true
+#print axioms SecarchCanonicalization.normSegs_canonical
+#print axioms SecarchCanonicalization.map_id_of_fixed
+#print axioms SecarchCanonicalization.normSegs_of_canonical
+#print axioms SecarchCanonicalization.normSegs_idempotent
+#print axioms SecarchCanonicalization.normalize_idempotent
+#print axioms SecarchCanonicalization.strictPolicy_idempotent
+
+/-! ## Model -/
+
+#check SecarchCanonicalization.referenceConfig
+#check SecarchCanonicalization.cacheKeyOf
+#check SecarchCanonicalization.framingOf
+#check SecarchCanonicalization.HttpEvent
+#check SecarchCanonicalization.describeHttpEvent
+#check SecarchCanonicalization.referenceAuthz
+#check SecarchCanonicalization.ReferenceStep
+#check SecarchCanonicalization.referenceMechanism
+#check SecarchCanonicalization.referenceMechanism_init
+#check SecarchCanonicalization.referenceMechanism_step_iff
+#check SecarchCanonicalization.referenceMechanism_correct
+#check SecarchCanonicalization.referenceConfig_matches
+
+/-! ### Model：公理审计 -/
+
+#print axioms SecarchCanonicalization.referenceMechanism_init
+#print axioms SecarchCanonicalization.referenceMechanism_step_iff
+#print axioms SecarchCanonicalization.referenceMechanism_correct
+#print axioms SecarchCanonicalization.referenceConfig_matches
+
+/-! ## Threats -/
+
+#check SecarchCanonicalization.rawPctDotDot
+#check SecarchCanonicalization.rawEncodedSlash
+#check SecarchCanonicalization.rawBackslash
+#check SecarchCanonicalization.rawDoubleEncode
+#check SecarchCanonicalization.rawDotSegment
+#check SecarchCanonicalization.rawCaseUnicode
+#check SecarchCanonicalization.rawCacheA
+#check SecarchCanonicalization.rawCacheB
+#check SecarchCanonicalization.rawSmuggle
+#check SecarchCanonicalization.rawAttack
+#check SecarchCanonicalization.cacheVariantAttack
+#check SecarchCanonicalization.threatModel
+#check SecarchCanonicalization.threatModel_covers_aux
+#check SecarchCanonicalization.threatModel_covers
+#check SecarchCanonicalization.framingOf_of_conflict
+#check SecarchCanonicalization.threat_smuggling_forward_rejected
+#check SecarchCanonicalization.threat_dotSegment_not_forwarded_empty
+#check SecarchCanonicalization.threat_pctDotDot_forward_enabled
+#check SecarchCanonicalization.threat_cache_variant_same_key
+#check SecarchCanonicalization.threat_cacheVariant_enabled
+
+/-! ### Threats：公理审计 -/
+
+#print axioms SecarchCanonicalization.threatModel_covers_aux
+#print axioms SecarchCanonicalization.threatModel_covers
+#print axioms SecarchCanonicalization.framingOf_of_conflict
+#print axioms SecarchCanonicalization.threat_smuggling_forward_rejected
+#print axioms SecarchCanonicalization.threat_dotSegment_not_forwarded_empty
+#print axioms SecarchCanonicalization.threat_pctDotDot_forward_enabled
+#print axioms SecarchCanonicalization.threat_cache_variant_same_key
+#print axioms SecarchCanonicalization.threat_cacheVariant_enabled
+
+/-! ## Theorems.Canonicalization -/
+
+#check SecarchCanonicalization.invariant_of_strong
+#check SecarchCanonicalization.view_agreement
+#check SecarchCanonicalization.resource_agreement
+#check SecarchCanonicalization.protected_iff
+#check SecarchCanonicalization.no_differential_bypass_conclusion
+#check SecarchCanonicalization.normalize_view_fixed
+#check SecarchCanonicalization.proj_forwarded_step_other
+#check SecarchCanonicalization.proj_routes_step_other
+#check SecarchCanonicalization.proj_cacheOps_step_other
+#check SecarchCanonicalization.canonicalization_idempotent
+#check SecarchCanonicalization.canonicalization_canonical_agreement
+#check SecarchCanonicalization.canonicalization_no_differential_bypass
+#check SecarchCanonicalization.canonicalization_no_route_confusion
+#check SecarchCanonicalization.canonicalization_no_cache_confusion
+#check SecarchCanonicalization.canonicalization_no_smuggling
+
+/-! ### Theorems.Canonicalization：公理审计 -/
+
+#print axioms SecarchCanonicalization.invariant_of_strong
+#print axioms SecarchCanonicalization.view_agreement
+#print axioms SecarchCanonicalization.resource_agreement
+#print axioms SecarchCanonicalization.protected_iff
+#print axioms SecarchCanonicalization.no_differential_bypass_conclusion
+#print axioms SecarchCanonicalization.normalize_view_fixed
+#print axioms SecarchCanonicalization.proj_forwarded_step_other
+#print axioms SecarchCanonicalization.proj_routes_step_other
+#print axioms SecarchCanonicalization.proj_cacheOps_step_other
+#print axioms SecarchCanonicalization.canonicalization_idempotent
+#print axioms SecarchCanonicalization.canonicalization_canonical_agreement
+#print axioms SecarchCanonicalization.canonicalization_no_differential_bypass
+#print axioms SecarchCanonicalization.canonicalization_no_route_confusion
+#print axioms SecarchCanonicalization.canonicalization_no_cache_confusion
+#print axioms SecarchCanonicalization.canonicalization_no_smuggling
+
+/-! ## Companions -/
+
+#check SecarchCanonicalization.adminRemap
+#check SecarchCanonicalization.adminRemapPolicy
+#check SecarchCanonicalization.badAgreementConfig
+#check SecarchCanonicalization.laxSegmentCanon
+#check SecarchCanonicalization.laxPolicy
+#check SecarchCanonicalization.badDifferentialConfig
+#check SecarchCanonicalization.nonIdemCanon
+#check SecarchCanonicalization.nonIdemPolicy
+#check SecarchCanonicalization.nonIdemConfig
+#check SecarchCanonicalization.looseMechanism
+#check SecarchCanonicalization.adminRemap_idempotent
+#check SecarchCanonicalization.laxSegmentCanon_idempotent
+#check SecarchCanonicalization.strictPolicy_ne_adminRemapPolicy
+#check SecarchCanonicalization.strictPolicy_ne_laxPolicy
+#check SecarchCanonicalization.nonIdemCanon_flip
+#check SecarchCanonicalization.nonIdemPolicy_not_idempotent
+#check SecarchCanonicalization.badAgreementConfig_not_matches
+#check SecarchCanonicalization.badDifferentialConfig_not_matches
+#check SecarchCanonicalization.nonIdemConfig_not_matches
+#check SecarchCanonicalization.looseMechanism_configMatches
+#check SecarchCanonicalization.looseMechanism_not_correct
+#check SecarchCanonicalization.rawEncodedAdmin
+#check SecarchCanonicalization.rawPlainAdmin
+#check SecarchCanonicalization.rawSmuggle_conflict
+#check SecarchCanonicalization.covers_nil
+#check SecarchCanonicalization.stDifferentialForward
+#check SecarchCanonicalization.stDifferentialRouted
+#check SecarchCanonicalization.cacheKeyEncoded
+#check SecarchCanonicalization.cacheKeyPlain
+#check SecarchCanonicalization.stCacheEncoded
+#check SecarchCanonicalization.stCacheBoth
+#check SecarchCanonicalization.stSmuggled
+#check SecarchCanonicalization.stReferenceForward
+#check SecarchCanonicalization.stReferenceArrived
+#check SecarchCanonicalization.stReferenceArriveForward
+#check SecarchCanonicalization.badDifferential_reach_forward
+#check SecarchCanonicalization.badDifferential_reach_routed
+#check SecarchCanonicalization.badDifferential_reach_cache_encoded
+#check SecarchCanonicalization.badDifferential_reach_cache_both
+#check SecarchCanonicalization.looseMechanism_reach_smuggled
+#check SecarchCanonicalization.reference_reach_forward
+#check SecarchCanonicalization.reference_reach_arrive_forward
+#check SecarchCanonicalization.nonIdem_reach_init
+#check SecarchCanonicalization.agreement_reach_init
+#check SecarchCanonicalization.nonIdem_idempotent_fails
+#check SecarchCanonicalization.badAgreement_canonical_agreement_fails
+#check SecarchCanonicalization.badDifferential_no_differential_bypass_fails
+#check SecarchCanonicalization.badDifferential_no_route_confusion_fails
+#check SecarchCanonicalization.badDifferential_no_cache_confusion_fails
+#check SecarchCanonicalization.looseMechanism_no_smuggling_fails
+#check SecarchCanonicalization.canonicalization_idempotent_satisfiable
+#check SecarchCanonicalization.canonicalization_canonical_agreement_satisfiable
+#check SecarchCanonicalization.canonicalization_no_differential_bypass_satisfiable
+#check SecarchCanonicalization.canonicalization_no_route_confusion_satisfiable
+#check SecarchCanonicalization.canonicalization_no_cache_confusion_satisfiable
+#check SecarchCanonicalization.canonicalization_no_smuggling_satisfiable
+#check SecarchCanonicalization.canonicalization_idempotent_discriminates
+#check SecarchCanonicalization.canonicalization_canonical_agreement_discriminates
+#check SecarchCanonicalization.canonicalization_no_differential_bypass_discriminates
+#check SecarchCanonicalization.canonicalization_no_route_confusion_discriminates
+#check SecarchCanonicalization.canonicalization_no_cache_confusion_discriminates
+#check SecarchCanonicalization.canonicalization_no_smuggling_discriminates
+#check SecarchCanonicalization.mechanism_necessity
+#check SecarchCanonicalization.config_necessity
+#check SecarchCanonicalization.nonvacuity
+#check SecarchCanonicalization.reference_effect_reachable
+
+/-! ### Companions：公理审计 -/
+
+#print axioms SecarchCanonicalization.adminRemap_idempotent
+#print axioms SecarchCanonicalization.laxSegmentCanon_idempotent
+#print axioms SecarchCanonicalization.strictPolicy_ne_adminRemapPolicy
+#print axioms SecarchCanonicalization.strictPolicy_ne_laxPolicy
+#print axioms SecarchCanonicalization.nonIdemCanon_flip
+#print axioms SecarchCanonicalization.nonIdemPolicy_not_idempotent
+#print axioms SecarchCanonicalization.badAgreementConfig_not_matches
+#print axioms SecarchCanonicalization.badDifferentialConfig_not_matches
+#print axioms SecarchCanonicalization.nonIdemConfig_not_matches
+#print axioms SecarchCanonicalization.looseMechanism_configMatches
+#print axioms SecarchCanonicalization.looseMechanism_not_correct
+#print axioms SecarchCanonicalization.rawSmuggle_conflict
+#print axioms SecarchCanonicalization.covers_nil
+#print axioms SecarchCanonicalization.badDifferential_reach_forward
+#print axioms SecarchCanonicalization.badDifferential_reach_routed
+#print axioms SecarchCanonicalization.badDifferential_reach_cache_encoded
+#print axioms SecarchCanonicalization.badDifferential_reach_cache_both
+#print axioms SecarchCanonicalization.looseMechanism_reach_smuggled
+#print axioms SecarchCanonicalization.reference_reach_forward
+#print axioms SecarchCanonicalization.reference_reach_arrive_forward
+#print axioms SecarchCanonicalization.nonIdem_reach_init
+#print axioms SecarchCanonicalization.agreement_reach_init
+#print axioms SecarchCanonicalization.nonIdem_idempotent_fails
+#print axioms SecarchCanonicalization.badAgreement_canonical_agreement_fails
+#print axioms SecarchCanonicalization.badDifferential_no_differential_bypass_fails
+#print axioms SecarchCanonicalization.badDifferential_no_route_confusion_fails
+#print axioms SecarchCanonicalization.badDifferential_no_cache_confusion_fails
+#print axioms SecarchCanonicalization.looseMechanism_no_smuggling_fails
+#print axioms SecarchCanonicalization.canonicalization_idempotent_satisfiable
+#print axioms SecarchCanonicalization.canonicalization_canonical_agreement_satisfiable
+#print axioms SecarchCanonicalization.canonicalization_no_differential_bypass_satisfiable
+#print axioms SecarchCanonicalization.canonicalization_no_route_confusion_satisfiable
+#print axioms SecarchCanonicalization.canonicalization_no_cache_confusion_satisfiable
+#print axioms SecarchCanonicalization.canonicalization_no_smuggling_satisfiable
+#print axioms SecarchCanonicalization.canonicalization_idempotent_discriminates
+#print axioms SecarchCanonicalization.canonicalization_canonical_agreement_discriminates
+#print axioms SecarchCanonicalization.canonicalization_no_differential_bypass_discriminates
+#print axioms SecarchCanonicalization.canonicalization_no_route_confusion_discriminates
+#print axioms SecarchCanonicalization.canonicalization_no_cache_confusion_discriminates
+#print axioms SecarchCanonicalization.canonicalization_no_smuggling_discriminates
+#print axioms SecarchCanonicalization.mechanism_necessity
+#print axioms SecarchCanonicalization.config_necessity
+#print axioms SecarchCanonicalization.nonvacuity
+#print axioms SecarchCanonicalization.reference_effect_reachable
+
+/-! ## Pack -/
+
+#check SecarchCanonicalization.pack
+#check SecarchCanonicalization.premises
+#check SecarchCanonicalization.entries
+#check SecarchCanonicalization.entriesIn
+#check SecarchCanonicalization.categoryIndex

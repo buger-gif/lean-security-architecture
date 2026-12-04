@@ -18,9 +18,9 @@ The SHA-256 of the raw file bytes is printed so proof certificates can cite it.
 * 默认向量清单的 SHA-256 钉死在 `EXPECTED_VECTORS_SHA256`。`--check` 先比对
   哈希；不一致直接失败，并提示审核 diff 后运行 `--update-vectors-sha`
   更新常量（更新动作必须 diff 审阅），防止"把 18 条删成 6 条再宣称 6/6"。
-* `decision_grade == "A"` 要求：`coverage.measured == true`、
+* `decision_grade == "S"` 要求：`coverage.measured == true`、
   `modeled == total > 0`、`out_of_scope == []`；任何 `out_of_scope` 存在时
-  等级最高 B，若 meta 仍写 A 即失败。
+  等级最高 A，若 meta 仍写 S 即失败。
 * `out_of_scope` 中每一项都必须能在向量清单里找到对应 id，且该条
   `modeled: false`；对象形式还必须包含非空的 `id/reason/owner/due`
   （字符串形式兼容旧数据，只校验 id，并提示补齐字段）。
@@ -34,7 +34,7 @@ The SHA-256 of the raw file bytes is printed so proof certificates can cite it.
   * case meta.coverage.modeled/total 与向量文件不一致；
   * case meta.coverage.vectors 未指向扫描的文件；
   * `out_of_scope` 条目非法（id 不存在、指向 modeled:true、对象缺字段）；
-  * `decision_grade == "A"` 但不满足上述 A 级口径（measured/全覆盖/无 out_of_scope）。
+  * `decision_grade == "S"` 但不满足上述 S 档口径（measured/全覆盖/无 out_of_scope）。
 Without --case, every `<repo>/examples/*/meta.json` and `<repo>/cases/*/meta.json`
 is checked; if no case exists it fails instead of passing silently.
 
@@ -419,7 +419,7 @@ def _check_out_of_scope(
                 if not isinstance(value, str) or not value.strip():
                     errors.append(
                         f"{label} (id={vector_id!r}): 缺少非空字段 {field!r}"
-                        f"（A/B 级口径要求记录 reason/owner/due）"
+                        f"（理论档口径要求记录 reason/owner/due）"
                     )
         else:
             errors.append(f"{label}: 必须是字符串 id 或对象 {{id,reason,owner,due}}")
@@ -481,10 +481,10 @@ def check_case(case_dir: Path, data: VectorData) -> tuple[list[str], bool]:
     if coverage.get("vectors") is None and (modeled, total) == (0, 0):
         # Explicit "not measured" state: never rendered as 100%, never compared
         # against the shipped vector list.
-        if decision_grade == "A":
+        if decision_grade == "S":
             errors.append(
-                f"{case_dir}: decision_grade is A 但 coverage 未测量"
-                "（vectors=null 且 modeled/total=0/0）；A 级必须有实测覆盖"
+                f"{case_dir}: decision_grade is S 但 coverage 未测量"
+                "（vectors=null 且 modeled/total=0/0）；S 级必须有实测覆盖"
             )
         return errors, False
 
@@ -509,25 +509,25 @@ def check_case(case_dir: Path, data: VectorData) -> tuple[list[str], bool]:
     errors.extend(_check_out_of_scope(case_dir, out_of_scope, data))
     normalized_oos = out_of_scope if isinstance(out_of_scope, list) else []
 
-    if decision_grade == "A":
+    if decision_grade == "S":
         if measured is not True:
             errors.append(
-                f"{case_dir}: decision_grade is A 但 coverage.measured 不是 true"
+                f"{case_dir}: decision_grade is S 但 coverage.measured 不是 true"
             )
         if modeled != total or total <= 0:
             errors.append(
-                f"{case_dir}: decision_grade is A 但覆盖不是全覆盖"
-                f"（{modeled}/{total}）；A 级要求 modeled==total>0"
+                f"{case_dir}: decision_grade is S 但覆盖不是全覆盖"
+                f"（{modeled}/{total}）；S 级要求 modeled==total>0"
             )
         if normalized_oos:
             errors.append(
-                f"{case_dir}: decision_grade is A 但 out_of_scope 非空"
-                f"（{len(normalized_oos)} 条）；有 out_of_scope 时等级最高 B"
+                f"{case_dir}: decision_grade is S 但 out_of_scope 非空"
+                f"（{len(normalized_oos)} 条）；有 out_of_scope 时等级最高 A"
             )
-    elif normalized_oos and decision_grade not in {"B", "C", "D"}:
+    elif normalized_oos and decision_grade not in {"A", "B", "C"}:
         errors.append(
             f"{case_dir}: 存在 out_of_scope 但 decision_grade={decision_grade!r}，"
-            "需要显式降为 B/C/D"
+            "需要显式降为 A/B/C"
         )
     return errors, True
 

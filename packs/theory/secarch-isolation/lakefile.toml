@@ -1,0 +1,10 @@
+name = "SecarchIsolation"
+version = "0.1.0"
+defaultTargets = ["SecarchIsolation"]
+
+[[lean_lib]]
+name = "SecarchIsolation"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

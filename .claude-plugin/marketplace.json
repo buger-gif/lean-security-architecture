@@ -9,7 +9,7 @@
       "name": "lean-security-architecture",
       "source": "./",
       "description": "Turn security architecture decisions into reviewable cases: explicit model, Lean checks, assumption ledger, and decision record. Model-level (L2) evidence only; not a certification.",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "category": "security",
       "keywords": [
         "security-architecture",

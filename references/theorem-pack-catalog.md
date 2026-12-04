@@ -1,0 +1,550 @@
+# 定理包目录（v1.3）
+
+> 本文回答四件事：`packs/` 下有哪些包；每个包覆盖什么、依赖谁；每个包有哪些可引用条目；
+> 引用串怎么写、版本门槛怎么核。
+>
+> 格式字段见 [theorem-pack-format.md](theorem-pack-format.md)；
+> 三前提与 P0–P4 门禁见 [theorem-pack-correctness.md](theorem-pack-correctness.md)；
+> 使用/创作/选型流程见 [theorem-pack-guide.md](theorem-pack-guide.md)；
+> 分类登记见 [theorem-taxonomy.md](theorem-taxonomy.md)；
+> 工程结构与写入边界见 [../packs/SPEC.md](../packs/SPEC.md)；
+> 版本门槛来源见 [open-source-version-matrix.md](open-source-version-matrix.md)。
+
+## 0 使用说明
+
+### 0.1 口径
+
+- 本目录登记 `packs/` 家族的全部 17 个包：1 个 core、6 个理论包、6 个适配器包、4 个场景包。
+  层归属以目录与包名为准：`packs/theory/`、`packs/adapters/`、`packs/scenarios/`。
+- 全部包 `version = "0.1.0"`、`formatVersion = "1.3"`；`reviewedAt` 均为 `2026-12-04`。
+- **条目数**取各包 `Pack.lean` 的 `entries` 长度。**定理数**取 `check_packs.py` 的
+  公共 `theorem`/`lemma` 声明口径（排除 `private`、按全名去重；即检查器输出行
+  `theorems=N`），用于规模参考，不等于可引用条目数。
+- 计数以实际 `Pack.lean` 与源文件为准；本目录不复制字段定义，不替代各包 `README.md`
+  与 `pack-meta.lock.json`。
+
+### 0.2 状态图例
+
+| 状态 | 含义 |
+|------|------|
+| 已落盘 | 目录、`Pack.lean`、`Audit.lean`、`README.md` 齐全，`check_packs.py` 的 P1/P2 与包级审计通过，可按 §7 核对引用 |
+
+2026-12-04 起，17 个包全部已落盘（含 `secarch-adapter-httpproxy` 与
+`secarch-scenario-parser-differential` 收口），`check_packs.py --all --skip-build`
+实测 17/17 PASS。
+
+> 注意：17 个包（包版本统一 `0.1.0`）**尚未各自打发布 tag**；引用时以本目录的包版本与 `reviewedAt` 为准，不要用 skill 仓库的版本号代替包版本。
+> 引用串格式固定为 `<pack-id>@<pack-version>#<entry-id>`；在包发布 tag 之前，
+> 引用串只用于仓库内登记与评审，对外证明书须等包 tag 后再落引用记录。
+> 条目 `status` 分布：core 8 条为 `formalSemantics`（语义层元定理），
+> 其余已落盘条目为 `modelChecked`（模型级证据，A 级上限：理论最高档，不是 S 档）。
+
+### 0.3 引用前必读
+
+1. 引用前按 [theorem-pack-guide.md](theorem-pack-guide.md) §6.2 做七核对（可解析、版本、配置、机制前提、威胁覆盖、证据种类、时效）。
+2. 只看本目录的条目数不能判断适用性；先看条目的 `premises`、`satisfiableBy`、`discriminates` 与包 `excludes`。
+3. 版本门槛以 [open-source-version-matrix.md](open-source-version-matrix.md) 的 `verified` 行为准；`draft` 行不得作为结论证据。
+4. 未通过 `check_packs.py` 的包不得出现在证明书证据表。当前 17 包均已落盘、
+   `--all --skip-build` 17/17 PASS；但各包尚无独立发布 tag，对外引用仍须按
+   §0.2 的 tag 条件执行。
+
+---
+
+## 1 总览
+
+| 层 | pack id | Lean 包名 | 版本 | 条目数 | 定理数 | 直接依赖 | 状态 |
+|---|---|---|---:|---:|---:|---|---|
+| core | `secarch-core` | `SecarchCore` | 0.1.0 | 8 | 12 | — | 已落盘 |
+| theory | `secarch-isolation` | `SecarchIsolation` | 0.1.0 | 5 | 73 | Core | 已落盘 |
+| theory | `secarch-mediation` | `SecarchMediation` | 0.1.0 | 6 | 55 | Core | 已落盘 |
+| theory | `secarch-capability` | `SecarchCapability` | 0.1.0 | 4 | 36 | Core | 已落盘 |
+| theory | `secarch-trust-boundary` | `SecarchTrustBoundary` | 0.1.0 | 4 | 59 | Core | 已落盘 |
+| theory | `secarch-hook` | `SecarchHook` | 0.1.0 | 4 | 49 | Core | 已落盘 |
+| theory | `secarch-canonicalization` | `SecarchCanonicalization` | 0.1.0 | 6 | 87 | Core | 已落盘 |
+| adapter | `secarch-adapter-container` | `SecarchAdapterContainer` | 0.1.0 | 8 | 35 | Core、Isolation、Capability | 已落盘 |
+| adapter | `secarch-adapter-k8s` | `SecarchAdapterK8s` | 0.1.0 | 7 | 63 | Core、Isolation、Mediation | 已落盘 |
+| adapter | `secarch-adapter-gateway` | `SecarchAdapterGateway` | 0.1.0 | 9 | 34 | Core、Mediation、TrustBoundary | 已落盘 |
+| adapter | `secarch-adapter-identity` | `SecarchAdapterIdentity` | 0.1.0 | 8 | 35 | Core、TrustBoundary | 已落盘 |
+| adapter | `secarch-adapter-agentplugin` | `SecarchAdapterAgentPlugin` | 0.1.0 | 7 | 31 | Core、Hook、Capability | 已落盘 |
+| adapter | `secarch-adapter-httpproxy` | `SecarchAdapterHttpProxy` | 0.1.0 | 9 | 108 | Core、Canonicalization、Mediation | 已落盘 |
+| scenario | `secarch-scenario-multitenant-agent` | `SecarchScenarioMultitenantAgent` | 0.1.0 | 18 | 104 | Core、Isolation、Mediation、Capability、AdapterK8s、AdapterContainer | 已落盘 |
+| scenario | `secarch-scenario-gateway-authn` | `SecarchScenarioGatewayAuthn` | 0.1.0 | 18 | 58 | Core、Mediation、TrustBoundary、AdapterGateway、AdapterIdentity | 已落盘 |
+| scenario | `secarch-scenario-agent-plugin` | `SecarchScenarioAgentPlugin` | 0.1.0 | 6 | 42 | Core、Hook、Capability、AdapterAgentPlugin | 已落盘 |
+| scenario | `secarch-scenario-parser-differential` | `SecarchScenarioParserDifferential` | 0.1.0 | 25 | 105 | Core、Canonicalization、Mediation、AdapterHttpProxy | 已落盘 |
+
+**合计**：17 个已落盘包 = **152 条条目 / 986 条定理**（`check_packs.py --all --skip-build`
+实测 17/17 PASS，2026-12-04 全量口径）。其中 `secarch-adapter-httpproxy`
+9 条 / 108 定理、`secarch-scenario-parser-differential` 25 条 / 105 定理，
+两包于 2026-12-04 收口并通过 `--pack` 校验。
+
+---
+
+## 2 依赖分层
+
+依赖方向只能向左：**scenarios → adapters → theory → core**；适配器之间不得互相依赖
+（规则见 [theorem-pack-guide.md](theorem-pack-guide.md) §2.2 与 [../packs/SPEC.md](../packs/SPEC.md) §2）。
+
+```mermaid
+graph TD
+  subgraph core["core（1）"]
+    CORE["secarch-core<br/>8 条"]
+  end
+  subgraph theory["theory（6）"]
+    ISO["secarch-isolation<br/>5 条"]
+    MED["secarch-mediation<br/>6 条"]
+    CAP["secarch-capability<br/>4 条"]
+    TB["secarch-trust-boundary<br/>4 条"]
+    HOOK["secarch-hook<br/>4 条"]
+    CANON["secarch-canonicalization<br/>6 条"]
+  end
+  subgraph adapters["adapters（6）"]
+    CONTAINER["secarch-adapter-container<br/>8 条"]
+    K8S["secarch-adapter-k8s<br/>7 条"]
+    GW["secarch-adapter-gateway<br/>9 条"]
+    IDP["secarch-adapter-identity<br/>8 条"]
+    PLUGIN["secarch-adapter-agentplugin<br/>7 条"]
+    HTTPP["secarch-adapter-httpproxy<br/>9 条"]
+  end
+  subgraph scenarios["scenarios（4）"]
+    MT["secarch-scenario-multitenant-agent<br/>18 条"]
+    GA["secarch-scenario-gateway-authn<br/>18 条"]
+    AP["secarch-scenario-agent-plugin<br/>6 条"]
+    PD["secarch-scenario-parser-differential<br/>25 条"]
+  end
+
+  ISO --> CORE; MED --> CORE; CAP --> CORE; TB --> CORE; HOOK --> CORE; CANON --> CORE
+  CONTAINER --> ISO; CONTAINER --> CAP
+  K8S --> ISO; K8S --> MED
+  GW --> MED; GW --> TB
+  IDP --> TB
+  PLUGIN --> HOOK; PLUGIN --> CAP
+  HTTPP --> CANON; HTTPP --> MED
+  MT --> ISO; MT --> MED; MT --> CAP; MT --> K8S; MT --> CONTAINER
+  GA --> MED; GA --> TB; GA --> GW; GA --> IDP
+  AP --> HOOK; AP --> CAP; AP --> PLUGIN
+  PD --> CANON; PD --> MED; PD --> HTTPP
+```
+
+文字版（同一条依赖链，便于 grep）：
+
+```text
+core:        secarch-core
+theory:      isolation, mediation, capability, trust-boundary, hook, canonicalization → core
+adapters:    container → isolation + capability
+             k8s       → isolation + mediation
+             gateway   → mediation + trust-boundary
+             identity  → trust-boundary
+             agentplugin → hook + capability
+             httpproxy → canonicalization + mediation
+scenarios:   multitenant-agent → isolation + mediation + capability + k8s + container
+             gateway-authn     → mediation + trust-boundary + gateway + identity
+             agent-plugin      → hook + capability + agentplugin
+             parser-differential → canonicalization + mediation + httpproxy
+```
+
+### 2.1 理论包消费关系
+
+| 理论包 | 直接消费者 | 场景旁证 |
+|--------|------------|----------|
+| `secarch-isolation` | container、k8s | multitenant-agent |
+| `secarch-mediation` | k8s、gateway | multitenant-agent、gateway-authn |
+| `secarch-capability` | container、agentplugin | multitenant-agent、agent-plugin |
+| `secarch-trust-boundary` | gateway、identity | gateway-authn |
+| `secarch-hook` | agentplugin | agent-plugin |
+| `secarch-canonicalization` | httpproxy | parser-differential |
+
+`secarch-canonicalization` 目前有 2 个消费者：适配器 `httpproxy` 与场景
+`parser-differential`。按 guide §2.2「理论包被 ≥2 个适配器消费才允许发布」的硬规则，
+以场景作为第二消费者属于规则目的的等价覆盖（避免单适配器自证），**发布评审记录中
+须写明该替代不降低双轨规则的目的**；若后续出现第二个真实适配器消费者，可回归标准形态。
+
+---
+
+## 3 core
+
+`packs/core`（`SecarchCore`）是唯一无依赖的语义包：转移系统、不变量、威胁模型、
+三前提的抽象接口、`Compat.lean` 三态裁决、`Standard.lean` 字段单一事实源。
+
+| 条目 id | 定理名 | 类别 | 覆盖什么 |
+|---|---|---|---|
+| `core.reachable-init` | `SecarchCore.reachable_init` | `formalSemantics` | 初始状态可达 |
+| `core.reachable-step` | `SecarchCore.reachable_step` | `formalSemantics` | 可达性对迁移封闭 |
+| `core.invariant-rule` | `SecarchCore.invariant_of_init_and_step` | `formalSemantics` | 归纳不变量规则 |
+| `core.invariant-elim` | `SecarchCore.invariant_elim` | `formalSemantics` | 不变量对任意可达状态成立 |
+| `core.nonvacuous` | `SecarchCore.nonvacuous_of_init` | `formalSemantics` | 由存在初态得非空虚 |
+| `core.attacks-preserve-invariant` | `SecarchCore.attacks_preserve_invariant` | `formalSemantics` | 威胁集合闭合下不变量保持 |
+| `core.compat-applicable-and` | `SecarchCore.applicable_and` | `formalSemantics` | 能力裁决 `and` 的适用性合成 |
+| `core.compat-nogo-monotone` | `SecarchCore.noGo_of_mem` | `formalSemantics` | `noGo` 在合成裁决中的单调吸收 |
+
+core 条目是元定理（`status = .formalSemantics`、`evidenceSubject` 留空，表示不指向
+具体实现），不指向具体系统；引用它们支撑的是「推导结构」而不是「系统安全」。core 不配置
+`Compat.lean`，也不受 P1「前提至少一条」的约束（格式文档 §10 的 core 豁免）。
+
+---
+
+## 4 理论包（6）
+
+理论包只依赖 core，暴露四个固定符号（`Mechanism`/`Config`/`MechanismCorrect`/`ConfigMatches`，
+见 [../packs/SPEC.md](../packs/SPEC.md) §5.1）。`MechanismCorrect` 只声明不证，
+由适配器以前提账本登记；理论包证明的是不变量、组合定理与覆盖桥。
+
+### 4.1 `secarch-canonicalization`（6 条，新）
+
+代理与后端 URL/HTTP 解析规范化一致性的不可绕过、无路由混淆、无缓存混淆、无请求走私
+理论包。layer 保留值 `proxy`，categories：`canonicalization`、`request-routing`、`http-semantics`。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `canonicalization.idempotent` | `SecarchCanonicalization.idempotent` | 规范化幂等（二次规范化不再改变视图） |
+| `canonicalization.canonical-agreement` | `SecarchCanonicalization.canonical_agreement` | 代理与后端视图一致 `CanonicalAgreement` |
+| `canonicalization.no-differential-bypass` | `SecarchCanonicalization.no_differential_bypass` | 解析差异不被用于绕过 |
+| `canonicalization.no-route-confusion` | `SecarchCanonicalization.no_route_confusion` | 同一请求不会被路由到不同资源 |
+| `canonicalization.no-cache-confusion` | `SecarchCanonicalization.no_cache_confusion` | 缓存键规范化后无混淆 |
+| `canonicalization.no-smuggling` | `SecarchCanonicalization.no_smuggling` | CL/TE 走私帧在模型中被拒绝 |
+
+前提账本 4 条：`A-MECH-canonicalization`（机制）、`A-CFG-canonicalization`（配置）、
+`A-TM-canonicalization`（威胁模型）、`A-STD-http`（HTTP 规范原语假设）。
+规范依据见 [open-source-version-matrix.md](open-source-version-matrix.md) §13.1，
+部署检查清单见 §13.7。
+
+### 4.2 `secarch-isolation`（5 条）
+
+租户隔离不变量：跨租户读写、单步非干扰、共享面、资源上界。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `isolation.no-cross-read` | `SecarchIsolation.no_cross_read` | 跨租户读不可达 |
+| `isolation.no-cross-write` | `SecarchIsolation.no_cross_write` | 跨租户写不可达 |
+| `isolation.noninterference-trace` | `SecarchIsolation.noninterference_trace` | trace 级非干扰 |
+| `isolation.shared-surface-controlled` | `SecarchIsolation.shared_surface_controlled` | 共享面只经受控接口 |
+| `isolation.resource-bounded` | `SecarchIsolation.resource_bounded` | 资源使用有上界 |
+
+对应「模型不覆盖读语义/错误码/时序侧信道」的边界见该包 `README.md` 与
+[theorem-pack-correctness.md](theorem-pack-correctness.md) §8.1。
+
+### 4.3 `secarch-mediation`（6 条）
+
+PEP/PDP 的完全中介、默认拒绝、执行一致、不可绕过、撤销生效、TOCTOU 无关。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `mediation.complete-mediation` | `SecarchMediation.complete_mediation` | 每个效果都过 PEP |
+| `mediation.default-deny` | `SecarchMediation.default_deny` | 未授权即拒绝 |
+| `mediation.pep-pdp-consistent` | `SecarchMediation.pep_pdp_consistent` | 决策与执行一致 |
+| `mediation.no-bypass` | `SecarchMediation.no_bypass` | 不存在绕过路径 |
+| `mediation.revocation-effective` | `SecarchMediation.revocation_effective` | 撤销立即生效 |
+| `mediation.toctou-free` | `SecarchMediation.toctou_free` | 检查与使用之间无窗口 |
+
+### 4.4 `secarch-capability`（4 条）
+
+能力的显式授予、衰减派生与无环境权限。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `capability.access-subset-granted` | `SecarchCapability.access_subset_granted` | 实际访问 ⊆ 已授予能力 |
+| `capability.no-amplification` | `SecarchCapability.no_amplification` | 派生不放大能力 |
+| `capability.unforgeable` | `SecarchCapability.unforgeable` | 能力不可伪造 |
+| `capability.no-ambient-authority` | `SecarchCapability.no_ambient_authority` | 无环境权限 |
+
+### 4.5 `secarch-trust-boundary`（4 条）
+
+channel binding、token 上下文、重放、confused deputy。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `trust-boundary.auth-binding` | `SecarchTrustBoundary.auth_binding` | 认证与通道绑定 |
+| `trust-boundary.token-context-bound` | `SecarchTrustBoundary.token_context_bound` | token 与上下文绑定 |
+| `trust-boundary.replay-impossible` | `SecarchTrustBoundary.replay_impossible` | 重放不可能 |
+| `trust-boundary.confused-deputy-impossible` | `SecarchTrustBoundary.confused_deputy_impossible` | 无 confused deputy |
+
+### 4.6 `secarch-hook`（4 条）
+
+hook 机制的完备中介与效果面封闭。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `hook.hook-completeness` | `SecarchHook.hook_completeness` | 钩子覆盖全部扩展点 |
+| `hook.no-unmediated-effect` | `SecarchHook.no_unmediated_effect` | 无未中介副作用 |
+| `hook.escape-impossible` | `SecarchHook.escape_impossible` | 逃逸不可能 |
+| `hook.effect-bounded` | `SecarchHook.effect_bounded` | 效果不超出声明面 |
+
+---
+
+## 5 适配器包（6）
+
+适配器包依赖 core + 理论包，交付机制实例、配置快照、`ConfigMatches` 实例、
+前提账本与 `Compat.lean` 能力表；**不证实现漏洞与配置漂移**（见 correctness §8.1）。
+适配器条目多为「实例化定理」：签名只收 `hMech` 与 `hCover`，`ConfigMatches` 由
+`ConfigMatches.lean` 的具体证明在定理体内消去；`Entry.premises` 仍登记三条前提，
+其中 config 前提的 `binder` 指向已证的配置匹配引理名。
+
+### 5.1 `secarch-adapter-container`（8 条）
+
+OCI / runc / Linux namespaces 的容器运行时机制实例。
+
+| 条目 id | 覆盖什么 |
+|---|---|
+| `adapter.container-config-matches` | 严格基线配置与机制抽象匹配 |
+| `adapter.container-no-cross-read` | 跨容器读不可达（实例化） |
+| `adapter.container-no-cross-write` | 跨容器写不可达（实例化） |
+| `adapter.container-noninterference-trace` | trace 级非干扰（实例化） |
+| `adapter.container-shared-surface-controlled` | 共享面受控（实例化） |
+| `adapter.container-resource-bounded` | 资源上界（实例化） |
+| `adapter.container-access-subset-granted` | 能力子集（实例化） |
+| `adapter.container-no-ambient-authority` | 无环境权限（实例化） |
+
+`Compat.lean` 能力 7 条：`linux.ebpf`、`linux.bpf-lsm`、`linux.seccomp-filter`、
+`linux.seccomp-notify`、`linux.landlock`、`linux.userns`、`runtime.runc-rootless`。
+
+### 5.2 `secarch-adapter-k8s`（7 条）
+
+Kubernetes 隔离与准入中介的适配器实例化；基线为 PSA restricted + NetworkPolicy
+default-deny + RBAC 最小权限 + admission 拒绝 privileged/hostPath/hostNetwork，
+组件版本门槛 `v1.27`（PSA ≥1.25、`seccompDefault` ≥1.27、user namespaces 加固需 ≥1.36）。
+
+| 条目 id | 覆盖什么 |
+|---|---|
+| `adapter.config-matches` | 受限基线配置与机制抽象匹配 |
+| `adapter.no-cross-read` | 跨租户读不可达（实例化） |
+| `adapter.no-cross-write` | 跨租户写不可达（实例化） |
+| `adapter.shared-surface-controlled` | 共享面受控（实例化） |
+| `adapter.complete-mediation` | 完全中介（实例化） |
+| `adapter.default-deny` | 默认拒绝（实例化） |
+| `adapter.no-bypass` | 不可绕过（实例化） |
+
+`Compat.lean` 能力 8 条：`k8s.networkpolicy`、`k8s.rbac`、`k8s.audit`、`k8s.psa`、
+`k8s.psp-removed`、`k8s.seccomp-default`、`k8s.userns`、`linux.seccomp-notify`。
+
+### 5.3 `secarch-adapter-gateway`（9 条）
+
+Envoy 类 API 网关（ext_authz / JWT filter）的实例化；双算法配置实例（RS256 / ES256）。
+
+| 条目 id | 覆盖什么 |
+|---|---|
+| `adapter.gateway-trust-config-rs256` | RS256 基线配置匹配 |
+| `adapter.gateway-trust-config-es256` | ES256 基线配置匹配（算法敏捷性） |
+| `adapter.gateway-complete-mediation` | 完全中介（实例化） |
+| `adapter.gateway-default-deny` | 默认拒绝（实例化） |
+| `adapter.gateway-pep-pdp-consistent` | PEP/PDP 一致（实例化） |
+| `adapter.gateway-no-bypass` | 不可绕过（实例化） |
+| `adapter.gateway-auth-binding` | 认证与通道绑定（实例化） |
+| `adapter.gateway-token-context-bound` | token 上下文绑定（实例化） |
+| `adapter.gateway-replay-impossible` | 重放不可能（实例化） |
+
+`Compat.lean` 能力 7 条：`istio.version`、`envoy.ext-authz`、`envoy.jwt-authn`、
+`envoy.ext-proc`、`envoy.mtls`、`tls13.rfc8446`、`tls13.aead`。
+
+### 5.4 `secarch-adapter-identity`（8 条）
+
+OIDC / JWT 身份适配器；双算法（RS256 / ES256）各两条配置匹配实例与实例化条目。
+
+| 条目 id | 覆盖什么 |
+|---|---|
+| `adapter.identity-rs256-config-matches` | RS256 配置匹配 |
+| `adapter.identity-es256-config-matches` | ES256 配置匹配 |
+| `adapter.identity-auth-binding-rs256` | 认证绑定（RS256） |
+| `adapter.identity-token-context-rs256` | token 上下文（RS256） |
+| `adapter.identity-replay-impossible-rs256` | 重放不可能（RS256） |
+| `adapter.identity-confused-deputy-rs256` | 无 confused deputy（RS256） |
+| `adapter.identity-auth-binding-es256` | 认证绑定（ES256） |
+| `adapter.identity-token-context-es256` | token 上下文（ES256） |
+
+`Compat.lean` 能力 6 条：`oidc.discovery`、`jwt.rfc7519`、`oauth.pkce`、
+`spiffe.standard`、`tls13.rfc8446`、`tls13.aead`。
+
+### 5.5 `secarch-adapter-agentplugin`（7 条）
+
+Agent 插件 / 工具运行时（hook 机制实例 + 能力声明）。
+
+| 条目 id | 覆盖什么 |
+|---|---|
+| `adapter.plugin-config-matches` | 插件运行时基线配置匹配 |
+| `adapter.plugin-hook-completeness` | 钩子完备性（实例化） |
+| `adapter.plugin-no-unmediated-effect` | 无未中介副作用（实例化） |
+| `adapter.plugin-escape-impossible` | 逃逸不可能（实例化） |
+| `adapter.plugin-effect-bounded` | 效果有界（实例化） |
+| `adapter.plugin-access-subset-granted` | 能力子集（实例化） |
+| `adapter.plugin-no-ambient-authority` | 无环境权限（实例化） |
+
+`Compat.lean` 能力 5 条：`linux.ebpf`、`linux.seccomp-notify`、`wasm.wasi`、
+`mcp.tools-list`、`agent.plugin-allowlist`。
+
+### 5.6 `secarch-adapter-httpproxy`（9 条，已落盘）
+
+HTTP 反向代理（nginx）+ Java / Python / Go 后端的解析差异适配器，消费
+`secarch-canonicalization` 与 `secarch-mediation`。2026-12-04 补齐 `Pack.lean`、
+`Companions.lean`、`Audit.lean` 与 `README.md` 并收口，
+`check_packs.py --pack packs/adapters/secarch-adapter-httpproxy` 通过（9 条 / 108 定理），
+状态为「已落盘」；评审卡（`reviews/`）与 README 版本表仍属 §10 的发布收尾项，
+包尚无独立发布 tag（见 §0.2）。
+
+| 条目 id（已落盘） | 覆盖什么 |
+|---|---|
+| `adapter.httpproxy-strict-java-config-matches` | Java 后端严格配置匹配 |
+| `adapter.httpproxy-strict-python-config-matches` | Python 后端严格配置匹配 |
+| `adapter.httpproxy-strict-go-config-matches` | Go 后端严格配置匹配 |
+| `adapter.httpproxy-idempotent` | 规范化幂等（实例化） |
+| `adapter.httpproxy-canonical-agreement` | 代理与后端视图一致（实例化） |
+| `adapter.httpproxy-no-differential-bypass` | 解析差异不可绕过（实例化） |
+| `adapter.httpproxy-no-route-confusion` | 无路由混淆（实例化） |
+| `adapter.httpproxy-no-cache-confusion` | 无缓存混淆（实例化） |
+| `adapter.httpproxy-no-smuggling` | 无请求走私（实例化） |
+
+`Compat.lean` 已登记 15 条能力（规范基线、nginx、Servlet/Tomcat/Spring、PEP 3333、
+Werkzeug、Go），门槛来源见 [open-source-version-matrix.md](open-source-version-matrix.md) §13；
+其中规范基线与全部已核实行为门槛应为 `verified` 行，草案行不得进入 `Compat` 引用链。
+
+---
+
+## 6 场景包（4）
+
+场景包是**发布与引用单元**：具体威胁向量 + 逐条 `Captured` + 端到端结论 +
+版本适用性。场景只组合适配器实例化定理与理论覆盖定理，不发明不受理论包约束的不变量。
+
+### 6.1 `secarch-scenario-multitenant-agent`（18 条）
+
+多租户 Agent 平台（Kubernetes + 容器隔离），消费 k8s 与 container 两个适配器。
+
+| 分组 | 条目 id |
+|---|---|
+| K8s 侧性质 | `scenario.multitenant-k8s-cross-tenant-read`、`scenario.multitenant-k8s-cross-tenant-write`、`scenario.multitenant-k8s-shared-surface-controlled`、`scenario.multitenant-k8s-admission-default-deny`、`scenario.multitenant-k8s-no-admission-bypass`、`scenario.multitenant-k8s-complete-mediation` |
+| 容器侧性质 | `scenario.multitenant-container-cross-tenant-read`、`scenario.multitenant-container-cross-tenant-write`、`scenario.multitenant-container-shared-surface-controlled` |
+| 能力性质 | `scenario.multitenant-access-subset-granted`、`scenario.multitenant-no-ambient-authority` |
+| 实例化 | `scenario.multitenant-k8s-no-cross-read-instantiated`、`scenario.multitenant-k8s-no-cross-write-instantiated`、`scenario.multitenant-k8s-shared-surface-instantiated`、`scenario.multitenant-k8s-complete-mediation-instantiated`、`scenario.multitenant-k8s-default-deny-instantiated`、`scenario.multitenant-k8s-no-bypass-instantiated` |
+| 汇总 | `scenario.multitenant-all-properties` |
+
+### 6.2 `secarch-scenario-gateway-authn`（18 条）
+
+API 网关 + 统一身份认证场景，消费 gateway 与 identity 两个适配器；含 RS256/ES256
+双算法实例与算法敏捷性结论。
+
+| 分组 | 条目 id |
+|---|---|
+| 中介性质 | `scenario.gateway-authn-complete-mediation`、`scenario.gateway-authn-default-deny`、`scenario.gateway-authn-pep-pdp-consistent`、`scenario.gateway-authn-no-bypass` |
+| 信任边界（RS256 基线） | `scenario.gateway-authn-auth-binding`、`scenario.gateway-authn-token-context-bound`、`scenario.gateway-authn-replay-impossible`、`scenario.gateway-authn-confused-deputy-impossible` |
+| RS256 显式变体 | `scenario.gateway-authn-auth-binding-rs256`、`scenario.gateway-authn-token-context-bound-rs256`、`scenario.gateway-authn-replay-impossible-rs256`、`scenario.gateway-authn-confused-deputy-impossible-rs256` |
+| ES256 显式变体 | `scenario.gateway-authn-auth-binding-es256`、`scenario.gateway-authn-token-context-bound-es256` |
+| 汇总与前提 | `scenario.gateway-authn-all-properties`、`scenario.gateway-authn-gateway-algorithm-agility`、`scenario.gateway-authn-idp-algorithm-agility`、`scenario.gateway-authn-mechanism-premises-satisfiable` |
+
+### 6.3 `secarch-scenario-agent-plugin`（6 条）
+
+Agent 插件运行时 / 工具执行面场景，消费 agentplugin 适配器。
+
+`scenario.agent-plugin-hook-completeness`、`scenario.agent-plugin-no-unmediated-effect`、
+`scenario.agent-plugin-escape-impossible`、`scenario.agent-plugin-effect-bounded`、
+`scenario.agent-plugin-access-subset-granted`、`scenario.agent-plugin-no-ambient-authority`。
+
+### 6.4 `secarch-scenario-parser-differential`（25 条，已落盘）
+
+nginx 反向代理 + Java / Python / Go 三类后端的解析差异端到端场景，Lake 依赖
+`SecarchCore`、`SecarchCanonicalization`、`SecarchMediation`、`SecarchAdapterHttpProxy`。
+组合三槽位 `DeploymentTriple{java, python, go}`（strictJava / strictPython / strictGo
+三份严格配置），把 7 条威胁向量逐条 `Captured`，再给出规范化性质、三后端实例化、
+聚合结论与见证/反例。
+
+| 分组 | 条目 id（前缀 `scenario.parser-differential-`） |
+|---|---|
+| 覆盖性 | `coverage` |
+| 威胁向量捕获（7） | `captured-authz-bypass`、`captured-double-decode`、`captured-route-confusion`、`captured-cache-poison`、`captured-smuggling`、`captured-case-fold`、`captured-merged-slash` |
+| 规范化性质（6） | `no-differential-bypass`、`no-route-confusion`、`no-cache-confusion`、`no-smuggling`、`normalize-idempotent`、`canonical-agreement` |
+| 后端严格实例（3） | `strict-java`、`strict-python`、`strict-go` |
+| 聚合结论 | `all-properties` |
+| 见证、反例与前提（7） | `lax-bypass-witness`、`strict-bypass-unreachable`、`strict-smuggling-blocked`、`mechanism-necessity`、`config-discriminator`、`premises-satisfiable`、`backends-satisfiable` |
+
+7 条威胁向量：`TM-PD-AUTHZ-BYPASS`、`TM-PD-DOUBLE-DECODE`、`TM-PD-ROUTE-CONFUSION`、
+`TM-PD-CACHE-POISON`、`TM-PD-SMUGGLING`、`TM-PD-CASE-FOLD`、`TM-PD-MERGED-SLASH`。
+10 条前提账本：威胁模型完备性阈值（`A-THRESHOLD`）、部署形态
+（`A-DEPLOY-parser-differential`）、机制迁移与 canonicalization 继承
+（`A-MECH-http-proxy`、`A-MECH-canonicalization`）、配置匹配（`A-CFG-http-proxy`）、
+nginx / Tomcat / CPython / Go 版本门槛（`A-VER-*`）与 TCB（`A-TCB-http-proxy`）。
+`requires` 只用矩阵 §13 `verified` 行（`uri.rfc3986`、`http.rfc9110`、`http.rfc9112`、
+`nginx.*`、`servlet.path-processing`、`tomcat.encoded-solidus`、`pep3333.path-info`、
+`werkzeug.merge-slashes`、`go.servemux-1.22`、`go.url-path`、`go.path-clean`），
+draft 行不进入引用链。`check_packs.py --pack` 通过（25 条 / 105 定理，Audit 覆盖 142 条声明）。
+
+---
+
+## 7 引用串示例
+
+格式 `<pack-id>@<pack-version>#<entry-id>`；当前包版本统一 `0.1.0`：
+
+```text
+secarch-core@0.1.0#core.invariant-rule
+secarch-isolation@0.1.0#isolation.no-cross-read
+secarch-mediation@0.1.0#mediation.complete-mediation
+secarch-capability@0.1.0#capability.no-amplification
+secarch-trust-boundary@0.1.0#trust-boundary.auth-binding
+secarch-hook@0.1.0#hook.hook-completeness
+secarch-canonicalization@0.1.0#canonicalization.canonical-agreement
+secarch-adapter-container@0.1.0#adapter.container-no-cross-read
+secarch-adapter-k8s@0.1.0#adapter.complete-mediation
+secarch-adapter-gateway@0.1.0#adapter.gateway-trust-config-es256
+secarch-adapter-identity@0.1.0#adapter.identity-auth-binding-es256
+secarch-adapter-agentplugin@0.1.0#adapter.plugin-hook-completeness
+secarch-adapter-httpproxy@0.1.0#adapter.httpproxy-no-differential-bypass
+secarch-scenario-multitenant-agent@0.1.0#scenario.multitenant-all-properties
+secarch-scenario-gateway-authn@0.1.0#scenario.gateway-authn-all-properties
+secarch-scenario-agent-plugin@0.1.0#scenario.agent-plugin-no-unmediated-effect
+secarch-scenario-parser-differential@0.1.0#scenario.parser-differential-no-differential-bypass
+```
+
+引用时必须同时记录：`components`/`versions`/`configs` 核对结果、`status` +
+`evidenceSubject` 映射的证据等级、`reviewedAt` 时效、以及
+[theorem-pack-guide.md](theorem-pack-guide.md) §6.2 的七核对结论。
+17 个包均可按上述格式引用；各包尚无独立发布 tag，对外证明书须等包 tag 后
+再落引用记录（见 §0.2）。
+
+### 7.1 版本门槛核对顺序
+
+1. 从条目 `requires` 取能力 id（适配器与解析差异场景条目）；多数包条目 `requires` 留空，
+   `secarch-adapter-httpproxy` 与 `secarch-scenario-parser-differential` 已为部分条目填
+   `uri.*`/`nginx.*`/`servlet.*`/`go.*` id。能力门槛以适配器 `Compat.lean`/README
+   与矩阵行为准，`requires` 留空不代表无门槛。
+2. 到 [open-source-version-matrix.md](open-source-version-matrix.md) 找到行，确认 `status = verified`。
+3. 按矩阵 §4.2 流程做 `check` 探测与三态裁决（`applicable`/`degraded`/`noGo`）。
+4. `degraded` 查适配器 README 的降级路径；`noGo` 不引用。
+5. 记录到 `citations.lock.json` 与证明书证据表。
+
+---
+
+## 8 与其它文档的关系
+
+| 文档 | 用途 |
+|------|------|
+| [theorem-pack-format.md](theorem-pack-format.md) | 字段、布局、lock、引用串、检查器语义 |
+| [theorem-pack-correctness.md](theorem-pack-correctness.md) | 正确性语义、三前提、P0–P4、建模红线 |
+| [theorem-pack-guide.md](theorem-pack-guide.md) | S0–S9、双轨规则、适配器选型、最小引用集 |
+| [theorem-taxonomy.md](theorem-taxonomy.md) | category / layer 登记与已有包索引 |
+| [open-source-version-matrix.md](open-source-version-matrix.md) | 能力门槛与选型证据（含 §13 解析器线） |
+| [../packs/SPEC.md](../packs/SPEC.md) | 工程结构、Interface 固定符号、写入边界 |
+| 各包 `README.md` | 包内覆盖范围、排除项、选型判断表、版本适用性 |
+
+---
+
+## 9 维护规则
+
+1. **计数以代码为准**：新增/删除条目后，重新统计 `Pack.lean` 的 `entries` 与源文件定理数，更新 §1 与对应小节；不得沿用旧数字。
+2. **新包登记**：先落盘并通过 P0–P2，再在本目录 §1 与对应层小节登记；同时在 [theorem-taxonomy.md](theorem-taxonomy.md) §6 追加一行、在 `CHANGELOG.md` 记变更。
+3. **新包登记**：落盘并通过 P1/P2 与包级审计后，再在本目录 §1 与对应层小节登记
+   计数与入口条目；同时在 [theorem-taxonomy.md](theorem-taxonomy.md) §6 追加一行、
+   在 `CHANGELOG.md` 记变更。评审卡、README 版本表、lock 与包 tag 等发布项在 §10 跟踪。
+4. **依赖变化**：适配器/场景新增 Lake 依赖时，同步 §2 图与 §2.1 消费关系表；理论包被新适配器消费时更新消费关系。
+5. **发布 tag**：包打 tag 后，引用串才可写入对外证明书；本目录需同步登记 tag 与发布日期。
+6. **失效处理**：条目过期或上游不兼容变更时，标「已过期，勿引用」并保留历史（不删除条目 id）。
+
+---
+
+## 10 收尾与发布项
+
+17 个包的条目与计数以 `check_packs.py --all --skip-build` 输出为准；下表为
+**不阻塞文档引用、但阻塞对外发布**的收尾项。
+
+| 范围 | 收尾项 | 完成标准 | 本目录需要同步的字段 |
+|---|---|---|---|
+| `secarch-adapter-httpproxy`、`secarch-scenario-parser-differential` | 评审卡（`reviews/`，每 modelChecked 条目一份）；README 版本表与选型判断表复核 | `check_packs.py --pack <dir>` 保持退出码 0，评审签署齐备 | 状态已为「已落盘」；计数变化时更新 §1 / §5.6 / §6.4 |
+| 全部 17 包 | `pack-meta.lock.json` 仅 core 与 `theory/secarch-isolation` 有；`reviews/` 目录尚未建立；包尚无独立发布 tag | 发布前用 `gen_pack_lock.py` 补齐并 `--check`；评审签署；打 tag | §7 引用串对外可用；§0.2 的 tag 条件解除 |
+
+> 17 包全部落盘后层计数固定为 core 1 / theory 6 / adapters 6 / scenarios 4
+> （152 条条目 / 986 条定理），依赖方向未破坏 guide §2.2 的双轨规则：
+> `secarch-canonicalization` 现由适配器 `httpproxy` 与场景
+> `parser-differential` 两个消费者覆盖，发布评审需记录场景作为第二消费者的替代理由。
