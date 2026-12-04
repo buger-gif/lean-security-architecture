@@ -126,6 +126,7 @@ packs/theory/secarch-isolation/
 - Lake 依赖：在适配器/场景包的 `lakefile.toml` 中
   `require SecarchIsolation from "../../theory/secarch-isolation"`（按实际相对路径）。
 - Lean 使用：`import SecarchIsolation`，然后
+
   ```lean
   theorem my_iso (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config)
       (tm : List (SecarchCore.ThreatVector M.State M.Event))
@@ -136,6 +137,7 @@ packs/theory/secarch-isolation/
         M.init (SecarchIsolation.NoCrossRead M cfg) :=
     SecarchIsolation.no_cross_read M cfg tm hMech hCfg hCover
   ```
+
 - 适配器需要提供：`Mechanism` 的 16 个字段（状态/事件/迁移/语义投影/策略）、
   `Config` 快照、`MechanismCorrect` 的实现映射证据、`ConfigMatches` 的 `rfl` 证明。
 

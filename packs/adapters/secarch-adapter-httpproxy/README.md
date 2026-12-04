@@ -26,7 +26,7 @@ Go(net/http) 后端」的 URL 与 HTTP 解析差异，实例化到理论包 **`s
 
 ## 1. 目录结构
 
-```
+```text
 packs/adapters/secarch-adapter-httpproxy/
 ├── lakefile.toml                 # 包名、版本、require（相对路径）
 ├── lean-toolchain                # leanprover/lean4:v4.36.0

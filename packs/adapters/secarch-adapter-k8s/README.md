@@ -231,7 +231,7 @@ open SecarchAdapterK8s
 
 ## 目录结构
 
-```
+```text
 packs/adapters/secarch-adapter-k8s/
 ├── lakefile.toml            # SecarchAdapterK8s 0.1.0；require core + 两个理论包
 ├── lean-toolchain           # leanprover/lean4:v4.36.0

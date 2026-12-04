@@ -2,7 +2,7 @@
 
 本目录按 `SPEC.md` 编制可复用的安全分析定理包：定理统一为
 
-```
+```text
 MechanismCorrect ∧ ConfigMatches ∧ ThreatModelCovers ⇒ Invariant
 ```
 

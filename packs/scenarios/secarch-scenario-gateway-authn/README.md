@@ -1,6 +1,6 @@
 # secarch-scenario-gateway-authn —— API 网关 + 统一身份认证场景
 
-场景包 id：`secarch-scenario-gateway-authn`　Lean 包：`SecarchScenarioGatewayAuthn`　
+场景包 id：`secarch-scenario-gateway-authn`　Lean 包：`SecarchScenarioGatewayAuthn`
 版本：0.1.0　许可证：MIT　评审日期：2026-12-04　格式版本：1.3
 
 本包是一个**公开标准**的「API 网关 + 统一身份认证」架构场景：外网客户端请求经
@@ -20,7 +20,7 @@ API 网关（Envoy 类）做认证（JWT/OIDC，可选 mTLS）与授权（`ext_a
 
 ## 1. 部署拓扑
 
-```
+```text
                           ┌──────────────────────────── 内网边界 ────────────────────────────┐
                           │                                                                  │
   ┌──────────┐   (1)      │   ┌──────────────────────────┐   (4)    ┌───────────────────┐  │
@@ -145,7 +145,7 @@ API 网关（Envoy 类）做认证（JWT/OIDC，可选 mTLS）与授权（`ext_a
 
 全部端到端定理命名前缀 `scenario_gateway_authn_`，证明形状保留攻击闭包：
 
-```
+```text
 SecarchCore.Invariant (attackClosure idpCfg) (scenarioInit idpCfg)
   (fun s => <适配器/理论不变式> <mechanism> <config> s.<side>)
 ```
@@ -303,7 +303,7 @@ example
 
 ## 9. 文件与验收
 
-```
+```text
 secarch-scenario-gateway-authn/
 ├── lakefile.toml
 ├── lean-toolchain                     # leanprover/lean4:v4.36.0
