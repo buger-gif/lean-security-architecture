@@ -101,7 +101,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: DavidAnson/markdownlint-cli2-action@v19
+      - uses: DavidAnson/markdownlint-cli2-action@v25
         with:
           config: ".markdownlint-cli2.jsonc"
       - name: Validate skill frontmatter and relative links
