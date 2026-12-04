@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (post-review hardening)
 
+- The default README is now Simplified Chinese (`README.md`); the English
+  translation moved to `README.en.md`. Both stay in sync and are link-checked.
 - Added a lightweight contract for reversible (Type 2) decisions: `new_case.py
   --light` produces just `meta.json` + `decision.md`, and `check_case.py`
   validates the 2-file contract (six headings, O0 baseline, decision matrix,

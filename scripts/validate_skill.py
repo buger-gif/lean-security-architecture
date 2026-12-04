@@ -80,7 +80,7 @@ TEXT_SUFFIXES = {
 }
 DOC_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".txt", ".html"}
 DOC_EXCLUDE_PREFIXES = ("scripts/", "tests/", "assets/templates/", "__pycache__/")
-PLACEHOLDER_SCAN_FILES = {"SKILL.md", "README.md", "README.zh-CN.md"}
+PLACEHOLDER_SCAN_FILES = {"SKILL.md", "README.md", "README.en.md"}
 PLACEHOLDER_SCAN_PREFIXES = ("references/",)
 PATH_PREFIXES = ("references/", "scripts/", "assets/", "tests/", "examples/", "docs/")
 PATH_TOKEN_RE = re.compile(

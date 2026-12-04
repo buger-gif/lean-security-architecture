@@ -1,84 +1,80 @@
-# Lean Security Architecture
+# Lean 安全架构
 
 [![CI](https://github.com/buger-gif/lean-security-architecture/actions/workflows/ci.yml/badge.svg)](https://github.com/buger-gif/lean-security-architecture/actions/workflows/ci.yml)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-compatible-4B5563)](SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Lean](https://img.shields.io/badge/Lean-4.36.0-5E5086)](assets/lean/lean-toolchain)
 
-**Turn a security architecture decision into a reviewable case: an explicit model, a machine-checked Lean 4 argument, an assumption ledger, and a decision record.**
+中文是默认版本，英文版见 [README.en.md](README.en.md)；[SKILL.md](SKILL.md) 是给 Agent 的入口。
 
-[简体中文](README.zh-CN.md) · [Skill definition](SKILL.md) · [Changelog](CHANGELOG.md) · [Host support](docs/hosts.md)
+**把一个安全架构决策做成可复盘的 case：显式模型、机器检查的 Lean 4 论证、假设账本、决策记录。**
 
-## Honest positioning
+[English](README.en.md) · [Skill 定义](SKILL.md) · [变更日志](CHANGELOG.md) · [宿主支持](docs/hosts.md)
 
-- **Ceiling: L2 (model level).** The Lean model is not bound to production code: there is no refinement proof and no differential random testing. L3 is out of scope.
-- **This is not a certification, an audit opinion, or a compliance conclusion.** It does not prove that a system is secure. It produces model-level evidence, with assumptions and coverage stated explicitly.
-- **No warranty.** The repository is a methodology plus a small verified model; its validity depends on the model being faithful and the assumptions being true.
+## 诚实定位
 
-What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the decision grade is B (conditional).* Every output is phrased this way.
+- **证据上限 L2（模型级）。** Lean 模型没有与生产代码绑定：没有 refinement 证明，也没有差分随机测试（DRT）。L3 不在范围内。
+- **不是认证、不是审计意见、不是合规结论。** 它不证明系统安全，只产出模型级证据，并如实写明假设与覆盖范围。
+- **无担保。** 仓库提供的是方法和一个小规模可检查的模型；结论成立与否取决于模型是否忠实、假设是否为真。
 
-**Contents:** [Why](#why-this-exists) · [What you get](#what-you-get) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
+本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；决策建议等级为 B（有条件）。*
 
-## Why this exists
+## 为什么需要它
 
-Security architecture reviews usually fail in one of four ways. This repository addresses each with a concrete artifact instead of a process promise.
+安全架构评审常见四类失败，本仓库用具体产物逐一应对，而不是流程承诺。
 
-| Common failure | What this repository does instead |
+| 常见失败 | 本仓库的做法 |
 |---|---|
-| The conclusion is a slide: "we discussed it and it is fine" | A case file with claim status, decision, deficits, and a proof certificate whose claims can be falsified |
-| An argued invariant ("no cross-tenant writes") is never checked, or is checked only by tests | A Lean 4 model of the invariant, compiled in CI, with an axiom audit and a non-vacuity witness |
-| A proof is presented without its assumptions | A 10-column assumption ledger with owner, evidence level, expiry date, and failure consequence |
-| The review cannot be repeated or challenged | Every case records options, gates, lane results, evidence pointers, and the exact commands used |
+| 结论是一页 PPT："讨论过了，没问题" | case 文件里有 claim_status、decision、deficit（缺口）和证明书，结论可被证伪 |
+| 口头的"不变量"（如"跨租户写不可能"）从未被检查，或只靠测试 | Lean 4 模型 + CI 编译 + 公理审计 + 非空虚 witness（见证） |
+| 给了证明，但不写成立的前提 | 10 列假设账本：owner、证据等级、有效期、缺失后果 |
+| 评审无法复现，也无法质疑 | case 记录选项、门禁、各验证线结论、证据指针和实际执行的命令 |
 
-## What you get
+## 产出：一个 case 目录
 
-A generated case is a self-contained directory (18 files; 22 with `--lean`):
+生成出来的 case 是自包含目录（18 个文件，`--lean` 时 22 个）：
 
 ```text
 cases/<case-id>/
-├── meta.json                  # machine-readable: lane_mode, claim_status, decision, grade
-├── decision-brief.md          # W0: question, constraints, owner, kill criteria
+├── meta.json                  # 机器可读：lane_mode、claim_status、decision、grade
+├── decision-brief.md          # W0：问题、边界、硬约束、owner、kill criteria（放弃条件）
 ├── threat-model.md
-├── assumptions.md             # assumption ledger seed
-├── decision-matrix.md         # W3: hard constraints first, then weights
+├── assumptions.md             # 假设账本初始内容
+├── decision-matrix.md         # W3：先硬约束，再加权打分
 ├── tradeoff.md
-├── adr.md                     # architecture decision record
+├── adr.md                     # 架构决策记录
 ├── lanes/{logic,attack,evidence,ops,governance}.md
 ├── options/{O0-status-quo,O1-minimal,O2-target}/option-card.md
-├── proof-certificate.md       # 14 fixed sections, conclusion card first
+├── proof-certificate.md       # 固定 14 节，结论卡在最前
 ├── review.md
-├── decision.md                # one-page decision card
-└── lean/                      # only with --lean
+├── decision.md                # 一页决策卡
+└── lean/                      # 仅 --lean
     ├── lakefile.toml
     ├── lean-toolchain
     ├── Contract.lean
     └── Proof.lean
 ```
 
-Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [SKILL.md](SKILL.md) and [references/meta-schema.md](references/meta-schema.md).
+生成物是带占位符的模板；脚手架会替换 case id、标题、owner 和日期，case 校验器会拒绝残留的双花括号占位符。完整契约见 [SKILL.md](SKILL.md) 与 [references/meta-schema.md](references/meta-schema.md)。
 
-## Install
+## 安装
 
-A skill is a directory with `SKILL.md` at its root. Install means copying the whole repository into the host's skills directory; do not copy `SKILL.md` alone, because `references/`, `assets/`, and `scripts/` are part of the skill.
+skill 就是根目录含 `SKILL.md` 的目录。安装等于把整个仓库复制进宿主 skills 目录；不要只复制 `SKILL.md`，因为 `references/`、`assets/`、`scripts/` 都是 skill 的一部分。
 
-**Maintainer URLs.** Clone and badge URLs point at
-`github.com/buger-gif/lean-security-architecture`. Forks and mirrors must replace
-the maintainer handle in the bilingual READMEs, `SKILL.md`, `CHANGELOG.md`,
-`CITATION.cff`, `.claude-plugin/marketplace.json`, `.github/CODEOWNERS`, and the
-issue templates; [docs/release-checklist.md](docs/release-checklist.md) has the gate.
+**维护者链接。** clone 与徽章链接指向 `github.com/buger-gif/lean-security-architecture`；fork 或镜像发布前，请把维护者账号替换到中英 README、`SKILL.md`、`CHANGELOG.md`、`CITATION.cff`、`.claude-plugin/marketplace.json`、`.github/CODEOWNERS` 与 issue 模板；门禁见 [docs/release-checklist.md](docs/release-checklist.md)。
 
-| Host | User-level directory | Project-level directory | Status |
+| 宿主 | 用户级目录 | 项目级目录 | 状态 |
 |---|---|---|---|
-| DeepSeek Harness (DSH) | `~/.dsh/skills/` | `.dsh/skills/` | Verified |
-| Claude Code | `~/.claude/skills/` | `.claude/skills/` | Expected to work |
-| Codex | the skills directory of your Codex version, or reference `SKILL.md` from `AGENTS.md` | same | Expected to work |
-| Cursor | `.cursor/skills/` where the host supports it, otherwise add `SKILL.md` to `.cursor/rules` | same | Expected to work |
-| Gemini CLI | the skills directory of your Gemini CLI version, or reference `SKILL.md` from `GEMINI.md` | same | Expected to work |
-| Copilot / OpenCode / other agents | no native skill loading: add a one-line pointer to `SKILL.md` in the agent instructions (for example `AGENTS.md`) | same | Generic |
+| DeepSeek Harness（DSH） | `~/.dsh/skills/` | `.dsh/skills/` | Verified（已端到端验证） |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` | Expected to work（预期可用，未端到端验证） |
+| Codex | 你所安装版本的 skills 目录，或在 `AGENTS.md` 中引用本 `SKILL.md` | 同左 | Expected to work |
+| Cursor | `.cursor/skills/`（宿主支持时），否则把 `SKILL.md` 加入 `.cursor/rules` | 同左 | Expected to work |
+| Gemini CLI | 你所安装版本的 skills 目录，或在 `GEMINI.md` 中引用 | 同左 | Expected to work |
+| Copilot / OpenCode / 其他 Agent | 无原生 skill 加载：在 Agent 指令文件（如 `AGENTS.md`）加一行指向 `SKILL.md` | 同左 | Generic（通用方式） |
 
-Status legend: **Verified** = exercised end to end while preparing this release; **Expected to work** = follows the same directory + `SKILL.md` convention but is not end-to-end tested here; **Generic** = no native skill loading. Details and limitations: [docs/hosts.md](docs/hosts.md).
+状态含义：**Verified** = 本次发布准备中端到端跑过；**Expected to work** = 遵循同样的目录 + `SKILL.md` 约定，但这里没有端到端测试；**Generic** = 无原生加载。细节与限制见 [docs/hosts.md](docs/hosts.md)。
 
-User-level install (DSH shown; replace the destination with your host's directory):
+用户级安装（以 DSH 为例，把目标目录换成你的宿主）：
 
 ```bash
 git clone https://github.com/buger-gif/lean-security-architecture.git
@@ -86,7 +82,7 @@ mkdir -p ~/.dsh/skills
 cp -R lean-security-architecture ~/.dsh/skills/
 ```
 
-Project-level install, recommended when a repository pins one version:
+项目级安装（团队或流水线需要固定某个版本时推荐）：
 
 ```bash
 git clone https://github.com/buger-gif/lean-security-architecture.git
@@ -94,39 +90,37 @@ mkdir -p .claude/skills
 cp -R lean-security-architecture .claude/skills/
 ```
 
-Archive install (no git history in the skill directory):
+归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# Download lean-security-architecture-0.1.0.zip and SHA256SUMS from the releases page,
-# verify the checksum, then unpack it into your host's skills directory.
+# 从 releases 页下载 lean-security-architecture-0.1.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
 unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
 ```
 
-Upgrade: re-run the install command for the new version (remove the old directory
-first, or let `cp -R` merge and then delete stale files you no longer want), and read
-`CHANGELOG.md` for breaking changes. Pin one version per project when reproducibility
-matters. Uninstall: delete the skill directory (`rm -rf ~/.dsh/skills/lean-security-architecture`);
-nothing is installed outside it.
+升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
+并阅读 `CHANGELOG.md` 的破坏性变更；需要可复现时按项目锁定一个版本。
+卸载：删除 skill 目录即可（`rm -rf ~/.dsh/skills/lean-security-architecture`），
+不会在目录外安装任何东西。
 
-If you installed from a `git clone`, delete the clone's `.git/` directory inside the
-skills directory to save space and avoid exposing repository internals to the host.
+如果是从 `git clone` 安装，可删除 skills 目录中的 `.git/` 以节省空间并避免把仓库内部
+信息暴露给宿主。
 
-Some hosts also accept a third-party installer (`npx skills add buger-gif/lean-security-architecture`); that path is not verified by this repository.
+部分宿主也支持第三方安装器（`npx skills add buger-gif/lean-security-architecture`）；该路径本仓库未验证。
 
-Verify the install: the host lists `lean-security-architecture` as a skill, and the skill directory contains `SKILL.md`, `references/`, `assets/`, and `scripts/` at the same level.
+验证安装：宿主把 `lean-security-architecture` 列为可用 skill，且该 skill 目录根下同时存在 `SKILL.md`、`references/`、`assets/`、`scripts/`。
 
-## Prerequisites
+## 前置条件
 
-| Requirement | Needed for | Without it |
+| 依赖 | 用途 | 缺失后果 |
 |---|---|---|
-| Python 3.9+ (CI: 3.9 on Ubuntu 22.04, 3.12 on ubuntu-latest) | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
-| Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; the case cannot exceed grade C |
-| bash 3.2+ | `scripts/check.sh` | run the Python scripts individually |
-| git | cloning and versioning cases | download the archive instead |
+| Python 3.9+（CI：3.9 跑 Ubuntu 22.04，3.12 跑 ubuntu-latest） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
+| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；无可复用定理时结论最高 C 级（引用已有机器检查定理可 B） |
+| bash 3.2+ | `scripts/check.sh` | 逐个运行 Python 脚本 |
+| git | 克隆、case 版本管理 | 改为下载压缩包 |
 
-Install Lean with elan (the repository pins `leanprover/lean4:v4.36.0` in `lean-toolchain`):
+用 elan 安装 Lean（仓库在 `lean-toolchain` 中固定 `leanprover/lean4:v4.36.0`）：
 
 ```bash
 curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y
@@ -134,158 +128,158 @@ source "$HOME/.elan/env"
 lean --version   # 4.36.0
 ```
 
-The first `lake build` downloads the pinned toolchain and may take a few minutes. This project has no mathlib dependency.
+首次 `lake build` 会下载固定版本的 toolchain，可能需要几分钟。本项目不依赖 mathlib。
 
-## Quickstart (10 minutes)
+## 快速开始（10 分钟）
 
 ```bash
 git clone https://github.com/buger-gif/lean-security-architecture.git
 cd lean-security-architecture
 
-# 1) Default for reversible (Type 2) decisions: lightweight case (2 files; no Lean)
+# 1) 可逆（Type2）决策默认：轻量 case（2 文件，不需要 Lean）
 python3 scripts/new_case.py --id svc-mesh-pilot --title "Service mesh pilot" --owner architecture --out ./cases --light
 ./scripts/check.sh --case cases/svc-mesh-pilot --no-lean
 
-# 2) Upgrade to the full contract when adversarial validation is needed (18 files; 22 with Lean)
+# 2) 需要对抗验证时再升级完整契约（18 文件；加 Lean 为 22 文件）
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
 python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated object storage" --owner architecture --out ./cases --lean
 (cd cases/tenant-isolation-lean/lean && lake build)
 ./scripts/check.sh --case cases/tenant-isolation
 
-# 3) Repository self-check without a Lean toolchain
+# 3) 仓库自检（不需要 Lean）
 ./scripts/check.sh --no-lean
 ```
 
-Upgrade from light to full (default is light only for Type 2 reversible decisions):
+从 light 升级到 full（只有 Type2 可逆决策默认 light）：
 
-- the decision crosses a trust boundary, involves tenant isolation/keys/data egress, or needs an "any execution sequence" invariant → Type 1, no light;
-- you need adversarial validation: counterexample search, non-author review, or any A/B "proved" claim;
-- reviewers must audit the five lanes or the 14-section certificate.
+- 决策跨信任边界，或涉及租户隔离/密钥/数据出境，或需要"任意执行序列"不变量 → Type1，不得用 light；
+- 需要对抗验证：反例尝试、非作者评审，或任何 A/B "已证明"声称；
+- 评审者必须审五线或 14 节证明书。
 
-Expected behavior:
+预期行为：
 
-- Step 1 prints `created .../cases/svc-mesh-pilot` and `files: 2` (`meta.json` + `decision.md`; `meta.light=true`, `reversibility=type2`, `lean_proof=null`); its check verifies the light contract. Light cases keep `claim_status` at `conditional`/`unknown` and `decision_grade` at B (with a reusable theorem/evidence) or C, never A.
-- Step 2 prints `files: 18`, and the check reports file inventory, `meta.json` fields and enums, leftover placeholders, and the 14 certificate sections. Exit code 0 means pass.
-- Step 3 validates the skill frontmatter, relative links, templates, and repository layout; Lean steps are skipped with an install hint.
+- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，`decision_grade` 最高 B（有可复用定理/证据支撑）或 C，不得 A。
+- 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
+- 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
-Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (grade B allowed); with no reusable theorem it stays at C or below. Light cases follow the same cap.
+没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（允许 B）；没有任何可复用定理时最高 C。light case 同样遵守此上限。
 
-## Workflow at a glance
+## 工作流一览
 
-Six stages, five gates. A gate is a review checkpoint; failing it returns to the previous stage.
+六个阶段，五道门禁。门禁是评审检查点，不通过就退回上一阶段。
 
-| Stage | Question | Output | Gate |
+| 阶段 | 回答的问题 | 产物 | 门禁 |
 |---|---|---|---|
-| W0 Intake | What decision is this, and is it worth formalizing? | `decision-brief.md` | G0: question, hard constraints, owner, kill criteria, reversibility, scope |
-| W1 Options | Which mechanisms differ materially? | option cards O0–O3 | G1: at least 3 mechanism-different options including baseline O0; falsifiable kill criteria |
-| W2 Verification | Where does each option hold or fail? | `lanes/*.md`, `lean/Proof.lean` | G2: per option × lane `pass`/`conditional`/`fail`/`inconclusive` plus an evidence pointer; missing evidence is `inconclusive` |
-| W3 Convergence | Which option wins under hard constraints, and why? | `decision-matrix.md`, `tradeoff.md` | G3: elimination reasons, sourced scores, weight sensitivity, dominance check, problem restatement, flip conditions, exceptions |
-| W4 Decision and proof | What do we commit to, and on what assumptions? | `adr.md`, `proof-certificate.md`, `decision.md` | G4: conclusion card, 14 sections, grade matching evidence, diagram-to-theorem table, assumption ledger, axiom audit, coverage, residual risk, non-author review |
-| W5 Change review | What would invalidate the conclusion? | `review.md` | Triggers: evidence expiry, model or assumption change, incident |
+| W0 入口 | 这是什么决策，值不值得形式化 | `decision-brief.md` | G0：问题、硬约束、owner、kill criteria、可逆性、范围 |
+| W1 选项 | 哪些机制有实质差异 | 选项卡 O0–O3 | G1：至少 3 个机制不同的选项且含基线 O0；每个选项有可证伪的 kill criterion |
+| W2 验证 | 各选项在哪些条件下成立或失败 | `lanes/*.md`、`lean/Proof.lean` | G2：每个选项 × 每条验证线给出 `pass`/`conditional`/`fail`/`inconclusive` 及证据指针；缺证据记 `inconclusive` |
+| W3 收敛 | 在硬约束下哪个选项胜出，为什么 | `decision-matrix.md`、`tradeoff.md` | G3：淘汰原因、分数来源、权重敏感性、支配性检查、问题重述、翻转条件、例外台账 |
+| W4 决策与证明 | 承诺什么，建立在哪些假设上 | `adr.md`、`proof-certificate.md`、`decision.md` | G4：结论卡、14 节齐全、等级与证据匹配、图↔定理对应表、假设账本、公理审计、覆盖性、残余风险、非作者评审 |
+| W5 变更复审 | 什么会让结论失效 | `review.md` | 触发条件：证据过期、模型或假设变化、发生事件 |
 
-Five verification lanes run inside W2: V1 logic (Lean), V2 attack (counterexamples), V3 evidence (configuration, telemetry, third party), V4 delivery, V5 governance. Execution mode is recorded in `meta.json` as `lane_mode`: `solo`, `team`, or `independent`. A single agent does not run five independent parallel lanes; the mode is recorded honestly and grade A requires non-author verification.
+W2 内部包含五条验证线：V1 逻辑（Lean）、V2 攻击（反例）、V3 证据（配置、遥测、第三方）、V4 交付、V5 治理。执行模式记录在 `meta.json` 的 `lane_mode`：`solo`/`team`/`independent`。单个 Agent 不等于五条独立并行验证线；模式必须如实记录，且 A 级要求非作者验证。
 
-## Repository layout
+## 仓库结构
 
 ```text
 lean-security-architecture/
-├── SKILL.md                       # agent entry point (frontmatter + operating instructions)
-├── README.md / README.zh-CN.md
+├── SKILL.md                       # Agent 入口（frontmatter + 操作说明）
+├── README.md / README.en.md
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / CITATION.cff
-├── references/                    # loaded on demand, not up front
-├── assets/lean/                   # Contract.lean, BusinessRules.lean, Scenarios/, Audit.lean
-├── assets/templates/case/         # case templates (18 files, plus lean/ for --lean)
-├── assets/vectors/                # k8s-escape.yaml: 18 escape vectors, 6 modeled
+├── references/                    # 按需阅读，不要一次读完
+├── assets/lean/                   # Contract.lean、BusinessRules.lean、Scenarios/、Audit.lean
+├── assets/templates/case/         # case 模板（18 个文件，--lean 另加 lean/）
+├── assets/vectors/                # k8s-escape.yaml：18 条逃逸向量，6 条建模
 ├── assets/schemas/                # meta.schema.json
-├── scripts/                       # new_case.py, check_case.py, check.sh, and helpers
-├── examples/tenant-isolation/     # complete case with a compiling Lean proof
-├── tests/negative/                # cheat.lean, empty proof, fake theorem
-├── docs/hosts.md, docs/release-checklist.md
-├── evals/description-queries.jsonl   # trigger/no-trigger queries for the skill description
-└── .github/workflows/ci.yml, release.yml
+├── scripts/                       # new_case.py、check_case.py、check.sh 及辅助脚本
+├── examples/tenant-isolation/     # 完整 case，含可编译的 Lean 证明
+├── tests/negative/                # cheat.lean、空证明、假定理
+├── docs/hosts.md、docs/release-checklist.md
+├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
+└── .github/workflows/ci.yml、release.yml
 ```
 
-## Documentation index
+## 文档索引
 
-Load files only when the task needs them; `SKILL.md` contains the routing table and the default reading path.
+只在任务需要时加载；路由表和默认阅读路径在 `SKILL.md`。
 
-| Document | Content |
+| 文档 | 内容 |
 |---|---|
-| [references/workflows.md](references/workflows.md) | W0–W5 details, entry types I1–I5, routes R1–R5, gates G0–G4, execution modes, stop rules |
-| [references/lanes.md](references/lanes.md) | Verification lanes V1–V5, independence levels, verdicts, merge and arbitration |
-| [references/method.md](references/method.md) | Modeling, the five proof obligations, evidence levels, model boundary, when not to use Lean |
-| [references/certificate-template.md](references/certificate-template.md) | The 14-section proof certificate and its conclusion card |
-| [references/review-checklist.md](references/review-checklist.md) | Reviewer checklist for gates and certificates |
-| [references/decision-matrix-template.md](references/decision-matrix-template.md) | Hard constraints first, weighted scores second |
-| [references/business-constraints.md](references/business-constraints.md) | Business-constraint track (EB0–EB3); not a security proof |
-| [references/lean-patterns.md](references/lean-patterns.md) | Reusable Lean modeling patterns for architectural invariants |
-| [references/examples.md](references/examples.md) | Worked examples A–D, including the Kubernetes admission case |
-| [references/glossary.md](references/glossary.md) | Terms and a mapping to standards concepts (positioning only, not compliance) |
-| [references/meta-schema.md](references/meta-schema.md) | Field-by-field `meta.json` reference and schema pointer |
-| [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions |
-| [docs/hosts.md](docs/hosts.md) | Host compatibility matrix and verification status |
-| [docs/release-checklist.md](docs/release-checklist.md) | What is checked before a release |
+| [references/workflows.md](references/workflows.md) | W0–W5 细则、入口类型 I1–I5、路由 R1–R5、门禁 G0–G4、执行模式、停止规则 |
+| [references/lanes.md](references/lanes.md) | 验证线 V1–V5、独立性等级、结论口径、合并与仲裁 |
+| [references/method.md](references/method.md) | 建模、五项证明义务、证据等级、模型边界、何时不要用 Lean |
+| [references/certificate-template.md](references/certificate-template.md) | 14 节证明书模板与结论卡 |
+| [references/review-checklist.md](references/review-checklist.md) | 门禁与证明书的评审清单 |
+| [references/decision-matrix-template.md](references/decision-matrix-template.md) | 先硬约束、后加权打分的决策矩阵 |
+| [references/business-constraints.md](references/business-constraints.md) | 业务约束线（EB0–EB3）；不是安全证明 |
+| [references/lean-patterns.md](references/lean-patterns.md) | 可复用的 Lean 建模模式 |
+| [references/examples.md](references/examples.md) | 示例 A–D，含 Kubernetes admission 示例 |
+| [references/glossary.md](references/glossary.md) | 术语表与标准概念映射（只做定位，不宣称合规） |
+| [references/meta-schema.md](references/meta-schema.md) | `meta.json` 逐字段说明与 schema 指针 |
+| [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明 |
+| [docs/hosts.md](docs/hosts.md) | 宿主兼容矩阵与验证状态 |
+| [docs/release-checklist.md](docs/release-checklist.md) | 发布前检查项 |
 
-## Examples
+## 示例
 
-### Tenant isolation (compiles)
+### tenant-isolation（可编译）
 
-A cross-tenant object storage design with a compiling Lean proof and a certificate that states its boundary.
+一个跨租户对象存储设计，带可编译的 Lean 证明，以及如实写明边界的证明书。
 
 ```bash
 (cd examples/tenant-isolation/lean && lake build)
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-The certificate conclusion is B: cross-tenant writes are impossible in the model, while read isolation, returned content, error codes, and timing are not covered. The Lean theorem names used in the certificate exist in `assets/lean`.
+证明书结论为 B：模型内跨租户写不可能，但读隔离、读返回内容、错误码和时序不在覆盖范围内。证明书引用的定理名存在于 `assets/lean`。
 
-### Kubernetes admission (measured coverage)
+### Kubernetes admission（已测量覆盖）
 
-A plain-text case in `examples/k8s-admission/` (18 files, no Lean project of its own). The model is `assets/lean/Scenarios/K8sAdmission.lean`; the escape-vector inventory is `assets/vectors/k8s-escape.yaml` (18 vectors, 6 modeled, the rest recorded as out of scope with reasons).
+纯文档 case 在 `examples/k8s-admission/`（18 文件，无独立 Lean 工程）。模型在 `assets/lean/Scenarios/K8sAdmission.lean`；逃逸向量清单在 `assets/vectors/k8s-escape.yaml`（18 条，6 条已建模，其余登记为 out-of-scope 并写明原因）。
 
 ```bash
 python3 scripts/check_case.py --case examples/k8s-admission
-python3 scripts/coverage.py --check            # asserts meta.coverage matches the inventory
-python3 scripts/coverage.py --case examples/k8s-admission   # prints 6/18 and the inventory SHA-256
+python3 scripts/coverage.py --check                        # 校验 meta.coverage 与清单一致
+python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清单 SHA-256
 ```
 
-Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe": it means 6 of 18 listed vectors have a model-level argument, and the other 12 have no machine-checked argument. The tenant-isolation case does not claim measured coverage (0/0, never rendered as 100%).
+覆盖率为 6/18。不要把这个数字读成"策略 33% 安全"：它的意思是 18 条清单里有 6 条有模型级论证，其余 12 条没有机器检查的论证。tenant-isolation 示例不声称已测量覆盖（0/0，永不渲染为 100%）。
 
-## Model boundary and non-goals
+## 模型边界与非目标
 
-- **Level.** Evidence is L2: the Lean model is checked, but it is not proven equivalent to the implementation. L3 (refinement, extraction, differential random testing) is out of scope.
-- **Not covered.** Read semantics, returned content, error codes, existence, timing, and size side channels; kernel 0-days; supply chain; configuration drift; human operations.
-- **Not a certificate.** No security certification, audit opinion, compliance conclusion, or legal advice. No warranty of any kind.
-- **Human responsibility.** Model fidelity, assumption truth, and review honesty are not automated. The tooling validates structure and evidence pointers, not the truth of the evidence.
-- **Forbidden wording.** The repository and its outputs must not say "proven secure", "the system is safe", "certifiable", or "mathematically proven that system X is secure". Allowed: "under model M and assumptions A, proposition P is machine-checked".
+- **等级。** 证据为 L2：Lean 模型已检查，但没有证明模型与实现等价。L3（refinement、代码提取、DRT）不在范围内。
+- **不覆盖。** 读语义、读返回内容、错误码、存在性、时序与大小侧信道；内核 0-day；供应链；配置漂移；人的操作。
+- **不是证书。** 不构成安全认证、审计意见、合规结论或法律意见。无任何担保。
+- **人的责任。** 模型是否忠实、假设是否为真、评审是否诚实，都不自动保证。工具只校验结构与证据指针，不校验证据本身的真假。
+- **禁止表述。** 仓库及其产物不得写"已证明安全""系统安全""可认证""数学证明系统 X 安全"。允许："在模型 M 与假设 A 下，命题 P 已机器检查"。
 
-## Versioning and compatibility
+## 版本与兼容性
 
-- **Version 0.1.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
-- **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
-- **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).
-- **Platforms:** CI covers Linux and macOS. Windows is not tested; Git Bash with Python and elan is expected to work but unverified.
-- **Hosts:** see [docs/hosts.md](docs/hosts.md). "Expected to work" is not the same as "verified".
+- **版本 0.1.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
+- **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。
+- **平台：** CI 覆盖 Linux 与 macOS。Windows 未测试；Git Bash 加 Python、elan 预期可用但未验证。
+- **宿主：** 见 [docs/hosts.md](docs/hosts.md)。"Expected to work" 不等于 "verified"。
 
-## Contributing
+## 参与贡献
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Before opening a pull request, run `./scripts/check.sh --no-lean` (and `--full` if you have Lean). Examples and certificates must reference theorem names that exist in `assets/lean`, and must not include personal paths, internal hostnames, or claims that go beyond L2. Security reports: see [SECURITY.md](SECURITY.md). Participation is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+先读 [CONTRIBUTING.md](CONTRIBUTING.md)。提交 PR 前跑 `./scripts/check.sh --no-lean`（有 Lean 时跑 `--full`）。示例与证明书只能引用 `assets/lean` 中真实存在的定理名，不得写入个人路径、内部主机名或超出 L2 的主张。安全问题见 [SECURITY.md](SECURITY.md)；参与行为受 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) 约束。
 
-## License
+## 许可证
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 lean-security-architecture contributors.
+MIT，见 [LICENSE](LICENSE)。Copyright (c) 2026 lean-security-architecture contributors。
 
-## Acknowledgements
+## 致谢
 
-The method draws on established work and maps to it by positioning only; this project is not certified against any of these standards:
+方法参考了以下工作，仅做概念映射；本项目未获得任何这些标准的认证：
 
-- Complete mediation and the reference-monitor concept: Saltzer and Schroeder, *The Protection of Information in Computer Systems* (1975).
-- Noninterference: Goguen and Meseguer (1982).
-- Architecture decision records: Nygard (2011).
-- Architecture tradeoff analysis: ATAM, Software Engineering Institute.
-- Assurance cases: Goal Structuring Notation (GSN) and OMG SACM.
-- Architecture description: ISO/IEC/IEEE 42010. Assurance-case concepts: ISO/IEC 15026-2. Systems security engineering: NIST SP 800-160. Evaluation levels: Common Criteria (EAL).
-- Lean 4 and elan: the Lean FRO and the Lean community.
+- 完全中介与引用监控：Saltzer 与 Schroeder，*The Protection of Information in Computer Systems*（1975）。
+- 非干扰（noninterference）：Goguen 与 Meseguer（1982）。
+- 架构决策记录（ADR）：Nygard（2011）。
+- 架构权衡分析：ATAM，Software Engineering Institute。
+- 保证案例：Goal Structuring Notation（GSN）与 OMG SACM。
+- 架构描述：ISO/IEC/IEEE 42010；保证案例概念：ISO/IEC 15026-2；系统安全工程：NIST SP 800-160；评估等级：Common Criteria（EAL）。
+- Lean 4 与 elan：Lean FRO 与 Lean 社区。
 
-Kubernetes, Cilium, Istio, OPA, Cedar, SPIRE and other product names belong to their respective owners; their appearance here is not an endorsement.
+Kubernetes、Cilium、Istio、OPA、Cedar、SPIRE 等产品名归各自所有者所有；出现于此不代表背书。
