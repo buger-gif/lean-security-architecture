@@ -72,7 +72,7 @@ path = "../../core"
 
 `.gitignore`（每个包）：
 
-```
+```text
 .lake/
 lake-manifest.json
 *.olean
@@ -123,6 +123,7 @@ lake-manifest.json
 §5.2（`Model.lean` / `Snapshot.lean` / `ConfigMatches.lean` / `Assumptions.lean` /
 `Compat.lean` / `Theorems.lean` / `Pack.lean` + `Audit.lean` + `README.md`，README 含
 「选型判断表」）。适配器条目：
+
 - `config_matches`：`ConfigMatches model cfg` 的定理，status = `modelChecked`，evidenceSubject = model；
 - 实例化定理：例如 `isolation_no_cross_write_instantiated (hMech) (tm) (hCover) : Invariant ...`；
 - 假设登记：`A-MECH-<component>`、`A-CRYPTO-primitives` 等，带 owner / evidence / validUntil / ifFalse；
@@ -132,7 +133,8 @@ lake-manifest.json
 
 目录布局见 [../references/theorem-pack-format.md](../references/theorem-pack-format.md)
 §5.3（`TM.lean` / `Coverage.lean` / `Scenario.lean` / `Assumptions.lean` / `Pack.lean`
-+ `Audit.lean` + `README.md` 的威胁表 / 范围 / 排除 / 版本适用性）。
+
+- `Audit.lean` + `README.md` 的威胁表 / 范围 / 排除 / 版本适用性）。
 
 ## 8 Compat.lean（版本门槛）
 
@@ -209,6 +211,7 @@ lake env lean Audit.lean
 ```
 
 自检要求：
+
 - `lake build` 0 error；
 - `Audit.lean` 输出只含白名单公理或「不依赖任何公理」；
 - `grep -rn "sorry\|admit" <PackName>/` 为空；

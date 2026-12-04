@@ -16,7 +16,7 @@
 本场景面向**通用 LLM / 工具调用 agent 的插件运行时**，不绑定任何厂商实现。
 部署拓扑由三个安全域组成：
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────┐
 │ ① Agent 运行时（控制面）                                            │
 │    · LLM 推理 + 任务规划循环                                        │
@@ -244,7 +244,7 @@ example : pack.cite "scenario.agent-plugin-hook-completeness" =
 
 ### 5.1 文件清单
 
-```
+```text
 packs/scenarios/secarch-scenario-agent-plugin/
 ├── lakefile.toml                      # 包名/版本/4 个 require（相对路径）
 ├── lean-toolchain                     # leanprover/lean4:v4.36.0

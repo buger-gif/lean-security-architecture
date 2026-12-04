@@ -250,7 +250,6 @@ flowchart TD
 | PO-3 | 跨租户写/删不可达 | 通过（单步 + 任意可达状态） | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write`、`cross_tenant_delete_impossible` | A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED |
 | PO-4 | 跨租户读不可达 | 通过 | `read_only_same_tenant`、`cross_tenant_read_impossible` | A-IDENTITY-TENANT-TRUSTED（E1） |
 
-
 ### 8.1 充分性（Goal_formal ↔ Goal_natural）
 
 - **Goal_natural**：租户 A 的主体不能写、读、删除租户 B 的对象；任何执行序列之后该性质仍成立。

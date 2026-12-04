@@ -20,7 +20,7 @@
 
 六条安全性质均按 SPEC §5.2 的三前提形状给出：
 
-```
+```text
 theorem <name> (M : Mechanism) (cfg : Config) (tm : List (ThreatVector M.State M.Event))
     (hMech : MechanismCorrect M cfg)          -- 机制符合性（前提，不证）
     (hCfg  : ConfigMatches M cfg)             -- 配置匹配（可证部分前提）
@@ -159,7 +159,7 @@ python3 packs/scripts/check_packs.py --pack packs/theory/secarch-mediation
 
 ## 10 文件清单
 
-```
+```text
 packs/theory/secarch-mediation/
 ├── lakefile.toml                 # name = "SecarchMediation"; require SecarchCore path "../../core"
 ├── lean-toolchain                # leanprover/lean4:v4.36.0

@@ -21,7 +21,7 @@ issuer/audience/主体/有效期语境匹配时生效」「一次性 nonce 与�
 
 四条安全性质均按 SPEC §5.2 的三前提形状给出：
 
-```
+```text
 theorem <name> (M : Mechanism) (cfg : Config) (tm : List (ThreatVector M.State M.Event))
     (hMech : MechanismCorrect M cfg)                   -- 机制语义契约（前提，不证）
     (hCfg  : ConfigMatches M cfg)                      -- 配置匹配（本包给出可证实例）

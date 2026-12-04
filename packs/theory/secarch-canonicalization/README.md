@@ -13,7 +13,7 @@
 
 ## 1. 目录结构
 
-```
+```text
 packs/theory/secarch-canonicalization/
 ├── lakefile.toml                     # 包名 SecarchCanonicalization，require SecarchCore path ../../core
 ├── lean-toolchain                    # leanprover/lean4:v4.36.0
@@ -214,7 +214,7 @@ theorem canonicalization.no_differential_bypass …
 
 作为定理包引用（版本化、条目级引用）：
 
-```
+```text
 secarch-canonicalization@0.1.0#canonicalization.no-differential-bypass
 secarch-canonicalization@0.1.0#canonicalization.no-route-confusion
 secarch-canonicalization@0.1.0#canonicalization.no-cache-confusion

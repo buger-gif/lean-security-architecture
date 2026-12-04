@@ -99,7 +99,7 @@
 
 ## 6. 怎么持续跟踪新出现的 Lean 包
 
-- **Reservoir**：https://reservoir.lean-lang.org —— Lean 包索引，可按关键词搜 `security`、`crypto`、`authorization`。
+- **Reservoir**：<https://reservoir.lean-lang.org> —— Lean 包索引，可按关键词搜 `security`、`crypto`、`authorization`。
 - **GitHub**：`language:Lean topic:security`、`topic:formal-verification`，按最近 push 排序。
 - **Lean Zulip**：`#general`、`#announcements`，新库通常在这里首发。
 - **awesome-lean4**：社区维护的库列表。

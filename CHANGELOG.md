@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Markdown style: wrap bare URLs and normalise spacing across references and templates so the markdownlint CI gate passes.
+
 ## [0.3.0] - 2026-12-04
 
 Major release: the Lean-native theorem-pack system (format v1.3), the SecurityArch scenario package, S/A/B/C decision grades, and the attention-budget decision report.
