@@ -6,18 +6,18 @@
 
 | 条目 | 内容 |
 |---|---|
-| 案例 | `examples/tenant-isolation`（type=security，reversibility=type2，entry=I1，route=R1） |
+| 案例 | `examples/tenant-isolation`（type=security，reversibility=type1，entry=I1，route=R1） |
 | lane_mode | **solo**：单一 agent 独立完成设计与自审，不冒充并行独立复核；独立性等级 I0 |
 | 评审者 | 安全架构评审角色（非本次设计作者） |
 | 评审日期 | 2026-12-04 |
-| 结论 | claim_status=conditional / decision=go-with-controls / decision_grade=B |
+| 结论 | claim_status=conditional / decision=go-with-controls / deficit=3 项未关闭；建议档位 decision_grade=B |
 | 评审范围 | 18 个契约文件 + lean/ 证明入口；不含真实环境与组织数据 |
 
 ## 2. 利益冲突（COI）
 
 | 条目 | 说明 |
 |---|---|
-| 评审者与作者关系 | 同一团队、同一 agent 会话，非独立第三方 |
+| 评审者与作者关系 | 同一团队、同一 agent 会话流水线，非独立第三方 |
 | 已识别 COI | 评审者参与方案初稿讨论，存在确认偏误风险 |
 | 处置 | 结论封顶 B；独立复核由 governance lane 在 2027-03-04 前安排（meta deficit 已登记） |
 | 未解决项 | 本轮无 I≥I2 独立评审，故不满足 A 级独立性要求 |
@@ -35,16 +35,16 @@
 ### 3.2 G1 — 模型与主张匹配
 
 - [x] §3 设计图有信任边界与编号数据流（B1–B4、F1–F6），组件编号 C1–C6
-- [x] §3.5 图元素 → 模型 → 定理/PO → 证据 对应表齐全
+- [x] §3.4 图元素 → 模型 → 定理/PO → 证据 对应表齐全
 - [x] PO-1 至 PO-4 与 references/examples.md 示例 A 一致
 - [x] 模型边界如实声明：不含前缀语法、后端语义、读返回内容、错误码、存在性、大小、时序、侧信道
 - [x] 假设账本 10 列齐全（含等级 A-B/独立性）；本 case 无 A 级假设，三项关键假设 A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED、A-IDENTITY-TENANT-TRUSTED 因证据仅 E1 评为 B 级，均登记 owner/证据/有效期
-- [x] 未引用历史上已废弃的 prefix 策略提案（见 references/examples.md 历史说明，仓库资产中不存在该定理名）
+- [x] 未引用历史上已废弃的提案名（见 references/examples.md 历史说明，仓库资产中不存在该定理名）
 
 ### 3.3 G2 — 证据质量
 
 - [x] 公理审计：仅 `propext` / `Classical.choice` / `Quot.sound`，无 `sorryAx`
-- [x] 定理名可检索：本入口引用的 15 条全部存在于 `assets/lean/Contract.lean`（共 41 条）
+- [x] 定理名可检索：本入口引用并 `#print axioms` 的 16 条全部存在于 `assets/lean/Contract.lean`（共 41 条）
 - [x] 证明入口可复跑：`lake build` exit 0（2026-12-04，6 jobs）
 - [x] 覆盖状态如实：modeled=0 / total=0 / vectors=null，标注"未测量"，未冒充覆盖率
 - [x] 未把 Kubernetes 示例的 6/18 覆盖数字挪用至本 case
@@ -55,17 +55,17 @@
 ### 3.4 G3 — 独立性与交付
 
 - [x] lane 结论齐全：V1 logic（通过）、V2 attack（通过，4 类反例闭合 + 1 类模型外登记）、V3 evidence（B 级判据）、V4 ops（附条件）、V5 governance（B）
-- [x] `meta.json` 与证明书、decision、lane 结论四方一致（见 §3.5）
+- [x] `meta.json` 与证明书、decision、lane 结论四方一致（见 §3.4）
 - [x] review 记录了 lane_mode=solo 与 I0，未冒充独立并行
 - [x] 批判性 lane（attack）有实质反例尝试：EX-1 至 EX-5，含模型外未闭合项
 
 ### 3.5 G4 — 结论卡与文件齐全
 
-- [x] 结论卡一页内仅含 claim_status / decision / decision_grade、证明什么/不证明什么、覆盖与边界
-- [x] 14 节齐全，§3.1–3.5 与 §8.1–8.7 子节存在
+- [x] 结论卡一页内仅含 claim_status / decision / deficit 三维与 decision_grade 建议档位、证明什么/不证明什么、覆盖与边界
+- [x] 14 节齐全，§3.1–3.4（§3.5 按需）与 §8.0–8.7 子节存在
 - [x] 结论卡含定理速览 ≤5 条（含"不证明什么"与公理审计）
 - [x] 残余风险每条含 owner、触发条件、复审日期
-- [x] 四项结论表述在 meta / proof-certificate / decision / review 一致
+- [x] 四种结论表述（claim_status / decision / deficit / decision_grade）在 meta / proof-certificate / decision / review 一致
 - [x] `python3 scripts/check_case.py --case examples/tenant-isolation --lean` 通过；`./scripts/check.sh --case examples/tenant-isolation` 通过
 
 ## 4. 评审发现

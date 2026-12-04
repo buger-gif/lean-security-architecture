@@ -50,7 +50,8 @@
 |---|---|---|---|---|
 | claim_status | conditional | §13 / §0 | 三维度表 | 是 |
 | decision | go-with-controls | §13 / §0 | 三维度表 | 是 |
-| decision_grade | B | §13 / §0 | 三维度表 | 是 |
+| deficit | 3 条（台账/证据/复核） | §12 / §13 | 缺口与前置条件 | 是 |
+| decision_grade（建议档位） | B | §13 / §0 | 决策建议档位（非三维度） | 是 |
 | coverage | 6/18，vectors 与 out_of_scope 12 条 | §9 | 覆盖与缺口 | 是 |
 | deficit | 3 条（台账/证据/复核） | §12 / §13 | 关键前置条件 | 是 |
 

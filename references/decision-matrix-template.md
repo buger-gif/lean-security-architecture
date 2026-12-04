@@ -114,40 +114,22 @@
 
 规则：业务轨道不套安全等级；"安全强度 30%"列在业务决策中更名为"约束满足度 30%"，权重不变。详见 [business-constraints.md](business-constraints.md)。
 
-## 9 轻量模式（decision.md 单文件）
+## 9 轻量模式（2 文件契约）
 
-适用：Type2、可逆、无安全证明需求、选项 ≤3。一页写完，结论上限：`claim_status` 只能 `unknown` / `conditional`；`decision_grade` 为 `null` 或最多 C，不得 A/B；无 Lean、无覆盖。
+适用：Type2（可逆 / 低切换成本）、无安全证明需求、选项 ≥3（含 O0）。轻量 case 是**独立的 2 文件契约**：`meta.json` + `decision.md`（`meta.light=true`、`reversibility=type2`、`lean_proof=null`），**不是** 18 文件完整契约的删减版。
 
-````markdown
-# 决策记录：<标题>
+创建与校验：
 
-结论先行：<选 O1 / 不改>，条件：<条件>，证据等级：<EB1/EB2>。
+```bash
+python3 scripts/new_case.py --id <case-id> --title "<标题>" --owner <角色> --out ./cases --light
+./scripts/check.sh --case cases/<case-id> --no-lean      # 或 python3 scripts/check_case.py --case cases/<case-id>
+```
 
-## 1 问题与硬约束
-- 问题：<一句话>
-- 硬约束：<交付时间 / 合规 / 预算，含阈值来源>
-- 可逆性：<type2>
+结论上限：`claim_status` 只能 `conditional` / `unknown`（不得 `proved`）；`decision_grade` 最高 B（需可复用机器检查定理或证据支撑），无证明支撑时 C（常态），`null` 允许，**不得 A**；无 Lean、无覆盖（`coverage` 用 `{modeled:0,total:0,vectors:null,out_of_scope:[]}`）。
 
-## 2 选项
-- O0 <维持现状>：<机制>
-- O1 <最小改动>：<机制>
-- O2 <目标方案>：<机制>
+`decision.md` 固定二级标题：`## 1 决策问题与范围`、`## 2 选项`（必须含 O0 与至少 3 个机制不同选项）、`## 3 五线要点`、`## 4 决策矩阵`（含矩阵表）、`## 5 结论`（含 claim_status/decision/deficit 三维）、`## 6 复审触发`；完整模板见 [examples.md](examples.md) 示例 D 与 [workflows.md](workflows.md) §4。
 
-## 3 矩阵（固定列）
-<同 §3 表头；分数带来源；无 Lean 时安全强度按 EB 证据给分>
-
-## 4 结论与条件
-- 决策：<pilot / go-with-controls>
-- claim_status：<unknown / conditional>
-- 条件：<owner + 到期 + 解除证据>
-- 不覆盖：<模型/证据没覆盖什么>
-
-## 5 复审
-- 触发：<事件 / 日期>
-- Owner：<角色>
-````
-
-轻量模式不产生证明书、`lanes/` 与 Lean 资产；如后续需要 A/B 结论，回完整 case 流程。示例见 [examples.md](examples.md) 示例 D。
+轻量模式不产生证明书、`lanes/` 与 Lean 资产；如后续需要 A 或需要 lanes/证明书的 B，回完整 18/22 文件契约流程。示例见 [examples.md](examples.md) 示例 D。
 
 ## 10 提交前自检
 

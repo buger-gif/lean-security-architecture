@@ -6,14 +6,78 @@ import Scenarios.K8sAdmission
 # 公理审计（自动生成，请勿手工编辑）
 
 本文件由 `scripts/gen_axiom_audit.py --write` 生成；CI 用同脚本的 `--check`
-模式校验它没有过期。覆盖 `assets/lean` 下全部 `theorem`/`lemma` 声明，
-逐条 `#print axioms`。
+模式校验它没有过期。覆盖目标目录下全部 `theorem`/`lemma` 声明：
+先逐条 `#check`（把定理陈述锁进 `statements.lock`），再逐条 `#print axioms`。
 
 允许的公理：`propext`、`Classical.choice`、`Quot.sound`
-出现白名单以外的公理，表示引入了未声明的假设或未闭合的证明占位符。
+出现白名单以外的公理（例如 `sorryAx`、`Lean.ofReduceBool`），表示引入了未声明的
+假设、未闭合的证明占位符或绕过 kernel 的判定。
 -/
 
--- 逐条 `#print axioms`（顺序由 gen_axiom_audit.py 固定，勿手工调整）
+-- 1) 锁定定理陈述：每条定理的 `#check` 输出写入 statements.lock
+#check SecurityArch.Business.high_value_needs_finance
+#check SecurityArch.Business.self_approval_rejected
+#check SecurityArch.Business.demoHigh_no_self
+#check SecurityArch.Business.demoHigh_valid
+#check SecurityArch.Business.demoSelfApproval_rejected
+#check SecurityArch.Business.consume_preserves_cap
+#check SecurityArch.Business.over_quota_rejected
+#check SecurityArch.Business.demo_can_consume
+#check SecurityArch.Business.demo_consume_ok
+#check SecurityArch.Business.ineligible_no_discount
+#check SecurityArch.Business.demo_eligible
+#check SecurityArch.Business.demo_discount
+#check SecurityArch.Business.demoExpired_no_discount
+#check SecurityArch.Kit.forbid_overrides
+#check SecurityArch.Kit.default_deny
+#check SecurityArch.Kit.permit_allows
+#check SecurityArch.Kit.step_iff_raw_authorized
+#check SecurityArch.Kit.wellformed_step_authorized
+#check SecurityArch.Kit.step_authorized
+#check SecurityArch.Kit.no_unauthorized_step
+#check SecurityArch.Kit.unauthorized_no_step
+#check SecurityArch.Kit.reachable_step_authorized
+#check SecurityArch.Kit.cross_tenant_write_impossible
+#check SecurityArch.Kit.cross_tenant_write_no_step
+#check SecurityArch.Kit.cross_tenant_delete_impossible
+#check SecurityArch.Kit.reachable_no_cross_tenant_write
+#check SecurityArch.Kit.read_only_same_tenant
+#check SecurityArch.Kit.cross_tenant_read_impossible
+#check SecurityArch.Kit.read_stutter
+#check SecurityArch.Kit.read_preserves_data
+#check SecurityArch.Kit.write_frame
+#check SecurityArch.Kit.setData_frame
+#check SecurityArch.Kit.write_preserves_subjects
+#check SecurityArch.Kit.write_preserves_objects
+#check SecurityArch.Kit.grant_preserves_objects
+#check SecurityArch.Kit.grant_preserves_data
+#check SecurityArch.Kit.lowEq_refl
+#check SecurityArch.Kit.lowEq_symm
+#check SecurityArch.Kit.lowEq_trans
+#check SecurityArch.Kit.observes_other_tenant_denied
+#check SecurityArch.Kit.other_tenant_change_invisible
+#check SecurityArch.Kit.write_other_tenant_invisible
+#check SecurityArch.Kit.delete_other_tenant_invisible
+#check SecurityArch.Kit.demo_has_write
+#check SecurityArch.Kit.demo_same_tenant
+#check SecurityArch.Kit.demo_step
+#check SecurityArch.Kit.demo_write_changes_observation
+#check SecurityArch.Kit.demo_reachable_step
+#check SecurityArch.Kit.no_cap_no_write
+#check SecurityArch.Kit.empty_policy_denies_all
+#check SecurityArch.Kit.demo_cross_raw
+#check SecurityArch.Kit.demo_cross_unauthorized
+#check SecurityArch.Kit.raw_unauthorized_possible
+#check SecurityArch.Kit.reference_contract
+#check SecurityArch.Scenarios.K8sAdmission.strict_no_escape
+#check SecurityArch.Scenarios.K8sAdmission.strict_not_enabled
+#check SecurityArch.Scenarios.K8sAdmission.strict_blocks_all_modeled_vectors
+#check SecurityArch.Scenarios.K8sAdmission.strict_witness
+#check SecurityArch.Scenarios.K8sAdmission.lax_admits_escape
+#check SecurityArch.Scenarios.K8sAdmission.policies_distinguishable
+#check SecurityArch.Scenarios.K8sAdmission.strict_lax_disjoint
+
+-- 2) 锁定公理依赖：白名单外的公理即失败
 #print axioms SecurityArch.Business.high_value_needs_finance
 #print axioms SecurityArch.Business.self_approval_rejected
 #print axioms SecurityArch.Business.demoHigh_no_self

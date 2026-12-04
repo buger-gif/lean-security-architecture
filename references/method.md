@@ -39,20 +39,20 @@
 
 ### 1.3 结论等级 A / B / C / D
 
-`decision_grade` 是 case 级档位，由**最弱的必要条件**决定，不做加权平均。
+`decision_grade` 是**决策建议档位 A–D**（不是真值等级），由**最弱的必要条件**决定，不做加权平均。
 
 | 等级 | 必要条件（全部满足） | 允许表述 |
 |---|---|---|
-| **A** | `claim_status = proved`；关键 PO 全部 proved 且非空虚、公理审计全绿；覆盖性：向量清单内每条有结论（modeled 或 out-of-scope + 理由 + owner），无空白 unmodeled；A 级假设 ≥E2 且至少一项由 I≥I2 独立验证；非作者评审（I≥I2）+ COI 披露；V4 无阻断缺口；V5 P1–P7 无硬缺口 | "在声明的模型与条件下通过检查"（仅此一句） |
+| **A** | `claim_status = proved`；关键 PO 全部 proved 且非空虚、公理审计全绿；覆盖性：**实测覆盖 100%**（`coverage.measured=true`、`modeled==total>0`、`out_of_scope` 为空；任何 out-of-scope 项即使已登记 owner/理由/到期也最高 B）；A 级假设 ≥E2 且至少一项由 I≥I2 独立验证；非作者评审（I≥I2）+ COI 披露；V4 无阻断缺口；V5 P1–P7 无硬缺口 | "在声明的模型与条件下通过检查"（仅此一句） |
 | **B** | `claim_status ∈ {proved, conditional}`；但至少一项不满足 A：覆盖缺口 / 证据最高 E1 / 独立性 I0–I1 / 关键假设依赖未验证 / 轻量模式 / `lane_mode = solo` | "在声明条件下部分满足"或"有条件通过"；**禁止**写"已证明安全""可上线" |
-| **C** | `claim_status ∈ {inconclusive, unknown}`，或关键证据 `unavailable`，或没有可审的证明 | "未验证，不得据此决策" |
+| **C** | `claim_status = unknown`，或关键证据 `unavailable`，或没有可审的证明（`inconclusive` 只是 lane/G2 判定，不是 claim_status 取值；模型不完整/无证明也归 C） | "未验证，不得据此决策" |
 | **D** | `claim_status = refuted`（模型反例/现实反例/关键假设被反驳），或关键硬约束失败、V4/V5 `fail` | "该选项被排除，原因：<反例或失败项>"；不得复活，除非模型变更且有新证据 |
 
 约束：
 
 1. `decision` 与等级必须相容：只有 A 可 `go`；B 只能 `go-with-controls` / `pilot`；C 只能 `pilot` / `defer`；D 必须 `no-go`。
 2. 等级受**最弱关键线**限制（见 [lanes.md](lanes.md) §1、§7）。
-3. 轻量模式的 `claim_status` 只能是 `proved` / `conditional` / `unknown`；A 级仍要求非作者评审（见 [workflows.md](workflows.md) §4）。
+3. 轻量模式（`meta.light=true`，仅 Type2）的 `claim_status` 只能是 `conditional` / `unknown`，**不得 `proved`**；档位最高 B（需可复用机器检查定理/证据支撑，写"在声明条件下通过检查"），无证明支撑时 C（常态），不得 A（见 [workflows.md](workflows.md) §4）。
 
 ### 1.4 不是认证、不是审计意见
 
@@ -305,7 +305,7 @@ Contract v1.1 的 `Observes t s r : Option (Option String)` 三态（§3.4）描
 ### 8.2 生成与 CI
 
 - `Audit.lean` 由 `scripts/gen_axiom_audit.py` **全量生成**：扫描证明入口里的所有定理声明，为每条输出 `#print axioms`。**禁止手写或手改** `Audit.lean`。
-- `scripts/check.sh` 调 `scripts/gen_axiom_audit.py --check`：重新生成并比对，不一致即失败；随后 `lake build`，并解析审计输出做白名单校验。
+- 审计输出解析 + 公理白名单由 `scripts/gen_axiom_audit.py --check` 校验，`scripts/check.sh` 负责调用：重新生成并比对，不一致即失败；随后 `lake build`。
 - CI / 本地门禁统一走 `./scripts/check.sh`；`--no-lean` 只用于纯文档环境，不能用于声称 A/B 的交付。
 - 证书 §8 必须贴审计命令与结果摘要，并注明定理总数；定理名必须能在 `assets/lean/` 中检索到。
 
@@ -333,14 +333,16 @@ Lean 核心的经典公理只有这三条；其余公理都意味着"引入了�
 6. **低风险且可逆、时间预算很短**：轻量模式足够，不值得形式化。
 7. **需要"代码符合证明"（L3）**：本方法不提供，别用它冒充。
 
-### 9.2 轻量模式
+### 9.2 轻量模式（light）
 
-适用：Type2、可逆、争议不变量只有一两条、单团队内部决策。
+适用：Type2（可逆 / 低切换成本）、可灰度可回滚、争议不变量只有一两条、单团队内部决策。
 
-- 用 `decision.md` 单文件记录（模板见 [workflows.md](workflows.md) §4），不强制 14 节证书，不强制 Lean。
-- `claim_status` 只能是 `proved` / `conditional` / `unknown`；**未运行不能写成 `inconclusive`**（轻量模式没有 lane 运行记录，写 `unknown` 更诚实）。
-- A 级仍要求非作者评审（I≥I2）与假设证据；轻量不等于降低独立性。
-- 不适用：Type1（不可逆）、涉及租户隔离/资金/数据出境等关键不变量、需要 A 级对外结论。
+- 产物是 `meta.json` + `decision.md` 两个文件（`meta.light=true`、`reversibility=type2`、`lean_proof=null`）；不写 14 节证书、不建 `lanes/`、不建 Lean 工程。命令与固定标题见 [workflows.md](workflows.md) §4。
+- `claim_status` 只能是 `conditional` / `unknown`，**不得 `proved`**；等级上限：有可复用机器检查定理或证据支撑可 B（只能写"在声明条件下通过检查"），无证明支撑时 C（常态），不得 A，未评级 `null` 允许。
+- **未运行不能写成 `inconclusive`**（轻量模式没有 lane 运行记录，写 `unknown` 更诚实）；`inconclusive` 只是 lane/G2 判定。
+- 轻量不等于降低独立性：B 档仍需说明证据来源；作者自评不得升档。
+- 不适用：Type1（不可逆 / 高切换成本）、涉及租户隔离/密钥/数据出境等关键不变量、需要 A 级对外结论。
+- 无 Lean 环境时：没有可复用的机器检查定理支撑则最高 C；引用仓库已有 Lean 定理作为证据时可 B。
 
 ---
 

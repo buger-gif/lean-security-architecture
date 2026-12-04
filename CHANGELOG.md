@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (post-review hardening)
+
+- Added a lightweight contract for reversible (Type 2) decisions: `new_case.py
+  --light` produces just `meta.json` + `decision.md`, and `check_case.py`
+  validates the 2-file contract (six headings, O0 baseline, decision matrix,
+  three dimensions, no `proved`/`A`). Quickstarts are now light-first.
+- `check_case.py` now enforces semantic consistency: `proved` requires Lean,
+  grade `A` requires measured 100% coverage with no out-of-scope vectors,
+  `refuted` requires grade `D` and a `no-go`/`defer` decision, and cases without
+  Lean cannot be graded above `C`. Empty files and conclusion cards placed after
+  section 1 are rejected. `--lean` fails with an actionable message when Lean is
+  not installed.
+- `gen_axiom_audit.py` now parses `#print axioms` output, enforces the axiom
+  whitelist, forbids `sorry`/`admit`/`axiom`/`#eval`/`IO` in sources, and
+  records theorem statements in `assets/lean/statements.lock` so silently
+  weakened statements fail the audit. The audit runs on the kit and on every
+  example/case Lean project.
+- `check.sh --full` snapshots protected files before and after Lean builds to
+  detect build-time tampering, and keeps scanning secrets inside fenced code.
+- `coverage.py` pins the shipped vector inventory by SHA-256 and rejects `A`
+  for unmeasured or partially covered decisions.
+- `build_release.py` requires a clean tracked tree, uses `git ls-files` as the
+  archive manifest, and refuses symlinks and credential-like files.
+- Documentation: unified the three result dimensions (`claim_status`,
+  `decision`, `deficit`), redefined decision grades A–D as decision grades rather
+  than truth values, fixed Type 1/Type 2 semantics, removed layer letters that
+  collided with proof strength L0–L3, and rewrote the tenant-isolation
+  certificate's five obligations.
+- `SKILL.md` gained an "AI-native usage principles" section: the workflow is a
+  default path, not a mandatory pipeline; agents scale it to the decision's
+  reversibility and risk, and hard gates only guard outward security claims.
+- Install docs no longer assume a single host path: per-host matrix, archive
+  install, upgrade/uninstall steps, and a release-time `OWNER` placeholder gate.
+
+### Planned
+
+- Host adapters verified for Claude Code, Codex, and Cursor (only DSH is verified
+  end to end in 0.1.0).
+- Windows support: scripts are POSIX-shell based and untested on Windows; use WSL,
+  git-bash, or run the Python scripts directly.
+- Code binding (refinement/DRT) to move model evidence from L2 to L3; out of scope
+  for 0.1.0.
+- Policy translators for common engines (Cedar, OPA/Rego) that map model predicates
+  to enforceable configuration.
+
 ## [0.1.0] - 2026-12-04
 
 Initial public release.

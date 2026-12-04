@@ -3,17 +3,18 @@
 <!--
 谁写：case owner 汇总，各节由对应验证线填写（§5 V1、§7 V3、§8 V1、§9 V2、§10 V2、§11 V3、§12 V5）。
 何时写：建模开始即建骨架，随工作推进逐节填写；定稿在 G4 之前。
-验收标准：14 节编号齐全、无空节；结论卡三维度分离且与 meta.json / decision.md 一致；
+验收标准：14 节编号齐全、无空节；结论卡三维度（claim_status / decision / deficit）分离且与 meta.json / decision.md 一致，decision_grade 单列；
           每条 PO 有定理或明确“未证明”；公理审计有命令与结果；覆盖数字有来源。
 -->
 
-## 0. 结论卡（Conclave Card）
+## 0. 结论卡（Conclusion Card）
 
 | 项 | 值 |
 |---|---|
 | claim_status | `<proved / conditional / refuted / unknown>`（仅模型边界内） |
 | decision | `<go / go-with-controls / pilot / no-go / defer>` |
-| decision_grade | `<A / B / C / D / null>` |
+| deficit | `<缺口数组：gap / owner / due / closing_evidence；无缺口写“无”>` |
+| decision_grade | `<A / B / C / D / null>`（决策建议档位，不是真值等级） |
 | 覆盖 | `<modeled>/<total>`（占 `<百分比>`，来源 `coverage.py`） |
 | 未证 / 未建模 | `<列出编号，不允许写“无”>` |
 | 关键前置条件 | `<P1–P7 中尚未满足的条目>` |
@@ -34,7 +35,7 @@
 - 主张原文（一句话）：<在模型边界内，<范围> 满足 <安全属性>。>
 - 主张的作用域：<具体系统/租户/配置；不写“整个平台”>
 - 主张 **不** 包含：<未建模项、组织流程、合规结论>
-- 证明强度等级：`L?`（L0 无 / L1 论证 / L2 有限模型 + Lean / L3 独立复现）
+- 证明强度等级：`L?`（L0 无机器检查 / L1 模型检查 / L2 机器检查模型但未绑定代码 —— 本仓库上限 / L3 证明与代码绑定 —— out of scope；定义见 [glossary](../../../references/glossary.md)）
 - 为什么该等级足以支撑本决策：<...>
 
 ## 2. 前置条件（Preconditions，P1–P7）
@@ -117,10 +118,10 @@
 
 | ID | 假设 | 影响 PO | 等级 | 证据等级 | 独立性 | 验证方式 | Owner | 失效后果 | 复审日期 |
 |---|---|---|---|---|---|---|---|---|---|
-| H1 | <...> | PO-1 | A | E1 | 自证 | <...> | {{OWNER}} | <...> | {{DATE}} |
-| H2 | <...> | PO-2 | A | E0 | 自证 | <待补> | {{OWNER}} | <...> | {{DATE}} |
+| H1 | <...> | PO-1 | A | E2 | 独立 | <...> | {{OWNER}} | <...> | {{DATE}} |
+| H2 | <...> | PO-2 | A | E1 | 自证 | <待补> | {{OWNER}} | <...> | {{DATE}} |
 
-> 完整账本见 `assumptions.md`；本表只保留影响结论的假设，编号必须一致。
+> 完整账本见 `assumptions.md`；本表只保留影响结论的假设，编号必须一致。等级 A/B 表示结论是否依赖（A=依赖、B=弱依赖），证据等级 E0–E3 独立评价：A 等级假设必须 ≥E2，B 等级 ≥E1。
 
 ## 8. 证明义务（Proof Obligations）
 
@@ -209,7 +210,7 @@ python3 scripts/gen_axiom_audit.py --check
 | E-1 | H1 / PO-1 | E1 | <命令> | `lanes/evidence.md` |
 | E-2 | <...> | E0 | <待补> | <...> |
 
-- 证据与决策等级匹配检查：<A 级要求关键假设 >= E2；当前是否满足>
+- 证据与决策等级匹配检查：<A 档要求关键假设 >= E2 且覆盖实测 100%；当前是否满足>
 
 ## 12. 残余风险（Residual Risk）
 

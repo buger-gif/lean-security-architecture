@@ -2,8 +2,8 @@
 
 - **状态**：已接受（条件性，2026-12-04）
 - **决策主体**：architecture（platform-security、storage-platform、identity、ops 协签）
-- **可逆性**：type2
-- **三维度**：claim_status=conditional，decision=go-with-controls，decision_grade=B
+- **可逆性**：type1（不可逆 / 高切换成本：跨租户隔离）
+- **三维度**：claim_status=conditional，decision=go-with-controls，deficit=覆盖未测量＋三项关键假设仅 E1＋solo I0；**决策建议档位** decision_grade=B（档位非真值等级）
 - **覆盖**：未测量（modeled=0，total=0，vectors=null）
 
 ## 背景

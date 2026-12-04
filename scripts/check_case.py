@@ -3,18 +3,36 @@
 
 Usage:
     python3 scripts/check_case.py --case cases/<case-id>
-    python3 scripts/check_case.py --case <dir> --lean      # require the Lean project
+    python3 scripts/check_case.py --case <dir> --lean      # require + build the Lean project
     python3 scripts/check_case.py --case <dir> --no-lean   # skip `lake build`
 
-Exit codes: 0 = PASS, 1 = FAIL, 2 = bad invocation / missing tooling.
-The check never rewrites the case. It validates:
-  * the 18 contracted files (22 when the Lean project is present/required),
+Exit codes: 0 = PASS, 1 = FAIL, 2 = bad invocation / missing tooling
+(`--lean` without `lake` on PATH exits 2 with an elan install hint).
+
+Two contracts are auto-detected from meta.json:
+  * light case (`"light": true`): the 2-file contract (meta.json + decision.md;
+    no lanes/, no 14-section certificate, no Lean project). decision.md must
+    carry the six fixed `##` headings, an O0 baseline option, a decision
+    matrix table and the three dimensions claim_status / decision / deficit.
+  * full case (light absent/false): the 18 contracted files (22 when the Lean
+    project is present/required).
+
+In both modes the check never rewrites the case. Additional checks:
   * meta.json against assets/schemas/meta.schema.json (stdlib-only subset),
   * enum values / option cards / artifacts consistency,
-  * no unreplaced {{...}} placeholders,
-  * proof-certificate.md has sections 1..14 and a conclusion card,
+  * no unreplaced {{...}} placeholders (light cases also reject <TODO>-style
+    placeholders; generated light templates are complete, not fill-in blanks),
+  * content is non-empty (full files carry substantive bodies, not headers only),
+  * proof-certificate.md has sections 1..14 and a conclusion card placed before
+    the first `## 1` section (a numbered `# 1.` heading is rejected),
   * decision.md states the three dimensions separately,
-  * the Lean project builds when lean/ exists (skipped with a warning if lake is absent).
+  * meta <-> certificate consistency and the claim_status / decision_grade
+    semantics (proved needs a Lean proof, A needs measured 100% coverage,
+    refuted needs D + no-go/defer, no model cannot be graded A/B),
+  * light case semantics (Type2, lean_proof=null, claim_status not proved,
+    decision_grade not A),
+  * the Lean project builds when lean/ exists (skipped with a warning if lake
+    is absent; `--lean` without lake is an environment error, exit 2).
 """
 
 from __future__ import annotations
@@ -58,6 +76,45 @@ LEAN_REQUIRED_FILES = [
     "lean/Contract.lean",
     "lean/Proof.lean",
 ]
+
+# Light mode (meta.light=true) is the independent 2-file Type2 contract.
+LIGHT_REQUIRED_FILES = [
+    "meta.json",
+    "decision.md",
+]
+
+# Fixed second-level headings of a light decision.md. Order is not enforced
+# (the record may be reordered), but every heading must be present verbatim.
+LIGHT_REQUIRED_HEADINGS = [
+    "## 1 决策问题与范围",
+    "## 2 选项",
+    "## 3 五线要点",
+    "## 4 决策矩阵",
+    "## 5 结论",
+    "## 6 复审触发",
+]
+
+# Placeholders that must not survive into a generated light case. The light
+# templates are complete records; only the full templates keep <...> blanks.
+LIGHT_PLACEHOLDER_RE = re.compile(
+    r"<\s*(?:TODO|TBD|FIXME|FILL|fill[_ -]?me|case[_ -]?id|title|owner|date|"
+    r"proved|conditional|refuted|unknown|decision|decision_grade|claim_status|"
+    r"status|value|待填|待定|补全)[^<>\n]{0,64}>",
+    re.IGNORECASE,
+)
+
+LIGHT_ALLOWED_CLAIM_STATUS = {"conditional", "unknown"}
+
+# Substantive-content floors (characters left after dropping heading lines and
+# all whitespace). These reject header-only shells that pass the file-presence
+# check while saying nothing.
+CONTENT_MIN_DEFAULT = 120
+CONTENT_MIN_BY_FILE = {
+    "proof-certificate.md": 800,
+}
+CONTENT_MIN_LANES = 200
+CONTENT_MIN_OPTION_CARD = 150
+CONTENT_MIN_LIGHT_DECISION = 400
 
 # Tolerant section matcher: index -> keyword that may appear in a heading instead
 # of the canonical number (SPEC F allows rewording the title, not dropping it).
@@ -120,6 +177,17 @@ def validate_instance(instance: object, schema: dict, path: str = "$") -> list[s
     errors: list[str] = []
     if not isinstance(schema, dict):
         return errors
+
+    # draft-07 combinators used by meta.schema.json to switch the file-count
+    # contract for light cases (allOf + if/then/else).
+    if "allOf" in schema:
+        for subschema in schema["allOf"]:
+            errors.extend(validate_instance(instance, subschema, path))
+    if "if" in schema:
+        condition_errors = validate_instance(instance, schema["if"], path)
+        branch = "then" if not condition_errors else "else"
+        if isinstance(schema.get(branch), dict):
+            errors.extend(validate_instance(instance, schema[branch], path))
 
     if "const" in schema and instance != schema["const"]:
         errors.append(f"{path}: expected const {schema['const']!r}, got {instance!r}")
@@ -255,10 +323,123 @@ def _check_lean_build(case_dir: Path) -> tuple[bool, str]:
 
 
 # --------------------------------------------------------------------------- #
+# Content / semantic helpers
+# --------------------------------------------------------------------------- #
+
+def _body_chars(text: str) -> int:
+    """Characters left after dropping heading lines and all whitespace."""
+    body = "\n".join(
+        line for line in text.splitlines() if re.match(r"^#{1,6}\s", line) is None
+    )
+    return len(re.sub(r"\s+", "", body))
+
+
+def _content_minimum(relative: str) -> int:
+    if relative.startswith("lanes/"):
+        return CONTENT_MIN_LANES
+    if relative.startswith("options/"):
+        return CONTENT_MIN_OPTION_CARD
+    return CONTENT_MIN_BY_FILE.get(relative, CONTENT_MIN_DEFAULT)
+
+
+def _coverage_measured(case_dir: Path) -> bool | None:
+    """Return coverage.py's measured flag, or None when it cannot be computed.
+
+    The "not measured" definition (coverage.vectors == null with modeled==total==0)
+    lives in scripts/coverage.py; reuse it instead of copying the tuple rule.
+    """
+    try:
+        scripts_dir = str(REPO_ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import coverage as coverage_engine  # local module, not the PyPI package
+        data = coverage_engine.parse_vectors(coverage_engine.resolve_vectors(None))
+        _errors, measured = coverage_engine.check_case(case_dir, data)
+        return bool(measured)
+    except (OSError, ValueError, ImportError, AttributeError):
+        return None
+
+
+_DIMENSION_ALIASES = {
+    "claim_status": {
+        "proved": ("已证明", "证明成立"),
+        "conditional": ("有条件", "条件成立", "条件下"),
+        "refuted": ("已反驳", "反驳"),
+        "unknown": ("未知", "未验证"),
+    },
+    "decision": {
+        "go": ("采用",),
+        "go-with-controls": ("带控制", "控制后"),
+        "pilot": ("试点",),
+        "no-go": ("不采用", "否决", "不上线"),
+        "defer": ("推迟", "延期", "暂缓"),
+    },
+    "decision_grade": {
+        grade: (f"{grade} 级", f"{grade}级") for grade in ("A", "B", "C", "D")
+    },
+}
+
+
+def _has_table_row(text: str) -> bool:
+    """True when the text carries a markdown table row (the card is a table)."""
+    return any(line.strip().startswith("|") for line in text.splitlines())
+
+
+def _dimension_value(text: str, dimension: str, value: object) -> bool:
+    """Fuzzy-match a meta dimension value in free text (English token or CN alias)."""
+    if value is None:
+        return True
+    token = str(value)
+    if re.search(rf"(?<![_A-Za-z0-9-]){re.escape(token)}(?![_A-Za-z0-9-])", text):
+        return True
+    for alias in _DIMENSION_ALIASES.get(dimension, {}).get(token, ()):
+        if alias in text:
+            return True
+    return False
+
+
+def _check_light_decision(decision_text: str, meta: dict | None, record) -> None:
+    """The 2-file contract for decision.md (light mode)."""
+    body = _body_chars(decision_text)
+    record(body >= CONTENT_MIN_LIGHT_DECISION,
+           f"light decision.md has substantive content ({body} >= {CONTENT_MIN_LIGHT_DECISION} chars)")
+    normalized = [re.sub(r"\s+", " ", line.strip()) for line in decision_text.splitlines()]
+    missing_headings = [
+        heading for heading in LIGHT_REQUIRED_HEADINGS if heading not in normalized
+    ]
+    record(not missing_headings,
+           "light decision.md has the six fixed headings"
+           + (f"; missing: {missing_headings}" if missing_headings else ""))
+    record(re.search(r"(?<![A-Za-z0-9])O0(?![A-Za-z0-9])", decision_text) is not None,
+           "light decision.md names the baseline option O0 (or O0-status-quo)")
+    matrix_rows = sum(
+        1 for line in decision_text.splitlines() if line.strip().startswith("|")
+    )
+    record(matrix_rows >= 3,
+           f"light decision.md contains a decision-matrix table ({matrix_rows} '|' row(s) >= 3)")
+    record("claim_status" in decision_text
+           and _standalone_token(decision_text, "decision")
+           and "deficit" in decision_text,
+           "light decision.md states claim_status / decision / deficit separately")
+    if meta is not None:
+        claim = meta.get("claim_status")
+        decision = meta.get("decision")
+        grade = meta.get("decision_grade")
+        record(_dimension_value(decision_text, "claim_status", claim),
+               f"light decision.md states claim_status={claim!r} matching meta")
+        record(_dimension_value(decision_text, "decision", decision),
+               f"light decision.md states decision={decision!r} matching meta")
+        if grade is not None:
+            record(_dimension_value(decision_text, "decision_grade", grade),
+                   f"light decision.md states decision_grade={grade!r} matching meta")
+
+
+# --------------------------------------------------------------------------- #
 # Checks
 # --------------------------------------------------------------------------- #
 
-def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False) -> tuple[bool, list[str]]:
+def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False,
+               expected_name: str | None = None) -> tuple[bool, list[str]]:
     lines: list[str] = []
     failures = 0
 
@@ -268,36 +449,56 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
         if not ok:
             failures += 1
 
+    def info(message: str) -> None:
+        lines.append("INFO: " + message)
+
     if not case_dir.is_dir():
         lines.append(f"FAIL: case directory not found: {case_dir}")
         return False, lines
 
-    lean_mode = (case_dir / "lean").is_dir() or require_lean
-    required = list(CASE_REQUIRED_FILES)
-    if lean_mode:
-        required += LEAN_REQUIRED_FILES
+    # Read meta first: it selects the light 2-file contract vs the full one.
+    meta_path = case_dir / "meta.json"
+    meta: dict | None = None
+    meta_problem = ""
+    if meta_path.is_file():
+        try:
+            loaded = json.loads(_read_text(meta_path))
+            if isinstance(loaded, dict):
+                meta = loaded
+            else:
+                meta_problem = "top-level JSON value must be an object"
+        except json.JSONDecodeError as exc:
+            meta_problem = str(exc)
+    light_mode = meta is not None and meta.get("light") is True
+
+    if light_mode:
+        required = list(LIGHT_REQUIRED_FILES)
+        lean_mode = False
+        info("light case (meta.light=true): 2-file contract; lanes/, 14-section certificate and lean/ are not required")
+    else:
+        lean_mode = (case_dir / "lean").is_dir() or require_lean
+        required = list(CASE_REQUIRED_FILES)
+        if lean_mode:
+            required += LEAN_REQUIRED_FILES
 
     missing = [rel for rel in required if not (case_dir / rel).is_file()]
     record(not missing, "required files present "
            f"({len(required) - len(missing)}/{len(required)})"
            + (f"; missing: {', '.join(missing)}" if missing else ""))
 
-    if lean_mode and not (case_dir / "lean").is_dir():
-        record(False, "lean/ directory is required but missing")
-    if not lean_mode:
-        lines.append("INFO: no lean/ project (plain-text case, 18 files)")
+    if not light_mode:
+        if lean_mode and not (case_dir / "lean").is_dir():
+            record(False, "lean/ directory is required but missing")
+        if not lean_mode:
+            info("no lean/ project (plain-text case, 18 files)")
 
     # --- meta.json ---------------------------------------------------------
-    meta_path = case_dir / "meta.json"
-    meta: dict | None = None
-    if not meta_path.is_file():
-        record(False, "meta.json present")
+    if meta is not None:
+        record(True, "meta.json parses as JSON")
+    elif meta_path.is_file():
+        record(False, f"meta.json is not valid JSON: {meta_problem}")
     else:
-        try:
-            meta = json.loads(_read_text(meta_path))
-            record(True, "meta.json parses as JSON")
-        except json.JSONDecodeError as exc:
-            record(False, f"meta.json is not valid JSON: {exc}")
+        record(False, "meta.json present")
     if meta is not None:
         try:
             schema_errors = validate_instance(meta, load_schema())
@@ -305,15 +506,18 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             schema_errors = [f"cannot load schema: {exc}"]
         record(not schema_errors, "meta.json matches meta.schema.json"
                + ("" if not schema_errors else ":\n    " + "\n    ".join(schema_errors[:20])))
-        record(meta.get("case_id") == case_dir.name,
-               f"meta.case_id == directory name ({meta.get('case_id')!r} vs {case_dir.name!r})")
+        case_name = expected_name or case_dir.name
+        record(meta.get("case_id") == case_name,
+               f"meta.case_id == directory name ({meta.get('case_id')!r} vs {case_name!r})")
         declared_lean = bool(meta.get("lean_proof"))
         record(declared_lean == bool((case_dir / "lean").is_dir()),
                f"meta.lean_proof ({declared_lean}) matches lean/ present ({(case_dir / 'lean').is_dir()})")
         coverage = meta.get("coverage") or {}
         modeled, total = coverage.get("modeled"), coverage.get("total")
         record(
-            isinstance(modeled, int) and isinstance(total, int) and 0 <= modeled <= total,
+            isinstance(modeled, int) and not isinstance(modeled, bool)
+            and isinstance(total, int) and not isinstance(total, bool)
+            and 0 <= modeled <= total,
             f"meta.coverage modelled={modeled!r} total={total!r} is consistent",
         )
         record(
@@ -321,26 +525,44 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             "meta.created_at <= meta.updated_at",
         )
 
-    # --- options -----------------------------------------------------------
-    option_cards = sorted(
-        path.relative_to(case_dir).as_posix()
-        for path in (case_dir / "options").rglob("option-card.md")
-    ) if (case_dir / "options").is_dir() else []
-    record(len(option_cards) >= 3, f"at least 3 option cards on disk ({len(option_cards)} found)")
-    record(any("O0" in card for card in option_cards), "baseline option O0 exists on disk")
-    empty_option_dirs = sorted(
-        path.name for path in (case_dir / "options").iterdir()
-        if path.is_dir() and not (path / "option-card.md").is_file()
-    ) if (case_dir / "options").is_dir() else []
-    record(not empty_option_dirs,
-           "every options/<O*> directory has an option-card.md"
-           + (f"; missing: {empty_option_dirs}" if empty_option_dirs else ""))
-    if meta is not None:
-        declared_options = meta.get("options") or []
-        record(sorted(declared_options) == option_cards,
-               "meta.options matches option cards on disk"
-               + ("" if sorted(declared_options) == option_cards
-                  else f"; declared={declared_options} disk={option_cards}"))
+    # --- light-mode semantics (P0: the 2-file contract) -------------------
+    decision_path = case_dir / "decision.md"
+    decision_text = _read_text(decision_path) if decision_path.is_file() else ""
+    if meta is not None and light_mode:
+        record(meta.get("lean_proof") is None, "light case declares lean_proof=null (no Lean project)")
+        record(meta.get("reversibility") == "type2",
+               f"light case reversibility is type2 (got {meta.get('reversibility')!r})")
+        claim = meta.get("claim_status")
+        record(claim in LIGHT_ALLOWED_CLAIM_STATUS,
+               f"light case claim_status is conditional/unknown (got {claim!r}; "
+               "proved needs the full contract)")
+        grade = meta.get("decision_grade")
+        record(grade != "A", f"light case decision_grade is not A (got {grade!r})")
+        record(not (case_dir / "lanes").is_dir() and not (case_dir / "options").is_dir()
+               and not (case_dir / "lean").is_dir(),
+               "light case has no lanes/, options/ or lean/ project")
+
+    # --- options (full contract) ------------------------------------------
+    if not light_mode:
+        option_cards = sorted(
+            path.relative_to(case_dir).as_posix()
+            for path in (case_dir / "options").rglob("option-card.md")
+        ) if (case_dir / "options").is_dir() else []
+        record(len(option_cards) >= 3, f"at least 3 option cards on disk ({len(option_cards)} found)")
+        record(any("O0" in card for card in option_cards), "baseline option O0 exists on disk")
+        empty_option_dirs = sorted(
+            path.name for path in (case_dir / "options").iterdir()
+            if path.is_dir() and not (path / "option-card.md").is_file()
+        ) if (case_dir / "options").is_dir() else []
+        record(not empty_option_dirs,
+               "every options/<O*> directory has an option-card.md"
+               + (f"; missing: {empty_option_dirs}" if empty_option_dirs else ""))
+        if meta is not None:
+            declared_options = meta.get("options") or []
+            record(sorted(declared_options) == option_cards,
+                   "meta.options matches option cards on disk"
+                   + ("" if sorted(declared_options) == option_cards
+                      else f"; declared={declared_options} disk={option_cards}"))
 
     # --- artifacts ---------------------------------------------------------
     if meta is not None:
@@ -364,40 +586,134 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
     record(not leaked, "no unreplaced {{...}} placeholders"
            + (f"; files: {leaked}" if leaked else ""))
 
-    # --- proof certificate -------------------------------------------------
-    cert_path = case_dir / "proof-certificate.md"
-    if cert_path.is_file():
-        cert_text = _read_text(cert_path)
-        cert_lines = cert_text.splitlines()
-        headings = _headings(cert_lines)
-        missing_sections = [
-            number for number, keyword in CERT_SECTIONS.items()
-            if not _has_section(headings, number, keyword)
-        ]
-        record(not missing_sections,
-               "proof-certificate.md has sections 1..14"
-               + (f"; missing/unnumbered: {missing_sections}" if missing_sections else ""))
-        card_end = len(cert_lines)
-        for index, line in enumerate(cert_lines):
-            if re.match(r"^##\s+1[.、,，:：\s]", line.strip()):
-                card_end = index
-                break
-        card_text = "\n".join(cert_lines[:card_end])
-        record("claim_status" in card_text, "certificate conclusion card states claim_status")
-        record(_standalone_token(card_text, "decision"), "certificate conclusion card states decision")
-        record("decision_grade" in card_text, "certificate conclusion card states decision_grade")
-    else:
-        record(False, "proof-certificate.md present")
+    # --- proof certificate / conclusion card (full contract only) ---------
+    card_text = ""
+    if not light_mode:
+        cert_path = case_dir / "proof-certificate.md"
+        if cert_path.is_file():
+            cert_text = _read_text(cert_path)
+            cert_lines = cert_text.splitlines()
+            headings = _headings(cert_lines)
+            missing_sections = [
+                number for number, keyword in CERT_SECTIONS.items()
+                if not _has_section(headings, number, keyword)
+            ]
+            record(not missing_sections,
+                   "proof-certificate.md has sections 1..14"
+                   + (f"; missing/unnumbered: {missing_sections}" if missing_sections else ""))
+            h1_numbered = [
+                index for index, line in enumerate(cert_lines)
+                if re.match(r"^#\s+1[.、,，:：\s]", line.strip())
+            ]
+            record(not h1_numbered,
+                   "numbered certificate sections use '## 1' (a '# 1.' heading is not allowed)")
+            card_end = len(cert_lines)
+            for index, line in enumerate(cert_lines):
+                if re.match(r"^##\s+1[.、,，:：\s]", line.strip()):
+                    card_end = index
+                    break
+            card_text = "\n".join(cert_lines[:card_end])
+            record("claim_status" in card_text, "certificate conclusion card states claim_status")
+            record(_standalone_token(card_text, "decision"), "certificate conclusion card states decision")
+            record("decision_grade" in card_text, "certificate conclusion card states decision_grade")
+            record(
+                card_end < len(cert_lines) and "claim_status" in card_text
+                and _standalone_token(card_text, "decision")
+                and "decision_grade" in card_text
+                and _has_table_row(card_text),
+                "conclusion card (three-dimension table row) appears before the first '## 1' section",
+            )
+        else:
+            record(False, "proof-certificate.md present")
 
     # --- decision page -----------------------------------------------------
-    decision_path = case_dir / "decision.md"
     if decision_path.is_file():
-        decision_text = _read_text(decision_path)
-        record("claim_status" in decision_text, "decision.md states claim_status")
-        record(_standalone_token(decision_text, "decision"), "decision.md states decision")
-        record("decision_grade" in decision_text, "decision.md states decision_grade")
+        if light_mode:
+            _check_light_decision(decision_text, meta, record)
+        else:
+            record("claim_status" in decision_text, "decision.md states claim_status")
+            record(_standalone_token(decision_text, "decision"), "decision.md states decision")
+            record("decision_grade" in decision_text, "decision.md states decision_grade")
     else:
         record(False, "decision.md present")
+
+    # --- light-mode placeholders (generated light cases are complete) -----
+    if light_mode and decision_path.is_file():
+        leftovers = sorted({match.group(0) for match in LIGHT_PLACEHOLDER_RE.finditer(decision_text)})
+        record(not leftovers,
+               "light decision.md has no unfilled <...> placeholders"
+               + (f"; found: {leftovers[:5]}" if leftovers else ""))
+
+    # --- full-case content depth (P0: reject header-only shells) ----------
+    if not light_mode:
+        thin: list[str] = []
+        for relative in CASE_REQUIRED_FILES:
+            path = case_dir / relative
+            if not path.is_file():
+                continue
+            size = _body_chars(_read_text(path))
+            minimum = _content_minimum(relative)
+            if size < minimum:
+                thin.append(f"{relative} ({size} < {minimum})")
+        record(not thin,
+               "required case files carry substantive content"
+               + (f"; too thin: {', '.join(thin)}" if thin else "")
+               + " (>=120 chars; proof-certificate >=800; lanes >=200; option cards >=150)")
+
+    # --- meta <-> certificate consistency (full cases) --------------------
+    if not light_mode and meta is not None and card_text:
+        claim = meta.get("claim_status")
+        decision = meta.get("decision")
+        grade = meta.get("decision_grade")
+        record(_dimension_value(card_text, "claim_status", claim),
+               f"certificate card claim_status matches meta ({claim!r})")
+        record(_dimension_value(card_text, "decision", decision),
+               f"certificate card decision matches meta ({decision!r})")
+        if grade is not None:
+            record(_dimension_value(card_text, "decision_grade", grade),
+                   f"certificate card decision_grade matches meta ({grade!r})")
+
+    # --- semantic consistency of the three dimensions ---------------------
+    if not light_mode and meta is not None:
+        claim = meta.get("claim_status")
+        decision = meta.get("decision")
+        grade = meta.get("decision_grade")
+        lean_declared = meta.get("lean_proof")
+        proof_entry = (case_dir / "lean" / "Proof.lean").is_file()
+        coverage = meta.get("coverage") or {}
+        modeled = coverage.get("modeled")
+        total = coverage.get("total")
+        out_of_scope = coverage.get("out_of_scope") or []
+
+        if claim == "proved":
+            record(lean_declared is True and proof_entry,
+                   "claim_status=proved requires lean_proof=true and lean/Proof.lean")
+        else:
+            record(True, f"claim_status={claim!r}: proved-requires-Lean rule not triggered")
+        if grade == "A":
+            measured = _coverage_measured(case_dir)
+            covered = (
+                measured is True
+                and isinstance(modeled, int) and not isinstance(modeled, bool)
+                and isinstance(total, int) and not isinstance(total, bool)
+                and total > 0 and modeled == total and not out_of_scope
+            )
+            record(claim == "proved" and lean_declared is True and proof_entry and covered,
+                   "decision_grade=A requires proved + Lean proof + measured 100% coverage "
+                   "(modeled==total>0, no out_of_scope vectors)")
+        else:
+            record(True, f"decision_grade={grade!r}: A-grade coverage rule not triggered")
+        if claim == "refuted":
+            record(grade == "D" and decision in {"no-go", "defer"},
+                   "claim_status=refuted requires decision_grade=D and decision in {no-go, defer}")
+        else:
+            record(True, f"claim_status={claim!r}: refuted rule not triggered")
+        if lean_declared is None and grade in {"A", "B"}:
+            record(False, f"lean_proof is null but decision_grade={grade!r}: "
+                          "no model => no A/B grade (use C or null)")
+        else:
+            record(True, f"lean_proof={lean_declared!r} / decision_grade={grade!r}: "
+                         "no-model grade rule not triggered")
 
     # --- lean project ------------------------------------------------------
     if lean_mode and (case_dir / "lean").is_dir():
@@ -406,7 +722,7 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             lakefile_text = _read_text(lakefile)
             record("Proof" in lakefile_text, "lean/lakefile.toml defines the Proof target")
         if skip_lean_build:
-            lines.append("INFO: lake build skipped (--no-lean)")
+            info("lake build skipped (--no-lean)")
         else:
             ok, message = _check_lean_build(case_dir)
             record(ok, message)
@@ -422,6 +738,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-lean", action="store_true",
                         help="do not build lean/ even when it exists")
     args = parser.parse_args(argv)
+
+    if args.lean and not _lake_available():
+        print(
+            "ERROR: --lean requires the Lean toolchain, but `lake` was not found on PATH.\n"
+            "  install elan (https://github.com/leanprover/elan):\n"
+            "    curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y\n"
+            "  or rerun with --no-lean to skip the Lean build",
+            file=sys.stderr,
+        )
+        return 2
 
     case_dir = Path(args.case).expanduser().resolve()
     ok, lines = run_checks(case_dir, args.lean, skip_lean_build=args.no_lean)

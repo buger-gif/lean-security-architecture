@@ -79,7 +79,7 @@
 
 ## 3. 设计图
 
-### 3.1 设计图（含信任边界与编号数据流）
+设计图（组件、信任边界与编号数据流；图元素与 §3.1–§3.4 表格一一对应）：
 
 ```mermaid
 graph TD
@@ -95,7 +95,7 @@ graph TD
   C6 -.->|"B4 变更边界"| C3
 ```
 
-### 3.2 组件
+### 3.1 组件
 
 | 编号 | 组件 | 职责 | 模型内对应 |
 |---|---|---|---|
@@ -106,7 +106,7 @@ graph TD
 | C5 | 审计日志 | 记录拒绝/允许事件 | `Observes` 的 `denied` 标签 |
 | C6 | 控制面配置发布 | 版本化发布并支持回滚 | 模型外（配置冻结假设 B-POLICY-FREEZE） |
 
-### 3.3 信任边界
+### 3.2 信任边界
 
 | 编号 | 边界 | 说明 |
 |---|---|---|
@@ -115,7 +115,7 @@ graph TD
 | B3 | PEP → 后端 | 后端只信任平台凭据与解析后的命名空间，不信任调用方参数（模型外，B-BACKEND-ISOLATION） |
 | B4 | 控制面 → PEP | 配置变更必须审批、灰度、可回滚（B-POLICY-FREEZE） |
 
-### 3.4 编号数据流
+### 3.3 编号数据流
 
 | 编号 | 数据流 | 模型内是否覆盖 |
 |---|---|---|
@@ -126,7 +126,7 @@ graph TD
 | F5 | 后端返回内容/错误码给调用方 | 不覆盖（模型外；转 RR-3） |
 | F6 | 控制面发布映射变更（审批/回滚） | 不覆盖（配置冻结假设 B-POLICY-FREEZE） |
 
-### 3.5 图元素 → 模型 → 定理/PO → 证据
+### 3.4 图元素 → 模型 → 定理/PO → 证据
 
 | 图元素 | 模型元素 | 定理 / PO | 证据 |
 |---|---|---|---|
@@ -206,32 +206,62 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 
 ## 8. 证明义务（五项 + 审计 + 入口）
 
-### 8.1 完全中介（PO-1）
+### 8.0 PO 索引（供 §10 / §11 引用；义务正文见 §8.1–8.5）
 
-**结论：模型内通过。** `wellformed_step_authorized` 表明良构策略下的授权迁移可执行；`Step` 定义只允许经 `Authorized` 的迁移。对应真实的"完全中介"是假设 A-COMPLETE-MEDIATION，证据 E1，**未证明**。
+| PO | 义务 | 模型内结论 | 引用定理 | 模型外依赖 |
+|---|---|---|---|---|
+| PO-1 | 完全中介：`Step` 只经 `Authorized` | 模型内通过 | `wellformed_step_authorized`、`step_iff_raw_authorized` | A-COMPLETE-MEDIATION（E1，未证明） |
+| PO-2 | 契约等价：`Step ↔ RawStep ∧ Authorized` 为唯一安全谓词 | 通过 | `step_iff_raw_authorized`、`reference_contract` | A-PREFIX-MAP-CONTROLLED（E1） |
+| PO-3 | 跨租户写/删不可达 | 通过（单步 + 任意可达状态） | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write`、`cross_tenant_delete_impossible` | A-COMPLETE-MEDIATION、A-PREFIX-MAP-CONTROLLED |
+| PO-4 | 跨租户读不可达 | 通过 | `read_only_same_tenant`、`cross_tenant_read_impossible` | A-IDENTITY-TENANT-TRUSTED（E1） |
 
-### 8.2 契约等价（PO-2）
+### 8.1 充分性（Goal_formal ↔ Goal_natural）
 
-**结论：模型内通过。** `step_iff_raw_authorized` 给出 `Step ↔ RawStep ∧ Authorized`，即唯一安全谓词；`call` 事件永不授权。真实实现是否符合该契约，属模型外（A-COMPLETE-MEDIATION / A-PREFIX-MAP-CONTROLLED）。
+- **Goal_natural**：租户 A 的主体不能写、读、删除租户 B 的对象；任何执行序列之后该性质仍成立。
+- **Goal_formal**：在 `Reachable` 状态下，任何对象操作的 `Step` 都要求 `SameTenant` 成立——单步由 `cross_tenant_write_impossible` / `cross_tenant_delete_impossible` / `read_only_same_tenant` 排除，历史状态由 `reachable_no_cross_tenant_write` 排除，读的另一侧由 `cross_tenant_read_impossible` 排除。
+- **映射缺口**：自然语言中的"对象"在模型里抽象为租户属性与数据；前缀语法、后端命名空间、内容级泄漏（错误码、存在性、时序）不在模型内（§6.3），由假设与 RR-1/RR-3 承担。
+- **结论**：模型内充分性成立（E2 可复跑）；真实系统充分性依赖 A-COMPLETE-MEDIATION 等 E1 假设，**未证明**。
 
-### 8.3 隔离不变量（PO-3）
+### 8.2 覆盖性（攻击向量枚举与覆盖状态）
 
-**结论：模型内通过。** `cross_tenant_write_impossible` 单步不可达；`reachable_no_cross_tenant_write` 对任意 `Reachable` 状态成立，排除"历史状态已被污染"的绕行。删除对称由 `cross_tenant_delete_impossible` 覆盖。
+- 攻击向量枚举：跨租户写、跨租户读、跨租户删除、无能力写入、空策略放行、前缀重新映射（模型外）——EX-1 至 EX-5 逐条登记（§10）。
+- 覆盖状态：**未测量**（`meta.coverage` 为 0/0、`vectors=null`），§9 列出 5 类未覆盖类别及 owner/补齐方式。
+- **结论**：覆盖性**不成立**（未测量）；该项是等级 B"一侧不足"的组成部分，不得写成覆盖率或通过率。
 
-### 8.4 读隔离（PO-4）
+### 8.3 可实现性（E⊨A，逐条证据等级）
 
-**结论：模型内通过。** `read_only_same_tenant` 表明任何读迁移都要求同租户；`cross_tenant_read_impossible` 给出无迁移的排除形式。读返回内容不在模型内，见 §12 RR-3。
+| 假设 | 证据等级 | 独立性 | 是否支撑结论 |
+|---|---|---|---|
+| A-COMPLETE-MEDIATION | E1 | I0 | 仅满足 B 级门槛，未达 A 级（≥E2） |
+| A-PREFIX-MAP-CONTROLLED | E1 | I0 | 同上 |
+| A-IDENTITY-TENANT-TRUSTED | E1 | I0 | 同上 |
+| B-BACKEND-ISOLATION | E0 | I0 | 不支撑结论，转 RR-1 |
+| B-POLICY-FREEZE | E1 | I0 | 支撑复算条件 |
 
-### 8.5 非空性与守卫必要性
+- 模型内可实现性：`Step` / `Reachable` 在 Lean 中实际构造，"模型可表达"由 `demo_step` 等非空性 witness 证明（§8.5）。
+- **结论**：模型内可实现性成立；外部假设可实现性**部分成立**（三项关键假设 E1、一项 E0），未达 A 级证据要求。
 
-**结论：通过。** `demo_step`/`demo_reachable_step` 证明模型存在合法可达迁移（非空）；`raw_unauthorized_possible`/`demo_cross_unauthorized` 证明未授权迁移可陈述但被 `Authorized` 拒绝（守卫必要）。这排除了"全量拒绝换取安全"的平凡解。
+### 8.4 无害性（新增攻击面 / 权限 / 网络路径 / 可用性 + 不变量保持）
+
+- **新增攻击面**：PEP 成为所有对象流量的单点与性能瓶颈（RR-4）；审计日志通道成为新依赖（告警与日审，RR-2）。
+- **新增权限**：部署 PEP、修改前缀↔租户映射、调整策略需要运维权限，已用双人复核、版本化发布与变更窗口约束。
+- **新增网络路径**：对象读写由"直连后端"变为"经 PEP 一跳"，增加延迟与故障域；未新增绕过 PEP 的直连通道（H-4）。
+- **可用性**：PEP 故障时降级为拒绝，不降级为放行（RR-4）；容量与 SLO 需评审。
+- **不变量保持**：跨租户写/读/删不可达在任意 `Reachable` 状态保持（`reachable_no_cross_tenant_write`），拒绝可观测（`observes_other_tenant_denied`），且不破坏 `no_cap_no_write`、`empty_policy_denies_all` 等既有排除性。
+- **结论**：模型内无损；模型外新增面均有 owner 与残余风险编号，未发现"为修复一处而引入更大攻击面"的证据。
+
+### 8.5 非空虚性（witness 存在 + 区分 witness）
+
+- **witness 存在**：`demo_step` 与 `demo_reachable_step` 表明 `demoState` 下存在合法可达迁移，安全不是"因为无任何操作可达"。
+- **区分 witness**：`raw_unauthorized_possible` 与 `demo_cross_unauthorized` 表明未授权迁移可陈述，但被 `Authorized` 拒绝；坏行为与好行为可区分，排除"全量拒绝"的平凡解。
+- **结论**：通过；非空虚性同时约束审计——若模型退化为全拒绝，上述区分 witness 会失败。
 
 ### 8.6 公理审计
 
-- 命令：`cd examples/tenant-isolation/lean && lake build`；证明入口对 15 条引用定理逐条 `#print axioms`。
+- 命令：`cd examples/tenant-isolation/lean && lake build`；证明入口对 16 条引用定理逐条 `#print axioms`。
 - 结果（2026-12-04，exit 0）：全部输出均为 `depends on axioms: [propext, Classical.choice, Quot.sound]`，或"不依赖公理"；**无 `sorryAx`、无自定义公理**。
 - 白名单：仅 `propext`、`Classical.choice`、`Quot.sound`（与 AGENTS R2 一致）。
-- 定理计数核对：`assets/lean/Contract.lean` 共 41 条 theorem/lemma（`grep -c "theorem\|lemma"`）；本证明入口引用其中 15 条，均可检索到。
+- 定理计数核对：`assets/lean/Contract.lean` 共 41 条 theorem/lemma（`grep -c "theorem\|lemma"`）；本证明入口引用其中 16 条，均可检索到。
 
 ### 8.7 证明入口
 
@@ -287,13 +317,15 @@ Contract v1.1（`assets/lean/Contract.lean`，namespace `SecurityArch.Kit`）：
 
 ## 13. 结论
 
-### 13.1 三维度
+### 13.1 结论三维度与建议档位
 
 | 维度 | 结论 | 依据 |
 |---|---|---|
 | claim_status | conditional | 模型内 PO-1 至 PO-4 通过（E2）；模型外条件未闭环 |
 | decision | go-with-controls | O1 通过硬约束、加权分 3.60；与补偿控制及补证计划绑定 |
-| decision_grade | B | 一侧不足：覆盖未测量 + 三项关键假设仅 E1（按规则评为 B 级，无 A 级假设）+ solo I0 |
+| deficit | 3 项未关闭：覆盖未测量（owner architecture，2027-06-04）、三项关键假设仅 E1（owner platform-security，2027-06-04）、solo I0 无独立评审（owner governance，2027-03-04） | §9、§7、§12；数组见 `meta.json` 的 `deficit` |
+
+**决策建议档位**：decision_grade=B（档位不是真值等级）——一侧不足：覆盖未测量 + 三项关键假设仅 E1（按规则评为 B 级，无 A 级假设）+ solo I0。
 
 ### 13.2 允许 / 禁止表述
 

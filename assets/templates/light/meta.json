@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "case_id": "<case_id>",
+  "title": "<title>",
+  "owner": "<owner>",
+  "created_at": "<date>",
+  "updated_at": "<date>",
+  "type": "security",
+  "reversibility": "type2",
+  "entry": "I4",
+  "route": "R4",
+  "lane_mode": "solo",
+  "claim_status": "unknown",
+  "decision": "defer",
+  "decision_grade": null,
+  "deficit": [],
+  "coverage": {
+    "modeled": 0,
+    "total": 0,
+    "vectors": null,
+    "out_of_scope": []
+  },
+  "options": [],
+  "artifacts": [
+    "meta.json",
+    "decision.md"
+  ],
+  "lean_proof": null,
+  "light": true
+}

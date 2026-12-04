@@ -19,16 +19,26 @@ metadata:
 允许表述："在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论 B（条件性）。"
 禁止表述："已证明安全""系统安全""可认证""数学证明系统安全"。
 
+## 使用原则（AI-native）
+
+本流程是**默认建议，不是强制流水线**；AI 有能力按上下文判断详略。
+
+- **先判断再执行**：先回答"这个决策可逆吗、风险多大、证据够不够"，再决定 light 还是 full、五线跑几条、门禁走到哪。
+- **自行缩放**：Type2 可逆、影响面局部 → light（2 文件）即可；需要对抗验证、跨信任边界、要对外声称"已证明/可上线"时再升级 full、补齐五线与证明书。裁剪在 `deficit`/review 留一句理由即可，不为走流程而走流程。
+- **强校验只服务于对外的安全声称**：`check.sh`/`check_case` 管的是"别把证据说大"，不是"必须写多少文档"。产物清单是下限不是上限；探索、推理、草稿、内部讨论不受本流程约束。
+- **硬底线只针对声称**：不得把未证内容写成"已证明安全"或"可上线"；A 级要有证据与独立性；`refuted` 不得写成可上线；结论等级必须与证据匹配。除此之外，表达与详略由 AI 判断。
+
 ## 30 秒上手
 
 | 步骤 | 命令 | 产出 |
 |---|---|---|
 | 安装（DSH 示例；其他宿主见 [README](README.md)） | `git clone https://github.com/OWNER/lean-security-architecture.git && mkdir -p ~/.dsh/skills && cp -R lean-security-architecture ~/.dsh/skills/` | skill 目录，`SKILL.md` 在根 |
-| 建 case | `python3 scripts/new_case.py --id tenant-isolation --title "租户隔离对象存储" --owner architecture --out ./cases` | `cases/tenant-isolation/`，18 文件 |
-| 校验 | `./scripts/check.sh --case cases/tenant-isolation` | 契约报告；成功退出码 0 |
-| 加 Lean（可选） | 重跑加 `--lean`，再 `cd cases/tenant-isolation/lean && lake build` | 22 文件，`Proof.lean` 可编译 |
+| 建 case（完整） | `python3 scripts/new_case.py --id tenant-isolation --title "租户隔离对象存储" --owner architecture --out ./cases` | `cases/tenant-isolation/`，18 文件 |
+| 建 case（轻量，仅 Type2） | `python3 scripts/new_case.py --id <id> --title "<标题>" --owner <角色> --out ./cases --light` | `cases/<id>/`，2 文件（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`） |
+| 校验 | `./scripts/check.sh --case cases/<id>`；轻量 case 加 `--no-lean` | 契约报告；成功退出码 0 |
+| 加 Lean（可选，仅创建时） | 建 case 时加 `--lean`，再 `cd cases/<id>/lean && lake build`；已存在的 case 不能靠重跑加 `--lean` | 22 文件，`Proof.lean` 可编译 |
 
-没装 Lean？用 `./scripts/check.sh --case <dir> --no-lean` 只做结构校验；此时结论最高 C，不得写 A/B。
+没装 Lean？用 `./scripts/check.sh --case <dir> --no-lean` 只做结构校验。没有可复用机器检查定理支撑时结论最高 C，不得写 A；轻量 case（Type2）若引用仓库已有 Lean 定理/证据可 B（仍不得 `proved`、不得 A）。
 
 ## 适用 / 不适用
 
@@ -40,7 +50,7 @@ metadata:
 | 已有设计补假设账本与残余风险 | 纯实现编码、bug 修复 |
 | 事件倒推改设计（先反驳） | 性能/容量调优 |
 
-**什么时候不要用 Lean**：不存在"任意执行序列上都成立、测试覆盖不了"的不变量时。走 Type 2 轻量路径，不建模，结论 ≤C。
+**什么时候不要用 Lean**：不存在"任意执行序列上都成立、测试覆盖不了"的不变量时。走 Type2 轻量路径（`--light`，2 文件契约），不建模；结论 C 是常态（有可复用定理/证据可 B），不得 A、不得 `proved`。
 
 ## 输入最低集
 
@@ -48,14 +58,14 @@ metadata:
 2. 范围：系统/团队/数据 in scope，明确 out of scope。
 3. 硬约束：可验证、不可协商（安全、合规、成本、时间）。
 4. 决策 owner 与签字人：谁接受残余风险。
-5. 可逆性：Type 1（不可逆）或 Type 2（可逆）。
+5. 可逆性：Type1（不可逆 / 高切换成本）或 Type2（可逆 / 低切换成本；仅 Type2 可用轻量模式）。
 6. 现有证据：配置、日志、测试、审计、历史事故。
 
 缺 1/3/4 任意项**停下先问**；缺 2/5/6 可边做边补，但在 `decision-brief.md` 标 `pending`。
 
 ## 产物与 case 契约
 
-`scripts/new_case.py` 默认生成 18 文件，`--lean` 追加 4（共 22）：
+`scripts/new_case.py` 有两种契约。**完整契约**默认生成 18 文件，`--lean` 追加 4（共 22）：
 
 ```text
 cases/<case-id>/
@@ -82,7 +92,9 @@ cases/<case-id>/
     └── Proof.lean
 ```
 
-`meta.json` 必须记录 `lane_mode`（`solo|team|independent`）与 `claim_status`、`decision`、`decision_grade`。
+**轻量契约**（`--light`，仅 Type2）：只生成 `meta.json` + `decision.md` 两个文件，不要求 `lanes/`、证明书与 Lean；`decision.md` 固定六个二级标题（`## 1 决策问题与范围` … `## 6 复审触发`，`## 2` 必须含 O0 与至少 3 个机制不同选项，`## 5` 含 `claim_status`/`decision`/`deficit` 三维）；等级上限 B（需可复用定理/证据），C 是常态，不得 A、不得 `proved`。
+
+`meta.json` 必须记录 `lane_mode`（`solo|team|independent`）与三维度 `claim_status`、`decision`、`deficit`，以及决策建议档位 `decision_grade`；轻量 case 另有 `light=true`。
 
 ## 工作流 W0–W5 与门禁 G0–G4
 
@@ -91,7 +103,7 @@ cases/<case-id>/
 | 阶段 | 一句话 | 产物 | 门禁 |
 |---|---|---|---|
 | W0 入口分诊 | 这是什么决策，值不值得形式化？ | `decision-brief.md` | G0：问题、硬约束、owner、kill criteria、可逆性、范围 |
-| W1 方案发散 | 有哪些机制上真正不同的做法？ | `options/O0–O3` | G1：≥3 个机制不同选项含基线 O0；kill criteria 可证伪 |
+| W1 方案发散 | 有哪些机制上真正不同的做法？ | `options/O0–O2`（O3 可选） | G1：≥3 个机制不同选项含基线 O0；kill criteria 可证伪 |
 | W2 验证取证 | 每个选项在每条验证线上成立还是失败？ | `lanes/*.md`、`lean/Proof.lean` | G2：每选项 × 每线 pass/conditional/fail/inconclusive + 证据指针；缺证据 = inconclusive |
 | W3 收敛比较 | 硬约束下哪个最优，为什么？ | `decision-matrix.md`、`tradeoff.md` | G3：淘汰原因、分数来源、权重敏感性、支配性、问题重述、翻转条件、例外台账 |
 | W4 决策与证明 | 承诺什么，依赖什么，何时失效？ | `adr.md`、`proof-certificate.md`、`decision.md` | G4：结论卡、14 节齐全、等级匹配证据、图↔定理表、假设账本、公理审计、覆盖性、残余风险、非作者评审 |
@@ -172,7 +184,7 @@ Kubernetes 准入示例只做链接：见 [references/examples.md](references/ex
 | meta.json 字段 | [references/meta-schema.md](references/meta-schema.md) |
 | Lean 模型边界与用法 | [assets/lean/README.md](assets/lean/README.md) |
 
-默认先读 [references/workflows.md](references/workflows.md) 的 **W4 决策与证明** 一节（加 G0–G4 门禁），不要全读。Type 2 决策不读 references；Type 1 再按需打开 `method.md` 的五项义务，写证明书时才看 `certificate-template.md`。
+默认先读 [references/workflows.md](references/workflows.md) 的 **W4 决策与证明** 一节（加 G0–G4 门禁），不要全读。Type2 轻量决策只需看 [workflows.md](references/workflows.md) §4 与 [examples.md](references/examples.md) 示例 D；Type1 再按需打开 `method.md` 的五项义务，写证明书时才看 `certificate-template.md`。
 
 ## 局限与演进
 

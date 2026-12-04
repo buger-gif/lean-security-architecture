@@ -53,10 +53,10 @@ python3 scripts/coverage.py --check
 |---|---|---|---|
 | 覆盖 6/18 可复跑 | E2 | E-1、E-2（E2） | 是 |
 | PO-1 模型内主张（仅清单口径） | 资产库 L1 参考 | E-3（L1 参考） | 部分：可作背景，不构成本集群证明 |
-| H-1 准入链不可绕过 | A 类 ≥E2 | E-4（E0） | 否 → deficit，`claim_status` 不得 proved |
-| H-2 fail-closed | A 类 ≥E2 | E-4（E0） | 否 → PO-4 open |
-| H-5 12 条承担控制 | A 类 ≥E2 | E-6（E0） | 否 → 保持 out_of_scope + deficit |
-| H-6 例外台账 | A 类 ≥E2 | E-5（E0） | 否 → HC1 未满足 |
+| H-1 准入链不可绕过 | A 级假设 ≥E2（现 H-1 为 B 级/E1，未达 A 级） | E-4（E0） | 否 → deficit，`claim_status` 不得 proved |
+| H-2 fail-closed | A 级假设 ≥E2（现 H-2 为 B 级/E0，低于 B 级门槛） | E-4（E0） | 否 → PO-4 open，转 deficit |
+| H-5 12 条承担控制 | A 级假设 ≥E2（现 H-5 为 B 级/E0，低于 B 级门槛） | E-6（E0） | 否 → 保持 out_of_scope + deficit |
+| H-6 例外台账 | A 级假设 ≥E2（现 H-6 为 B 级/E0，低于 B 级门槛） | E-5（E0） | 否 → HC1 未满足 |
 | A 级决策 | 关键假设 ≥E2 + 独立复核 | E-7（E0） | 否 → 最高只能 B |
 
 ## 4. 缺口（deficit，与 meta.json 同步）
@@ -80,4 +80,4 @@ python3 scripts/coverage.py --check
 - [x] 每条证据有等级与可复现方式
 - [x] 缺口已同步到 meta 与证书（`meta.json.deficit` 三条）
 - [x] 证据卫生检查通过
-- [ ] E-4 至 E-7 采集完成（未完成 → 不得升级为 E2/A 级）
+- [ ] E-4 至 E-7 采集完成（未完成 → 关键假设不得升 A 级、结论不得升 A）

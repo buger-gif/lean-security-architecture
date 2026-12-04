@@ -14,7 +14,7 @@
 | case | {{CASE_ID}} |
 | reviewer 角色 | <角色，不写个人姓名> |
 | 复核日期 | {{DATE}} |
-| 复模板本 | <case 目录 git 状态或内容哈希> |
+| 复核版本 | <case 目录 git 状态或内容哈希> |
 | 复核类型 | <预审 / 终审 / 复审> |
 
 ## 2. 利益冲突（COI）声明
@@ -49,7 +49,7 @@
 - [ ] 无 `sorry`
 - [ ] 五项检查（充分性/覆盖性/可实现性/无害性/非空虚）完成
 - [ ] 覆盖数字来自 `coverage.py`，含向量版本与哈希
-- [ ] A 级关键假设证据 >= E2
+- [ ] A 级关键假设证据 >= E2；A 档要求覆盖实测 100%（无 out-of-scope 项）
 - [ ] 反例尝试 >= 3 条且记录完整
 
 ### 3.4 风险与交付
@@ -61,7 +61,8 @@
 
 ### 3.5 表述与一致性
 
-- [ ] 三维度分离（claim_status / decision / decision_grade）
+- [ ] 三维度分离（claim_status / decision / deficit）；decision_grade 单列
+- [ ] 轻量 case（`meta.light=true`）：2 文件契约、无 lanes/证明书/Lean；未写 `proved`、未评 A
 - [ ] 无禁止用语（“已证明安全”“100% 覆盖”“可认证”等）
 - [ ] `meta.json` / 证书 §13 / `decision.md` / `lanes/governance.md` 四方一致
 - [ ] 结论等级与证据匹配

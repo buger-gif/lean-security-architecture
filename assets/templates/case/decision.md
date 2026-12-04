@@ -3,7 +3,7 @@
 <!--
 谁写：case owner 定稿，reviewer 在 review.md 签署后生效；篇幅控制在 1 页。
 何时写：G4 之前终版；任何维度变化都必须同步本页，本页与 meta.json 冲突时以本页为准并立即修正 meta。
-验收标准：三维度（claim_status / decision / decision_grade）分开写、各自有理由；
+验收标准：三维度（claim_status / decision / deficit）分开写、各自有理由；decision_grade 只作建议档位单列；
           不出现禁止用语；覆盖数字带来源；下一步有 Owner 与日期。本页不复制证书正文。
 -->
 
@@ -17,7 +17,13 @@
 |---|---|---|---|
 | claim_status | `<proved / conditional / refuted / unknown>` | <只在模型边界内成立；例如“模型内跨租户写不可达”> | `proof-certificate.md` §8 / §9 |
 | decision | `<go / go-with-controls / pilot / no-go / defer>` | <现在做什么，而不是“安全不安全”> | `decision-matrix.md` §5 |
-| decision_grade | `<A / B / C / D / null>` | <缺什么就不能更高> | `proof-certificate.md` §11 / §12 |
+| deficit | `<缺口数组：gap / owner / due / closing_evidence>` | <还缺什么、谁补、何时补、拿什么关闭> | `proof-certificate.md` §9 / §12 |
+
+## 决策建议档位（不是真值等级）
+
+| 档位 | 取值 | 缺什么就不能更高 | 依据 |
+|---|---|---|---|
+| decision_grade | `<A / B / C / D / null>` | <例如：覆盖未实测 100% → 最高 B；存在反例 → D> | `proof-certificate.md` §11 / §12 |
 
 ## 覆盖与缺口
 

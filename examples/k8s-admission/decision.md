@@ -9,13 +9,14 @@
 
 > Which container escapes does the admission PEP block? —— 在本集群准入链上采用哪种控制组合，使 18 条逃逸向量清单 v0.1.0 中的 6 条 modeled 被强制拒绝、12 条 unmodeled 有登记的承担控制与 Owner，并在证据不足时不越级声称“已证明安全”。
 
-## 三个维度（不要合并成一个）
+## 三个维度（不要合并成一个；decision_grade 是单独的决策建议档位）
 
 | 维度 | 取值 | 一句理由 | 依据 |
 |---|---|---|---|
 | claim_status | `conditional` | 只在清单 v0.1.0 口径与模型边界内成立：strict 准入拒绝 6 条 modeled；12 条 unmodeled 未证、仅有承担控制。 | `proof-certificate.md` §1 / §6 / §9 |
 | decision | `go-with-controls` | 现在采用 O2（准入 + 运行时不变量 + 例外台账），但以 P1/P6/P7 在 2026-12-18 前完成为生效条件；未完成则降 `pilot`。 | `decision-matrix.md` §3–§5 |
-| decision_grade | `B` | 覆盖 6/18、关键假设证据 ≤E1（H-1/E1、H-2/E0、H-5/E0、H-6/E0）、无独立复核（I1），故不能更高；缺一项以上即降 C。 | `proof-certificate.md` §8 / §11 / §12 |
+| deficit | 3 项未关闭：例外台账未建立、12 条 unmodeled 承担控制证据仅 E0/E1、无独立复核（I1） | 逐项见下方覆盖与缺口与 `meta.json` 的 `deficit` | `proof-certificate.md` §12 / §13 |
+| decision_grade（决策建议档位，非真值等级） | `B` | 覆盖 6/18、关键假设证据 ≤E1（H-1/E1 达 B 级门槛；H-2/H-5/H-6/E0 低于 B 级门槛）、无独立复核（I1），故不能更高；缺一项以上即降 C。 | `proof-certificate.md` §8 / §11 / §12 |
 
 ## 覆盖与缺口
 

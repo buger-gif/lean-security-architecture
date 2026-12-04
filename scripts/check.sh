@@ -2,20 +2,42 @@
 # Repository self-check for the lean-security-architecture skill package.
 #
 # Usage:
-#   ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>]
+#   ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
 #
 #   (no arguments)  repository self-check:
-#                     validate_skill.py -> absolute-path/secret scan ->
-#                     gen_axiom_audit.py --check -> lake build -> axiom audit
-#   --no-lean       skip the Lean build and Audit.lean compilation
-#   --full          additionally run tests/run_negative.py and coverage.py --check
+#                     protected-file snapshot -> validate_skill.py ->
+#                     absolute-path/secret scan -> gen_axiom_audit.py --check
+#                     (静态扫描 + 解析式公理白名单 + statements.lock) ->
+#                     example/case Lean audits (gen --check --dir) ->
+#                     lake build -> lake env lean Audit.lean ->
+#                     protected-file integrity re-check
+#   --no-lean       skip the Lean build; the axiom audit runs in --static-only
+#                   mode (still scans sources, checks Audit.lean and the
+#                   statements.lock name set)
+#   --full          additionally run tests/run_negative.py,
+#                   tests/run_security_tests.py and coverage.py --check
 #   --json          one machine-readable JSON line per step on stdout
 #   --case <dir>    validate one case directory via scripts/check_case.py and
 #                   exit with its status code (repository checks are skipped);
-#                   combine with --no-lean to skip the case's lake build
+#                   if the case has lean/Proof.lean, the case's Lean project is
+#                   also statically scanned and axiom-audited (--no-lean makes
+#                   that static-only), and protected files are integrity-checked
+#                   around the build
+#   --require-terms fail closed when no custom term list is available
+#                   (.sensitive-terms file or SENSITIVE_TERMS env var); release
+#                   gates should use it, ordinary CI runs do not need it
 #
 # Exit codes: 0 = all checks passed, 1 = a check failed, 2 = usage or
 # environment problem (invalid argument, python3/lake missing, bad regex).
+#
+# 构建期完整性：任何 Lean 构建（lake build / lake env lean / 脚本内的
+# gen_axiom_audit.py --check）之前，对受保护文件做 SHA-256 快照；构建后复算，
+# 不一致即失败。这可以抓住 `#eval IO.FS.writeFile` 之类在构建期篡改仓库
+# （例如偷偷改 tests/run_negative.py）的供应链攻击；静态扫描阶段同时禁止
+# #eval / IO. / unsafe 等构造出现在 Lean 源文件中。
+# 快照范围：仓库模式 = `git ls-files` 的已跟踪文件 ∪ 未跟踪但未被忽略的新文件
+# （排除 .git/.lake/__pycache__/dist/tmp/.audit 等）；--case 模式 = case 目录 +
+# assets/ + scripts/。
 #
 # Compatible with macOS bash 3.2. Deliberately avoids `set -e`; problems are
 # collected step by step so one failure still reports the remaining state.
@@ -29,21 +51,28 @@ PYTHON=${PYTHON:-python3}
 NO_LEAN=0
 FULL=0
 JSON=0
+REQUIRE_TERMS=0
 CASE_DIR=""
 ENV_ERROR=0
 FAILED_STEPS=""
 SKIPPED_STEPS=""
 TMP_DIR=""
+PROTECTED_BEFORE=""
+PROTECTED_AFTER=""
+PROTECTED_SCOPE="repo"
+PROTECTED_CASE_DIR=""
+SNAPSHOT_ARMED=0
 
 usage() {
   cat <<'USAGE'
-Usage: ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>]
+Usage: ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
 
-  --no-lean       skip Lean build and axiom audit compilation
-  --full          also run negative tests and the coverage check
-  --json          emit one JSON object per step on stdout
-  --case <dir>    run scripts/check_case.py for one case, keep its exit code
-  -h, --help      show this help
+  --no-lean        skip the Lean build (axiom audit runs in --static-only mode)
+  --full           also run negative tests, security tests and the coverage check
+  --json           emit one JSON object per step on stdout
+  --case <dir>     run scripts/check_case.py for one case, keep its exit code
+  --require-terms  fail closed when no custom term list is configured
+  -h, --help       show this help
 
 Exit codes: 0 = passed, 1 = check failed, 2 = usage/environment error.
 USAGE
@@ -65,6 +94,7 @@ while [ $# -gt 0 ]; do
     --no-lean) NO_LEAN=1 ;;
     --full) FULL=1 ;;
     --json) JSON=1 ;;
+    --require-terms) REQUIRE_TERMS=1 ;;
     --case)
       [ $# -ge 2 ] || die_usage '--case requires a directory argument'
       CASE_DIR=$2
@@ -98,6 +128,8 @@ fi
 
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/lean-security-check.XXXXXX") || die_env 'cannot create a temporary directory'
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM HUP
+PROTECTED_BEFORE="$TMP_DIR/protected-before.txt"
+PROTECTED_AFTER="$TMP_DIR/protected-after.txt"
 
 _json_escape() {
   # Escape a string for inclusion in a JSON document using python3.
@@ -129,18 +161,205 @@ note() {
 }
 
 # --------------------------------------------------------------------------- #
+# protected-file snapshot（构建期完整性）
+# --------------------------------------------------------------------------- #
+_snapshot_write() {
+  # _snapshot_write <output-file>
+  # 按 PROTECTED_SCOPE（repo|case）计算受保护文件的 SHA-256 清单。
+  "$PYTHON" - "$REPO_ROOT" "$1" "$PROTECTED_SCOPE" "$PROTECTED_CASE_DIR" <<'PY'
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+repo = Path(sys.argv[1]).resolve()
+out = Path(sys.argv[2])
+scope = sys.argv[3]
+case_arg = sys.argv[4]
+
+EXCLUDE_DIRS = {
+    ".git", ".lake", "__pycache__", "dist", "tmp", ".audit",
+    ".venv", "node_modules",
+}
+EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".olean", ".ilean", ".zip", ".log"}
+
+
+def excluded(rel: Path) -> bool:
+    return bool(set(rel.parts) & EXCLUDE_DIRS) or rel.suffix in EXCLUDE_SUFFIXES
+
+
+def display(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(repo).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
+def walk(root: Path) -> list[Path]:
+    files: list[Path] = []
+    if not root.is_dir():
+        return files
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            rel = path.relative_to(repo)
+        except ValueError:
+            rel = None
+        if rel is not None and excluded(rel):
+            continue
+        if rel is None and path.name in {".DS_Store"}:
+            continue
+        files.append(path)
+    return files
+
+
+def git_listed() -> list[Path] | None:
+    entries: list[Path] = []
+    commands = (
+        ["git", "-C", str(repo), "ls-files", "-z"],
+        # 未跟踪但未被忽略的新文件在首次提交前同样受保护。
+        ["git", "-C", str(repo), "ls-files", "-z", "--others", "--exclude-standard"],
+    )
+    for command in commands:
+        try:
+            proc = subprocess.run(command, capture_output=True)
+        except OSError:
+            return None
+        if proc.returncode != 0:
+            return None
+        for item in proc.stdout.split(b"\0"):
+            if not item:
+                continue
+            rel_text = item.decode("utf-8", "surrogateescape")
+            rel = Path(rel_text)
+            if excluded(rel):
+                continue
+            path = repo / rel
+            if path.is_file():
+                entries.append(path)
+    return entries
+
+
+if scope == "case":
+    roots = []
+    if case_arg:
+        roots.append(Path(case_arg).resolve())
+    roots.append(repo / "assets")
+    roots.append(repo / "scripts")
+    entries: list[Path] = []
+    for root in roots:
+        entries.extend(walk(root))
+    entries = sorted({path.resolve() for path in entries})
+else:
+    entries = git_listed()
+    if entries is None:
+        entries = sorted(walk(repo))
+
+lines: list[str] = []
+for path in entries:
+    try:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        digest = "<unreadable>"
+    lines.append(f"{digest}  {display(path)}")
+out.write_text("\n".join(sorted(lines)) + "\n", encoding="utf-8")
+print(f"protected files: {len(lines)}")
+PY
+}
+
+_snapshot_compare() {
+  # _snapshot_compare <before> <after>
+  "$PYTHON" - "$1" "$2" <<'PY'
+import sys
+from pathlib import Path
+
+
+def load(path: str) -> dict[str, str]:
+    entries: dict[str, str] = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        digest, name = line.split("  ", 1)
+        entries[name] = digest
+    return entries
+
+
+before_path, after_path = sys.argv[1], sys.argv[2]
+before = load(before_path)
+after = load(after_path)
+changed = sorted(
+    set(before) ^ set(after)
+    | {name for name in before if name in after and before[name] != after[name]}
+)
+if changed:
+    for name in changed:
+        print(f"构建过程中受保护文件被修改：{name}", file=sys.stderr)
+    print(
+        "错误：Lean 构建期间受保护文件发生变化（可能被 #eval / IO 篡改）；"
+        "拒绝继续。",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+print(f"protected files unchanged: {len(before)}")
+PY
+}
+
+# --------------------------------------------------------------------------- #
 # individual checks
 # --------------------------------------------------------------------------- #
+_step_snapshot_before() {
+  if _snapshot_write "$PROTECTED_BEFORE"; then
+    SNAPSHOT_ARMED=1
+    return 0
+  fi
+  return 1
+}
+
+_step_integrity_verify() {
+  if [ "$SNAPSHOT_ARMED" -ne 1 ]; then
+    printf 'error: 构建前快照缺失，无法校验构建完整性\n' >&2
+    return 2
+  fi
+  _snapshot_write "$PROTECTED_AFTER" || return 1
+  _snapshot_compare "$PROTECTED_BEFORE" "$PROTECTED_AFTER"
+}
+
 _step_validate_skill() {
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/validate_skill.py )
 }
 
 _step_axiom_audit() {
-  ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check )
+  if [ "$NO_LEAN" -eq 1 ]; then
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check --static-only )
+  else
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check )
+  fi
+}
+
+# Audit every example/case Lean entry point (not just assets/lean): case
+# projects have no statements.lock, so --dir runs the static scan + build +
+# #print axioms whitelist without requiring a lock file.
+_step_example_audits() {
+  local dir rc=0
+  for dir in "$REPO_ROOT"/examples/*/lean "$REPO_ROOT"/cases/*/lean; do
+    [ -d "$dir" ] || continue
+    if [ "$NO_LEAN" -eq 1 ]; then
+      "$PYTHON" scripts/gen_axiom_audit.py --check --static-only --dir "$dir" || rc=1
+    else
+      "$PYTHON" scripts/gen_axiom_audit.py --check --dir "$dir" || rc=1
+    fi
+  done
+  return "$rc"
 }
 
 _step_negative() {
   ( cd "$REPO_ROOT" && "$PYTHON" tests/run_negative.py )
+}
+
+_step_security_tests() {
+  ( cd "$REPO_ROOT" && "$PYTHON" tests/run_security_tests.py )
 }
 
 _step_coverage() {
@@ -182,7 +401,7 @@ _step_path_scan() {
       ! -name '.sensitive-terms' \
       > "$file_list" || exit 1
 
-    abs_pattern='/Users/[A-Za-z0-9_][A-Za-z0-9_.-]*|/home/[A-Za-z0-9_][A-Za-z0-9_.-]*|/root/[A-Za-z0-9_][A-Za-z0-9_.-]*|C:\\Users\\[A-Za-z]|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}'
+    abs_pattern='/Users/[A-Za-z0-9_][A-Za-z0-9_.-]*|/home/[A-Za-z0-9_][A-Za-z0-9_.-]*|/root/[A-Za-z0-9_][A-Za-z0-9_.-]*|C:\\Users\\[A-Za-z]|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,255}|xox[baprs]-[A-Za-z0-9-]{10,}'
 
     term_args=()
     if [ -f .sensitive-terms ]; then
@@ -225,32 +444,22 @@ EOF
     fi
 
     hits=0
-    sanitized="$TMP_DIR/md-sanitized.txt"
     while IFS= read -r file; do
       [ -f "$file" ] || continue
       # Never scan the files that define the detection patterns themselves.
       case "$file" in
         ./scripts/check.sh|./scripts/validate_skill.py) continue ;;
       esac
+      # Scan every file as-is: fenced code blocks and inline code are real
+      # content and must be checked too. Binary files are skipped by grep -I.
       grep -Iq . -- "$file" 2>/dev/null || continue
-      scan_file=$file
-      case "$file" in
-        *.md)
-          # Markdown examples/inline code are documentation, not leaked paths:
-          # blank fenced blocks and inline code while keeping line numbers.
-          awk 'BEGIN{fence=0}
-               /^[[:space:]]*(```|~~~)/{fence=!fence; print ""; next}
-               { if (fence) {print ""} else {gsub(/`[^`]*`/,""); print} }' "$file" > "$sanitized" || exit 1
-          scan_file=$sanitized
-          ;;
-      esac
-      matches=$(grep -nE -- "$abs_pattern" "$scan_file" 2>/dev/null | awk -v f="$file" '{print f ":" $0}')
+      matches=$(grep -nE -- "$abs_pattern" "$file" 2>/dev/null | awk -v f="$file" '{print f ":" $0}')
       if [ -n "$matches" ]; then
         printf '%s\n' "$matches"
         hits=1
       fi
       if [ ${#term_args[@]} -gt 0 ]; then
-        matches=$(grep -nF "${term_args[@]}" -- "$scan_file" 2>/dev/null | awk -v f="$file" '{print f ":" $0}')
+        matches=$(grep -nF "${term_args[@]}" -- "$file" 2>/dev/null | awk -v f="$file" '{print f ":" $0}')
         if [ -n "$matches" ]; then
           printf '%s\n' "$matches"
           hits=1
@@ -263,7 +472,12 @@ EOF
       exit 1
     fi
     if [ ! -f .sensitive-terms ] && [ -z "${SENSITIVE_TERMS:-}" ]; then
-      printf 'note: .sensitive-terms not found; only default absolute-path/private-key/AWS patterns were scanned\n'
+      if [ "$REQUIRE_TERMS" -eq 1 ]; then
+        printf 'error: --require-terms was given but neither .sensitive-terms nor SENSITIVE_TERMS provides custom terms\n' >&2
+        exit 2
+      fi
+      printf 'warning: no custom term list configured; only the built-in secret and personal-path patterns were scanned.\n' >&2
+      printf 'warning: release gates should run with a term list and --require-terms.\n' >&2
     fi
     exit 0
   )
@@ -317,7 +531,8 @@ skip_step() {
 }
 
 # --------------------------------------------------------------------------- #
-# --case mode: delegate to check_case.py and keep its exit code
+# --case mode: delegate to check_case.py, add case-Lean axiom audit and keep
+# the case's exit code
 # --------------------------------------------------------------------------- #
 if [ -n "$CASE_DIR" ]; then
   case_abs=$CASE_DIR
@@ -333,17 +548,71 @@ if [ -n "$CASE_DIR" ]; then
     case_extra=" --no-lean"
   fi
   case_cmd="$PYTHON scripts/check_case.py --case $case_abs$case_extra"
+  case_rc=0
+  case_audit_rc=0
+  case_integrity_rc=0
+  case_lean=0
+  if [ -d "$case_abs/lean" ] && [ -f "$case_abs/lean/Proof.lean" ]; then
+    case_lean=1
+  fi
+  case_build=0
+  if [ "$case_lean" -eq 1 ] && [ "$NO_LEAN" -eq 0 ] && command -v lake >/dev/null 2>&1; then
+    case_build=1
+  fi
+  case_audit_cmd="$PYTHON scripts/gen_axiom_audit.py --check --dir $case_abs/lean"
+  case_log="$TMP_DIR/case.log"
+  audit_log="$TMP_DIR/case-audit.log"
+  PROTECTED_SCOPE="case"
+  PROTECTED_CASE_DIR="$case_abs"
+  if [ "$case_build" -eq 1 ]; then
+    if ! _step_snapshot_before >"$TMP_DIR/case-snapshot.log" 2>&1; then
+      cat "$TMP_DIR/case-snapshot.log" >&2
+      printf 'error: 无法生成 case 构建前的受保护文件快照\n' >&2
+      exit 2
+    fi
+  fi
+  if [ "$case_lean" -eq 1 ]; then
+    if [ "$case_build" -eq 1 ]; then
+      ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check --dir "$case_abs/lean" ) >"$audit_log" 2>&1
+      case_audit_rc=$?
+    else
+      ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check --static-only --dir "$case_abs/lean" ) >"$audit_log" 2>&1
+      case_audit_rc=$?
+    fi
+  fi
+  ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_case.py --case "$case_abs"$case_extra ) >"$case_log" 2>&1
+  case_rc=$?
+  if [ "$case_build" -eq 1 ]; then
+    if ! _step_integrity_verify >"$TMP_DIR/case-integrity.log" 2>&1; then
+      cat "$TMP_DIR/case-integrity.log" >&2
+      case_integrity_rc=1
+    fi
+  fi
+  final_rc=$case_rc
+  if [ "$final_rc" -eq 0 ] && [ "$case_audit_rc" -ne 0 ]; then
+    final_rc=1
+  fi
+  if [ "$final_rc" -eq 0 ] && [ "$case_integrity_rc" -ne 0 ]; then
+    final_rc=1
+  fi
+  if [ "$case_lean" -eq 1 ] && [ "$case_audit_rc" -ne 0 ]; then
+    printf -- '--- case axiom audit output ---\n' >&2
+    cat "$audit_log" >&2
+    printf -- '--- end case axiom audit output ---\n' >&2
+  fi
   if [ "$JSON" -eq 1 ]; then
-    "$PYTHON" scripts/check_case.py --case "$case_abs"$case_extra >"$TMP_DIR/case.log" 2>&1
-    case_rc=$?
     if [ "$case_rc" -ne 0 ]; then
-      cat "$TMP_DIR/case.log" >&2
+      cat "$case_log" >&2
+    fi
+    if [ "$case_lean" -eq 1 ]; then
+      _emit_json case_axiom_audit "$([ "$case_audit_rc" -eq 0 ] && printf 1 || printf 0)" "$case_audit_rc" "$case_audit_cmd" 0
+      _emit_json case_integrity "$([ "$case_integrity_rc" -eq 0 ] && printf 1 || printf 0)" "$case_integrity_rc" "case protected-file integrity" 0
     fi
     _emit_json check_case "$([ "$case_rc" -eq 0 ] && printf 1 || printf 0)" "$case_rc" "$case_cmd" 0
-    exit "$case_rc"
+    exit "$final_rc"
   fi
-  ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_case.py --case "$case_abs"$case_extra )
-  exit $?
+  cat "$case_log"
+  exit "$final_rc"
 fi
 
 # --------------------------------------------------------------------------- #
@@ -364,13 +633,25 @@ HINT
   exit 2
 fi
 
+if [ "$NO_LEAN" -eq 1 ]; then
+  skip_step snapshot_before "protected-file snapshot (before build)" "--no-lean"
+else
+  run_step snapshot_before "protected-file snapshot (before build)" _step_snapshot_before
+fi
+
 run_step validate_skill "python3 scripts/validate_skill.py" _step_validate_skill
 run_step paths "absolute-path/secret scan" _step_path_scan
-run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check" _step_axiom_audit
+if [ "$NO_LEAN" -eq 1 ]; then
+  run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check --static-only" _step_axiom_audit
+else
+  run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check" _step_axiom_audit
+fi
+run_step example_audit "gen_axiom_audit.py --check --dir examples/*/lean cases/*/lean" _step_example_audits
 
 if [ "$NO_LEAN" -eq 1 ]; then
   skip_step lean_build "cd assets/lean && lake build" "--no-lean"
   skip_step lean_audit "cd assets/lean && lake env lean Audit.lean" "--no-lean"
+  skip_step build_integrity "protected-file integrity re-check" "--no-lean"
 else
   run_step lean_build "cd assets/lean && lake build" _step_lean_build
   if [ -n "$FAILED_STEPS" ]; then
@@ -381,10 +662,12 @@ else
   else
     run_step lean_audit "cd assets/lean && lake env lean Audit.lean" _step_lean_audit
   fi
+  run_step build_integrity "protected-file integrity re-check" _step_integrity_verify
 fi
 
 if [ "$FULL" -eq 1 ]; then
   run_step negative "python3 tests/run_negative.py" _step_negative
+  run_step security_tests "python3 tests/run_security_tests.py" _step_security_tests
   run_step coverage "python3 scripts/coverage.py --check" _step_coverage
 fi
 

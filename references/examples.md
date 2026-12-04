@@ -14,7 +14,7 @@
 | A 多租户隔离 | 是 | 是 | B（条件性） |
 | B K8s 准入覆盖 | 是 | 是 | B（条件性） |
 | C 设备绑定建模练习 | 否（仅示意） | 未建模 | unknown |
-| D 轻量工具选型 | 否（模板） | 否 | unknown / conditional |
+| D 轻量工具选型 | 否（模板） | 否 | C（有可复用定理/证据可 B） |
 
 建议阅读顺序：先看 [示例 B](#示例-bk8s-准入与容器逃逸覆盖) 的"问题问对了没有"，再看 [示例 A](#示例-a多租户对象存储前缀隔离可复跑) 的模型与定理，最后看 C/D 的边界写法。
 
@@ -31,7 +31,9 @@
 | PO-3 | 跨租户写不可达 | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write` | 从初始状态出发的所有可达状态都满足租户隔离 |
 | PO-4 | 跨租户读被限制 | `read_only_same_tenant`、`cross_tenant_read_impossible` | 读取也受 `SameTenant` 约束；但读的**返回内容/错误码/时序**不在模型内 |
 
-**结论**：`claim_status=conditional`，`decision=go-with-controls`，`decision_grade=B`。理由：模型内命题已证，但完全中介、前缀↔租户映射配置、对象存储服务端策略仍是模型外条件。
+**可逆性**：**Type1（不可逆 / 高切换成本）**——隔离跨信任边界、影响多租户数据与凭据，必须走完整五线并保留 Lean 证明，不能用轻量模式。
+
+**结论**：`claim_status=conditional`，`decision=go-with-controls`，`deficit`：覆盖未测量（owner architecture）、三条关键假设证据欠账（owner platform-security）、solo 独立评审欠账（owner governance）；`decision_grade=B`（决策建议档位）。理由：模型内命题已证，但完全中介、前缀↔租户映射配置、对象存储服务端策略仍是模型外条件。
 
 **关键条件（≤3）**：
 
@@ -41,9 +43,9 @@
 
 **模型边界**：不覆盖读返回内容、错误码、存在性时序与大小、缓存/日志侧信道；不覆盖后端实现、供应链、运维误操作、策略下发链路。允许表述："在模型 M 与假设 A 下，跨租户写不可达已机器检查"；禁止表述："对象存储已证明安全"。
 
-**历史说明**：早期 SKILL 示例里的 `prefix_policy_not_a_boundary` 是历史设计提案，**未在资产中**、不可引用，已由上述模型与定理取代。
+**历史说明**：早期 SKILL 示例引用过一条历史设计提案的定理名，该名称**未在资产中**、不可引用，已由上述模型与定理取代；本仓库不再保留该名称。
 
-**复跑**：`cd assets/lean && lake build`；`cd examples/tenant-isolation/lean && lake build`（示例 case 的 `lean/Contract.lean` 与资产同步；case 定稿后用 `./scripts/check.sh --case examples/tenant-isolation` 跑 18 文件契约与 Lean 构建）。
+**复跑**：`cd assets/lean && lake build`；`cd examples/tenant-isolation/lean && lake build`（示例 case 的 `lean/Contract.lean` 与资产同步；case 定稿后用 `./scripts/check.sh --case examples/tenant-isolation` 跑 22 文件契约与 Lean 构建）。
 
 ## 示例 B：K8s 准入与容器逃逸覆盖
 
@@ -77,7 +79,9 @@
 | imageSupplyChain | 镜像内容与签名无法在准入层证明 |
 | hostUsers | 用户命名空间默认共享宿主用户，依赖内核/运行时 |
 
-**结论**：`claim_status=conditional`，`decision=go-with-controls`，`decision_grade=B`。覆盖 6/18 < 100%，未建模 12 条全部登记 owner/到期/补齐证据；对外只能写"在模型与假设下，strict 阻止 6/18 条 modeled 向量"，不能写"K8s 安全"。
+**可逆性**：**Type2（可逆 / 低切换成本）**——准入策略与台账可灰度、可回滚，回退不改变数据与身份根基。
+
+**结论**：`claim_status=conditional`，`decision=go-with-controls`，`deficit`：12 条 unmodeled 向量的兜底证据仍为 E0/E1（owner platform-security）、异常注入批量演练欠账、solo 独立评审欠账；`decision_grade=B`（决策建议档位）。覆盖 6/18 < 100%，未建模 12 条全部登记 owner/到期/补齐证据；对外只能写"在模型与假设下，strict 阻止 6/18 条 modeled 向量"，不能写"K8s 安全"。
 
 **假设（进 §7）**：准入 webhook 覆盖所有创建路径（含控制器/静态 Pod/直接 kubelet）；failurePolicy=Fail；策略不可被 cluster-admin 或启动参数绕过；API 版本与清单版本锁定。每条假设给 E 等级与 owner。
 
@@ -102,39 +106,67 @@
 
 **常见错误**：把 `device_id` 当 `user_id`；把 mTLS 成功当作用户授权；绑定表没有过期和撤销；只证"绑定查询函数正确"而不证"未绑定不可用"（后者才是安全目标）。
 
-## 示例 D：轻量模式（decision.md 单文件，Type2 工具选型）
+## 示例 D：轻量模式（2 文件契约，Type2 工具选型）
 
-**场景**：内部服务网格选型，Type2 可逆、预算与运维人力有限、不改业务代码。不需要 Lean，也不需要 14 节证明书；用一页 decision.md 记录决策与证据等级。
+**场景**：内部服务网格选型，Type2 可逆（可灰度、可回滚）、预算与运维人力有限、不改业务代码。不需要 Lean，也不需要 14 节证明书；用 2 个文件记录决策与证据。
 
-**结论上限**：`claim_status=unknown` 或 `conditional`；`decision_grade=null`；`lean_proof=false`；`coverage` 用 `{modeled:0,total:0,vectors:null,out_of_scope:[]}` 表示不适用。不得写"已证明"。
+**创建与校验**：
 
-```markdown
-# decision.md · 服务网格选型（Type2）
-
-## 1. 问题与硬约束
-- 问题：在 <预算/人力/交付窗口> 下，哪个方案能提供 mTLS 与 L7 可观测性？
-- 硬约束：交付窗口 <日期>；月度成本 ≤ <预算>；无需改业务代码；可回滚。
-- 来源：<需求单/预算表>（owner、日期）。
-
-## 2. 选项
-| 选项 | 机制 | 让什么不可能 | 代价 |
-|---|---|---|---|
-| O0 现状 | 无 mTLS、仅网络策略 | 无法阻止横向明文 | 0 |
-| O1 最小改动 | L4 mTLS + 现有网关 | 明文跨节点不可行 | 中 |
-| O2 目标 | sidecar 服务网格 | 未授权服务间调用被拒（依赖策略正确） | 高（运维复杂度） |
-
-## 3. 证据与结论
-- 证据：PoC 延迟/资源数据（EB2，数据版本+哈希）、厂商文档（EB0）、运维访谈（EB0）。
-- 结论：decision = pilot（限 2 个命名空间，4 周）；claim_status = unknown；coverage 不适用；
-  条件：POC 达标（延迟增幅 ≤ x%、成本 ≤ y）、回滚演练通过。
-- 不覆盖：策略引擎实现 bug、控制面故障、证书轮换流程、团队学习成本。
-
-## 4. 复审与翻转条件
-- 翻转：POC 超预算/延迟不达标/运维告警不可接受 → 回退 O1。
-- 复审：<日期>，owner <角色>；证据 valid_until <日期>。
+```bash
+python3 scripts/new_case.py --id svc-mesh-pilot --title "服务网格选型" --owner 架构评审组 --out ./cases --light
+# 产出 cases/svc-mesh-pilot/meta.json + cases/svc-mesh-pilot/decision.md（2 文件）
+# meta.light=true、reversibility=type2、lean_proof=null
+./scripts/check.sh --case cases/svc-mesh-pilot --no-lean    # 或 python3 scripts/check_case.py --case cases/svc-mesh-pilot
 ```
 
-**教学点**：轻量模式省掉的是 Lean 与 14 节，不是"证据与边界"；结论等级仍受证据等级限制，`pilot` 不是"通过"。
+**结论上限**：`claim_status=conditional` 或 `unknown`（不得 `proved`）；`decision_grade` 最高 B（需可复用机器检查定理或证据支撑），无证明支撑时 C（常态），`null` 允许，**不得 A**；`lean_proof=null`；`coverage` 用 `{modeled:0,total:0,vectors:null,out_of_scope:[]}` 表示不适用。不得写"已证明"。
+
+`decision.md` 固定二级标题（六个）：
+
+```markdown
+# decision.md · 服务网格选型（Type2 轻量）
+
+## 1 决策问题与范围
+- 问题：在 <预算/人力/交付窗口> 下，哪个方案能提供 mTLS 与 L7 可观测性？
+- 硬约束：交付窗口 <日期>；月度成本 ≤ <预算>；无需改业务代码。
+- 范围：In <命名空间/团队>；Out <控制面实现、多集群>。
+- 可逆性：Type2（可灰度、可回滚）。
+
+## 2 选项
+| 选项 | 机制 | 让什么不可能 | kill criterion |
+|---|---|---|---|
+| O0 现状 | 无 mTLS、仅网络策略 | 无法阻止横向明文 | — |
+| O1 最小改动 | L4 mTLS + 现有网关 | 明文跨节点不可行 | 延迟增幅 > x% 即淘汰 |
+| O2 目标 | sidecar 服务网格 | 未授权服务间调用被拒（依赖策略正确） | 运维人力不足即淘汰 |
+| O3 替代 | 主机侧 mTLS + 服务身份 | 依赖主机信任根 | 信任根不可控即淘汰 |
+
+## 3 五线要点
+- V1 逻辑：无 Lean；引用仓库已有定理：<theorem-name>（如有）说明适用范围。
+- V2 攻击：PoC 探针覆盖明文/伪造身份；未覆盖控制面故障。
+- V3 证据：PoC 延迟/资源数据（E2，版本+哈希）；厂商文档（E0）。
+- V4 交付：灰度 2 个命名空间 4 周；回滚演练通过。
+- V5 治理：owner <角色>；P1–P7 缺口进 deficit。
+
+## 4 决策矩阵
+| 选项 | 硬约束 | 加权总分 | 证据来源 |
+|---|---|---|---|
+| O1 | 通过 | 62 | PoC-E2 / 报价 |
+| O2 | 通过 | 71 | PoC-E2 / 人力评估 |
+| O3 | 失败（信任根不可控） | — | 配置审计 E1 |
+
+## 5 结论
+- claim_status：conditional（PoC 证据支撑，模型内未证）
+- decision：pilot（限 2 个命名空间，4 周）
+- deficit：[{gap: "回滚演练未做", owner: "运维", due: "<日期>", closing_evidence: "演练记录"}]
+- 条件：POC 达标（延迟增幅 ≤ x%、成本 ≤ y）。
+- 不覆盖：策略引擎实现 bug、控制面故障、证书轮换流程、团队学习成本。
+
+## 6 复审触发
+- 触发：POC 超预算 / 延迟不达标 / 运维告警不可接受 → 回退 O1。
+- 判据与 owner：<...>；下一次复审：<YYYY-MM-DD>。
+```
+
+**教学点**：轻量模式省掉的是 Lean 与 14 节，不是"证据与边界"；2 文件契约不等于完整契约，需要 A/B 之外的证明或 lanes 时回完整 case。`pilot` 不是"通过"，`claim_status` 与 `decision_grade` 不能合并。
 
 ## 索引
 

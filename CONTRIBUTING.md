@@ -35,7 +35,7 @@ Lean part of `check.sh`, and `examples/`.
 
 ```bash
 # Python only (most documentation/script changes)
-python3 scripts/new_case.py /tmp/my-case --title "Demo"
+python3 scripts/new_case.py --id my-case --title "Demo" --out /tmp/my-case
 
 # Lean (once per machine)
 curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
@@ -50,7 +50,7 @@ Run these before opening a pull request:
 
 ```bash
 ./scripts/check.sh                  # frontmatter, inventory, links, risky paths, Lean, axioms
-python3 scripts/check_case.py examples/tenant-isolation   # case contract
+python3 scripts/check_case.py --case examples/tenant-isolation   # case contract
 python3 -m py_compile scripts/*.py
 ```
 

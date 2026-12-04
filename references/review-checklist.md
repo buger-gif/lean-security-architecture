@@ -98,16 +98,23 @@
 
 - [ ] 1 页结论卡完整（claim_status / decision / deficit / decision_grade + 定理速览 ≤5）。
 - [ ] 每节结论先行，不埋段落。
-- [ ] 14 节齐全且顺序固定；§3.1–3.5、§8.1–8.5 子节齐全。
-- [ ] 等级与证据匹配：A 级需 A 级假设 ≥E2 且至少一项非作者独立验证；自评 A 无效。
+- [ ] 14 节齐全且顺序固定；§3.1–3.4 必填、§3.5 仅在声明 D4 时出现；§8.1–8.5 五项义务齐全，§8.6/§8.7 按模板存在。
+- [ ] 等级与证据匹配：A 级需 A 级假设 ≥E2、至少一项非作者独立验证、**覆盖实测 100%**（`coverage.measured=true`、`modeled==total>0`、`out_of_scope` 为空）；只要存在 out-of-scope 项即最高 B；自评 A 无效。
 - [ ] 设计图含 PEP/PDP、信任边界、编号数据流，且有"图元素 → 模型 → 定理/PO → 证据"对应表。
-- [ ] 假设账本 10 列齐全，A 级假设 ≥E2。
+- [ ] 假设账本 10 列齐全，A 级假设证据 ≥E2、B 级 ≥E1；低于门槛的不得支撑结论，转 deficit。
 - [ ] 证书引用的定理全部存在且公理审计通过（无 `sorryAx`，公理只含 `propext`、`Classical.choice`、`Quot.sound`）。
 - [ ] 覆盖性引用 vectors 清单的版本 + 哈希 + 分子/分母，out-of-scope 单列；无无来源数字。
 - [ ] 残余风险有 owner / 复审日期 / 触发条件。
 - [ ] 评审记录含非作者评审与 COI 披露（A 级需 I≥I2 非作者评审 + COI 披露）。
 
 **红旗**：等级 B 却写"已证明安全"；定理名在仓库搜不到；覆盖数字无法复跑；结论卡与正文矛盾；缺陷列表为空。
+
+**轻量模式（`meta.light=true`）附加判据**
+
+- [ ] `meta.light=true`、`reversibility=type2`、`lean_proof=null`；目录只有 `meta.json` + `decision.md` 两个文件。
+- [ ] `decision.md` 固定二级标题齐全：`## 1 决策问题与范围`、`## 2 选项`（含 O0 与至少 3 个机制不同选项）、`## 3 五线要点`、`## 4 决策矩阵`、`## 5 结论`（含 claim_status / decision / deficit）、`## 6 复审触发`。
+- [ ] 不要求 lanes/、证明书与 Lean；但不得写 `claim_status=proved`、不得给 A；B 需有可复用定理/证据支撑（写"在声明条件下通过检查"），无证明支撑为 C，未评级 null 允许。
+- [ ] `./scripts/check.sh --case <case-dir> --no-lean` 或 `python3 scripts/check_case.py --case <case-dir>` 通过。
 
 **评审人最该问**：这份证书没证明什么？如果模型边界外发生的事故，责任怎么分？
 
@@ -138,7 +145,7 @@ AI 生成的证书/评审最容易在这些地方"看起来通过"。逐条检�
 
 - `./scripts/check.sh --full` 运行 `tests/run_negative.py`。其中 **`cheat_axiom`**（注入 `axiom`）与 **`cheat_sorry`**（注入 `sorry`）必须被判定为失败。
 - 如果两个负例"通过"，说明公理审计或 sorry 检查失效，**整次构建结论不可信**，评审直接 `fail`。
-- `./scripts/check.sh --case <case-dir>` 校验 case 契约：文件清单、`meta.json` 枚举、14 节标题、结论卡三维度；`lean_proof=true` 的 case 还要 `lake build`。
+- `./scripts/check.sh --case <case-dir>` 校验 case 契约：文件清单、`meta.json` 枚举、14 节标题、结论卡的 `claim_status`/`decision`/`decision_grade`（`deficit` 是否写全、档位是否合理属评审语义项）；`lean_proof=true` 的 case 还要 `lake build`；`meta.light=true` 的 case 按 2 文件轻量契约校验（不要求 lanes/、证明书与 Lean）。
 - 负例不是"可选加分项"：新增检查规则时要同步加负例，否则规则无法证明有效。
 
 ## 交付前自检命令

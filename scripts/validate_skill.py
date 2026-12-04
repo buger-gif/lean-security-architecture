@@ -2,28 +2,45 @@
 """Self-check the Agent Skill package (SKILL.md, references, links, paths, versions).
 
 Usage:
-    python3 scripts/validate_skill.py
+    python3 scripts/validate_skill.py [--terms <file>] [--require-terms]
+
+    --terms <file>   read a private, never-committed term list (one regular
+                     expression per line) and fail if any shipped file matches
+                     it (real names, org names, product names, host names);
+                     .sensitive-terms in the repository root is used by
+                     default, SENSITIVE_TERMS is accepted as a fallback
+    --require-terms  fail closed (exit 2) when no term list is configured;
+                     release gates should pass this flag
 
 Checks:
-  * SKILL.md YAML frontmatter: name (kebab-case, <= 64 chars, equals directory
-    name), description (200..500 characters), license, metadata.version;
+  * SKILL.md YAML frontmatter: name (kebab-case, <= 64 chars, equals the
+    directory name, or starts it for GitHub archive directories such as
+    `lean-security-architecture-main`), description (200..500 characters),
+    license, metadata.version;
   * version consistency: SKILL.md == CHANGELOG.md latest release == marketplace
     metadata/plugin versions (and package.json when present);
   * every markdown relative link resolves inside the repository;
   * every `references/...`, `scripts/...`, `assets/...`, `tests/...`,
     `examples/...` path shown in code blocks / inline code exists (placeholders
     such as `<dir>` are ignored);
-  * no unreplaced double-brace placeholders in documentation;
+  * no unreplaced double-brace placeholders outside assets/templates/ (a bare
+    `{{...}}` in shipped documentation is an unreplaced template placeholder;
+    GitHub Actions `${{ ... }}` and inline-code examples are ignored);
   * no absolute personal paths (/Users/<name>, /home/<name>, /root/<name>,
     C:\\Users\\<name>);
-  * no internal-tool name residue anywhere in the package.
+  * no secret-looking strings (private-key headers, cloud access-key ids,
+    GitHub/Slack tokens) anywhere in the package, including fenced code blocks;
+  * no match for the private term list (names, organizations, hosts) when one
+    is configured.
 
-Exit codes: 0 = OK, 1 = errors.
+Exit codes: 0 = OK, 1 = errors, 2 = usage or term-list environment problem.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -82,8 +99,15 @@ PERSONAL_PATH_PATTERNS = [
     "C:" + "\\\\" + "Use" + "rs" + "\\\\",
 ]
 PERSONAL_PATH_RE = re.compile("|".join(PERSONAL_PATH_PATTERNS))
-TOOL_NAME_WORD = "work" + "buddy"
-TOOL_NAME_RE = re.compile(TOOL_NAME_WORD, re.IGNORECASE)
+SECRET_PATTERNS = [
+    "-----BEGIN [A-Z0-9 ]*PRIVATE" + " KEY-----",
+    "AK" + "IA[0-9A-Z]{16}",
+    "AS" + "IA[0-9A-Z]{16}",
+    "gh" + "[pousr]_[A-Za-z0-9]{36}",
+    "github" + "_pat_[A-Za-z0-9_]{22,}",
+    "xo" + "x[baprs]-[A-Za-z0-9-]{10,}",
+]
+SECRET_RE = re.compile("|".join(SECRET_PATTERNS))
 # GitHub Actions uses "${{ ... }}"; only bare double-brace placeholders are errors.
 PLACEHOLDER_RE = re.compile(r"(?<!\$)\{\{[^}]*\}\}")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
@@ -91,10 +115,48 @@ CHANGELOG_VERSION_RE = re.compile(r"^##\s+\[(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
+class TermError(RuntimeError):
+    """The term list is required but missing/invalid (environment problem)."""
+
+
+def load_terms(explicit: str | None) -> list[re.Pattern[str]]:
+    """Load the private term list (one regular expression per line).
+
+    Sources, in order: --terms file, .sensitive-terms, SENSITIVE_TERMS env.
+    Empty lines and lines starting with '#' are ignored. Raises TermError for
+    an unreadable file or an invalid regular expression.
+    """
+    patterns: list[str] = []
+    if explicit:
+        try:
+            text = Path(explicit).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise TermError(f"cannot read --terms file {explicit}: {exc}") from exc
+        patterns.extend(text.splitlines())
+    else:
+        local = REPO_ROOT / ".sensitive-terms"
+        if local.is_file():
+            patterns.extend(local.read_text(encoding="utf-8", errors="replace").splitlines())
+        env = os.environ.get("SENSITIVE_TERMS", "")
+        if env:
+            patterns.extend(env.replace(",", "\n").splitlines())
+    compiled: list[re.Pattern[str]] = []
+    for pattern in patterns:
+        stripped = pattern.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        try:
+            compiled.append(re.compile(stripped))
+        except re.error as exc:
+            raise TermError(f"invalid regular expression in term list: {stripped!r} ({exc})") from exc
+    return compiled
+
+
 class Checker:
-    def __init__(self) -> None:
+    def __init__(self, terms: list[re.Pattern[str]] | None = None) -> None:
         self.errors: list[str] = []
         self.warnings: list[str] = []
+        self.terms = terms or []
 
     def error(self, message: str) -> None:
         self.errors.append(message)
@@ -201,9 +263,17 @@ class Checker:
             if NAME_RE.fullmatch(name) is None:
                 self.error(f"SKILL.md frontmatter: name {name!r} is not kebab-case")
             if name != REPO_ROOT.name:
-                self.error(
-                    f"SKILL.md frontmatter: name {name!r} does not match directory name {REPO_ROOT.name!r}"
-                )
+                if REPO_ROOT.name in {name + "-main", name + "-master"}:
+                    self.warn(
+                        f"SKILL.md frontmatter: name {name!r} installed from an archive "
+                        f"directory {REPO_ROOT.name!r}; rename the directory to {name!r} "
+                        "for a canonical install"
+                    )
+                else:
+                    self.error(
+                        f"SKILL.md frontmatter: name {name!r} does not match directory name "
+                        f"{REPO_ROOT.name!r} (only {name!r} or {name!r}-main is accepted)"
+                    )
 
         description = frontmatter.get("description")
         if not isinstance(description, str) or not description.strip():
@@ -346,27 +416,41 @@ class Checker:
                         self.error(f"{relative}: code block references missing path {token!r}")
 
     def check_placeholders(self) -> None:
+        # Templates are the only place where `{{...}}` is allowed: every other
+        # shipped text document must contain fully substituted content. Inline
+        # code is stripped first because documentation may legitimately explain
+        # the placeholder syntax with `{{...}}`; `${{ ... }}` (GitHub Actions)
+        # is not a bare placeholder.
         for relative, path in self.iter_text_files():
-            if path.suffix.lower() != ".md":
+            if path.suffix.lower() not in DOC_SUFFIXES:
                 continue
             as_posix = relative.as_posix()
-            if as_posix not in PLACEHOLDER_SCAN_FILES and not any(
-                as_posix.startswith(prefix) for prefix in PLACEHOLDER_SCAN_PREFIXES
-            ):
+            if as_posix.startswith("assets/templates/"):
                 continue
-            in_fence = False
             for line_number, line in enumerate(self.read(path).splitlines(), start=1):
-                if FENCE_RE.match(line):
-                    in_fence = not in_fence
-                    continue
-                if in_fence:
-                    continue
                 bare = INLINE_CODE_RE.sub("", line)
                 if PLACEHOLDER_RE.search(bare):
                     self.error(
-                        f"{as_posix}:{line_number}: unreplaced placeholder in documentation"
+                        f"{as_posix}:{line_number}: unreplaced {{{{...}}}} placeholder "
+                        "outside assets/templates/"
                     )
                     break
+
+    def check_terms(self) -> None:
+        """Fail if any shipped text file matches the private term list."""
+        for relative, path in self.iter_text_files():
+            text = self.read(path)
+            if not text:
+                continue
+            for line_number, line in enumerate(text.splitlines(), start=1):
+                for pattern in self.terms:
+                    if pattern.search(line):
+                        self.error(
+                            f"{relative.as_posix()}:{line_number}: matches the private "
+                            f"term list ({pattern.pattern!r}); words/names on that list "
+                            "must not appear in the package"
+                        )
+                        break
 
     def check_forbidden_content(self) -> None:
         for relative, path in self.iter_text_files():
@@ -376,10 +460,10 @@ class Checker:
                     self.error(
                         f"{relative.as_posix()}:{line_number}: absolute personal path is forbidden"
                     )
-                if TOOL_NAME_RE.search(line):
+                if SECRET_RE.search(line):
                     self.error(
                         f"{relative.as_posix()}:{line_number}: "
-                        f"'{TOOL_NAME_WORD}' residue is forbidden"
+                        "secret-looking string is forbidden"
                     )
 
     # ------------------------------------------------------------------ #
@@ -389,6 +473,7 @@ class Checker:
         self.check_markdown_links()
         self.check_code_paths()
         self.check_placeholders()
+        self.check_terms()
         self.check_forbidden_content()
         for warning in self.warnings:
             print(f"WARN: {warning}")
@@ -407,8 +492,38 @@ def strip_quotes(value: str) -> str:
     return value
 
 
-def main() -> int:
-    return Checker().run()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Self-check the Agent Skill package")
+    parser.add_argument(
+        "--terms",
+        default=None,
+        help="private term list file (one regex per line; never commit it)",
+    )
+    parser.add_argument(
+        "--require-terms",
+        action="store_true",
+        help="fail closed (exit 2) when no private term list is configured",
+    )
+    args = parser.parse_args(argv)
+    try:
+        terms = load_terms(args.terms)
+    except TermError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if not terms and not os.environ.get("SENSITIVE_TERMS") and not (REPO_ROOT / ".sensitive-terms").is_file():
+        if args.require_terms:
+            print(
+                "error: --require-terms was given but neither --terms, "
+                ".sensitive-terms nor SENSITIVE_TERMS provides a term list",
+                file=sys.stderr,
+            )
+            return 2
+        print(
+            "warning: no private term list configured; names/organizations cannot be "
+            "checked. Release gates must pass --require-terms with a term list.",
+            file=sys.stderr,
+        )
+    return Checker(terms).run()
 
 
 if __name__ == "__main__":

@@ -66,5 +66,5 @@ Verify the install: the host should list the skill and resolve
 - The install layout above is a directory copy; there is no package manager contract
   and no automatic update path. Pin a version and re-copy to upgrade.
 
-See [release-checklist.md](release-checklist.md) for what "supported" means in this
-repository.
+See [release-checklist.md](release-checklist.md) for the release gate, and the
+README's Install section for archive install, upgrade, and uninstall.

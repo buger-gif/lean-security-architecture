@@ -2,13 +2,14 @@
 
 本证书是**纯文档 case**（`meta.lean_proof=false`，无 `lean/`）。模型属资产库 `assets/lean/Scenarios/K8sAdmission.lean`：这些定理针对 6 条已建模向量，不覆盖 12 条未建模向量，也不绑定本集群配置；**不是本 case 的证明入口**。结论等级上限 B。
 
-## 0. 结论卡（Conclave Card）
+## 0. 结论卡（Conclusion Card）
 
 | 项 | 值 |
 |---|---|
 | claim_status | `conditional`（仅“清单口径 + 模型边界内”：strict 准入拒绝 6 条 modeled 向量；12 条 unmodeled 未证） |
 | decision | `go-with-controls` |
-| decision_grade | `B`（覆盖 6/18、关键假设证据 ≤E1、无独立复核，不满足 A 级） |
+| deficit | 3 条未关闭：例外台账未建立（H-6）、12 条 unmodeled 承担控制证据仅 E0/E1（H-5）、无独立复核（I1） |
+| decision_grade（决策建议档位，非真值等级） | `B`（覆盖 6/18、关键假设证据 ≤E1、无独立复核，不满足 A 级） |
 | 覆盖 | `6/18`（33.3%，来源 `python3 scripts/coverage.py --case examples/k8s-admission`；清单 v0.1.0） |
 | 未证 / 未建模 | k8s-007 至 k8s-018（12 条，全部 out_of_scope，承担控制见 `decision.md` 补偿控制表） |
 | 关键前置条件 | P1 例外台账、P6 误拒/回滚演练、P7 手册与培训未满足（另 P2–P5 待证据） |
@@ -150,16 +151,16 @@
 
 | ID | 假设 | 影响 PO | 等级 | 证据等级 | 独立性 | 验证方式 | Owner | 失效后果 | 复审日期 |
 |---|---|---|---|---|---|---|---|---|---|
-| H-1（`A-ADMISSION-ENFORCED`） | 所有 Pod 创建/更新路径都经过准入链，无可绕过的静态 Pod/启动参数/聚合层/直写 etcd 路径 | PO-1, PO-3 | A | E1 | 自证 | 审计启动参数与准入插件链、静态 Pod 巡检；未采集（E0→E1 待补） | platform-security | PO-1 失效，结论降 unknown，触发 kill criteria | 2027-03-31 |
-| H-2 | 准入失败语义 fail-closed，策略对象由 GitOps 锁定 | PO-4 | A | E0 | 自证 | 配置审计 + 断网故障演练；未执行 | platform-security | 可创建逃逸 Pod，`decision_grade` 降 C | 2026-12-18 |
+| H-1（`A-ADMISSION-ENFORCED`） | 所有 Pod 创建/更新路径都经过准入链，无可绕过的静态 Pod/启动参数/聚合层/直写 etcd 路径 | PO-1, PO-3 | B（关键假设，因证据仅 E1 未达 A 级） | E1 | 自证 | 审计启动参数与准入插件链、静态 Pod 巡检；未采集（E0→E1 待补） | platform-security | PO-1 失效，结论降 unknown，触发 kill criteria | 2027-03-31 |
+| H-2 | 准入失败语义 fail-closed，策略对象由 GitOps 锁定 | PO-4 | B（关键假设，因证据 E0 低于 B 级门槛，转 deficit） | E0 | 自证 | 配置审计 + 断网故障演练；未执行 | platform-security | 可创建逃逸 Pod，`decision_grade` 降 C | 2026-12-18 |
 | H-3 | 6 个布尔字段与清单 6 条 modeled 一一映射，清单冻结在 v0.1.0 | PO-1 | A | E2 | 自证 | `modeled_by` 与 Lean 定义对照；`coverage.py` 可复跑 | platform-security | PO-1 与 §9 覆盖声明失效 | 2027-03-31 |
 | H-4 | 清单版本与 SHA-256 锁定（v0.1.0 / `b9ed6e51…02ab4`） | PO-5 | A | E2 | 独立 | `coverage.py --case` 打印哈希并与证据链比对 | platform-security | 覆盖数字失效，按 §14 复审 | 2027-03-31 |
-| H-5 | 12 条 unmodeled 的承担控制存在且 Owner 接受 | PO-2 | A | E0 | 自证 | 逐条采集配置与测试证据（E-8 至 E-12）；未采集 | sre-runtime | `claim_status` 只能 unknown，`decision_grade` 降 C | 2027-03-31 |
-| H-6 | 例外台账在上线前建立（Owner/到期/补偿控制/双签） | PO-3 | A | E0 | 自证 | 台账模板 + 首轮审批样例；未建立 | platform-security | HC1 不满足，`decision` 打回 pilot | 2026-12-18 |
+| H-5 | 12 条 unmodeled 的承担控制存在且 Owner 接受 | PO-2 | B（关键假设，因证据 E0 低于 B 级门槛，转 deficit） | E0 | 自证 | 逐条采集配置与测试证据（E-8 至 E-12）；未采集 | sre-runtime | `claim_status` 只能 unknown，`decision_grade` 降 C | 2027-03-31 |
+| H-6 | 例外台账在上线前建立（Owner/到期/补偿控制/双签） | PO-3 | B（关键假设，因证据 E0 低于 B 级门槛，转 deficit） | E0 | 自证 | 台账模板 + 首轮审批样例；未建立 | platform-security | HC1 不满足，`decision` 打回 pilot | 2026-12-18 |
 | H-7 | 策略与台账变更只经 GitOps 受保护分支，手工变更会被漂移检测告警并回滚 | PO-3 | B | E0 | 自证 | 漂移检测规则 + 告警演练；未执行 | sre-runtime | 例外可被静默扩大，RR-3 升级 | 2027-03-31 |
 | H-8 | 本 case 结论仅作清单口径参考，不把资产库定理当作本集群证明 | PO-1, PO-5 | A | E2 | 自证 | 证书 §6/§8.7 与 `lanes/logic.md` 措辞一致性检查 | security-architecture-review | 结论越级，需撤回表述 | 2027-06-30 |
 
-> 完整账本见 `assumptions.md`；本表只保留影响结论的假设，编号一致。
+> 完整账本见 `assumptions.md`；本表只保留影响结论的假设，编号一致。等级 A 要求结论直接依赖且证据 ≥E2；H-3/H-4/H-8 达 A 级（E2），H-1（E1）、H-2/H-5/H-6（E0）因证据未达 A 级门槛按规则登记为 B 级，其中 H-1 达 B 级门槛、H-2/H-5/H-6 低于 B 级门槛并不支撑结论，转入 deficit 与 RR。
 
 ## 8. 证明义务（Proof Obligations）
 
@@ -283,7 +284,8 @@ cd assets/lean && lake build
 
 - `claim_status`：`conditional` —— 仅“清单 v0.1.0 口径 + 模型边界内，strict 准入拒绝 6 条 modeled”成立；12 条 unmodeled 由承担控制兜底但未证。
 - `decision`：`go-with-controls` —— 采用 O2，但以 P1/P6/P7 在 2026-12-18 前完成为生效条件；否则降 pilot。
-- `decision_grade`：`B` —— 覆盖 6/18、关键假设证据 ≤E1、无独立复核（I1），缺一项以上即不能更高。
+- `deficit`：3 条未关闭 —— 例外台账未建立（H-6）、12 条 unmodeled 承担控制证据仅 E0/E1（H-5）、无独立复核（I1）；逐条见 `meta.json` 的 `deficit` 与 §12。
+- `decision_grade`：`B`（决策建议档位，非真值等级）—— 覆盖 6/18、关键假设证据 ≤E1（H-1/E1；H-2/H-5/H-6/E0 且低于 B 级门槛）、无独立复核（I1），缺一项以上即不能更高。
 - 覆盖：`6/18`
 - 未证 / 未建模：k8s-007 至 k8s-018（12 条，全部 out_of_scope；承担控制见 `decision.md`）
 - 关键前置条件：P1 例外台账、P6 误拒/回滚演练、P7 手册培训（另 P2–P5 待证据）

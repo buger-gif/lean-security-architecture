@@ -61,7 +61,9 @@ Every generated file is a template with placeholders; the scaffold replaces the 
 
 A skill is a directory with `SKILL.md` at its root. Install means copying the whole repository into the host's skills directory; do not copy `SKILL.md` alone, because `references/`, `assets/`, and `scripts/` are part of the skill.
 
-**Placeholders.** URLs in this file use `OWNER` for the GitHub account or organization that hosts the repository. Replace it before publishing a fork or mirror; [docs/release-checklist.md](docs/release-checklist.md) lists every location.
+**Placeholders.** URLs in this file use `OWNER` for the GitHub account or organization that hosts the repository. Replace it before publishing a fork or mirror, then verify with
+`git grep -n OWNER -- ':!assets/templates'` (it must return nothing); the
+[docs/release-checklist.md](docs/release-checklist.md) has the full gate.
 
 | Host | User-level directory | Project-level directory | Status |
 |---|---|---|---|
@@ -90,6 +92,25 @@ mkdir -p .claude/skills
 cp -R lean-security-architecture .claude/skills/
 ```
 
+Archive install (no git history in the skill directory):
+
+```bash
+# Download lean-security-architecture-0.1.0.zip and SHA256SUMS from the releases page,
+# verify the checksum, then unpack it into your host's skills directory.
+shasum -a 256 -c SHA256SUMS
+mkdir -p ~/.dsh/skills
+unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
+```
+
+Upgrade: re-run the install command for the new version (remove the old directory
+first, or let `cp -R` merge and then delete stale files you no longer want), and read
+`CHANGELOG.md` for breaking changes. Pin one version per project when reproducibility
+matters. Uninstall: delete the skill directory (`rm -rf ~/.dsh/skills/lean-security-architecture`);
+nothing is installed outside it.
+
+If you installed from a `git clone`, delete the clone's `.git/` directory inside the
+skills directory to save space and avoid exposing repository internals to the host.
+
 Some hosts also accept a third-party installer (`npx skills add OWNER/lean-security-architecture`); that path is not verified by this repository.
 
 Verify the install: the host lists `lean-security-architecture` as a skill, and the skill directory contains `SKILL.md`, `references/`, `assets/`, and `scripts/` at the same level.
@@ -98,7 +119,7 @@ Verify the install: the host lists `lean-security-architecture` as a skill, and 
 
 | Requirement | Needed for | Without it |
 |---|---|---|
-| Python 3.9+ | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
+| Python 3.9+ (CI tests 3.9 and 3.12) | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
 | Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; the case cannot exceed grade C |
 | bash 3.2+ | `scripts/check.sh` | run the Python scripts individually |
 | git | cloning and versioning cases | download the archive instead |
@@ -119,28 +140,33 @@ The first `lake build` downloads the pinned toolchain and may take a few minutes
 git clone https://github.com/OWNER/lean-security-architecture.git
 cd lean-security-architecture
 
-# 1) Scaffold a case (structure only; no Lean required)
+# 1) Default for reversible (Type 2) decisions: lightweight case (2 files; no Lean)
+python3 scripts/new_case.py --id svc-mesh-pilot --title "Service mesh pilot" --owner architecture --out ./cases --light
+./scripts/check.sh --case cases/svc-mesh-pilot --no-lean
+
+# 2) Upgrade to the full contract when adversarial validation is needed (18 files; 22 with Lean)
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
-
-# 2) Validate the case contract
-./scripts/check.sh --case cases/tenant-isolation
-
-# 3) Optional: scaffold and build the Lean proof entry
 python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated object storage" --owner architecture --out ./cases --lean
 (cd cases/tenant-isolation-lean/lean && lake build)
+./scripts/check.sh --case cases/tenant-isolation
 
-# 4) Repository self-check without a Lean toolchain
+# 3) Repository self-check without a Lean toolchain
 ./scripts/check.sh --no-lean
 ```
 
+Upgrade from light to full (default is light only for Type 2 reversible decisions):
+
+- the decision crosses a trust boundary, involves tenant isolation/keys/data egress, or needs an "any execution sequence" invariant → Type 1, no light;
+- you need adversarial validation: counterexample search, non-author review, or any A/B "proved" claim;
+- reviewers must audit the five lanes or the 14-section certificate.
+
 Expected behavior:
 
-- Step 1 prints `created .../cases/tenant-isolation`, the 18 generated file paths, and a next-step hint.
-- Step 2 prints a contract report for the file inventory, `meta.json` fields and enums, leftover placeholders, and the 14 certificate sections. Exit code 0 means pass.
-- Step 3 compiles `Contract.lean` and `Proof.lean`; the first run downloads the pinned Lean toolchain.
-- Step 4 validates the skill frontmatter, relative links, templates, and repository layout; Lean steps are skipped with an install hint.
+- Step 1 prints `created .../cases/svc-mesh-pilot` and `files: 2` (`meta.json` + `decision.md`; `meta.light=true`, `reversibility=type2`, `lean_proof=null`); its check verifies the light contract. Light cases keep `claim_status` at `conditional`/`unknown` and `decision_grade` at B (with a reusable theorem/evidence) or C, never A.
+- Step 2 prints `files: 18`, and the check reports file inventory, `meta.json` fields and enums, leftover placeholders, and the 14 certificate sections. Exit code 0 means pass.
+- Step 3 validates the skill frontmatter, relative links, templates, and repository layout; Lean steps are skipped with an install hint.
 
-Without Lean: step 3 cannot run (`lake` is missing; the scripts print an install hint rather than a bare `command not found`). Run steps 1, 2, and 4 with `--no-lean`. A case without a compiled model keeps `claim_status` at `unknown` or `conditional` and its `decision_grade` at C or below. Install Lean before a Type 1 decision.
+Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (grade B allowed); with no reusable theorem it stays at C or below. Light cases follow the same cap.
 
 ## Workflow at a glance
 
@@ -174,7 +200,7 @@ lean-security-architecture/
 ├── examples/tenant-isolation/     # complete case with a compiling Lean proof
 ├── tests/negative/                # cheat.lean, empty proof, fake theorem
 ├── docs/hosts.md, docs/release-checklist.md
-├── evals/description-queries.jsonl
+├── evals/description-queries.jsonl   # trigger/no-trigger queries for the skill description
 └── .github/workflows/ci.yml, release.yml
 ```
 

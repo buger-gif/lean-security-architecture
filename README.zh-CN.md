@@ -54,7 +54,7 @@ cases/<case-id>/
 
 skill 就是根目录含 `SKILL.md` 的目录。安装等于把整个仓库复制进宿主 skills 目录；不要只复制 `SKILL.md`，因为 `references/`、`assets/`、`scripts/` 都是 skill 的一部分。
 
-**占位符。** 本文件中的 URL 用 `OWNER` 代表托管仓库的 GitHub 账号或组织；发布 fork/镜像前请替换，完整位置见 [docs/release-checklist.md](docs/release-checklist.md)。
+**占位符。** 本文件中的 URL 用 `OWNER` 代表托管仓库的 GitHub 账号或组织；发布 fork/镜像前请替换，并用 `git grep -n OWNER -- ':!assets/templates'` 验证已无残留；完整门禁见 [docs/release-checklist.md](docs/release-checklist.md)。
 
 | 宿主 | 用户级目录 | 项目级目录 | 状态 |
 |---|---|---|---|
@@ -83,6 +83,23 @@ mkdir -p .claude/skills
 cp -R lean-security-architecture .claude/skills/
 ```
 
+归档包安装（skill 目录里不带 git 历史）：
+
+```bash
+# 从 releases 页下载 lean-security-architecture-0.1.0.zip 与 SHA256SUMS 并校验
+shasum -a 256 -c SHA256SUMS
+mkdir -p ~/.dsh/skills
+unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
+```
+
+升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
+并阅读 `CHANGELOG.md` 的破坏性变更；需要可复现时按项目锁定一个版本。
+卸载：删除 skill 目录即可（`rm -rf ~/.dsh/skills/lean-security-architecture`），
+不会在目录外安装任何东西。
+
+如果是从 `git clone` 安装，可删除 skills 目录中的 `.git/` 以节省空间并避免把仓库内部
+信息暴露给宿主。
+
 部分宿主也支持第三方安装器（`npx skills add OWNER/lean-security-architecture`）；该路径本仓库未验证。
 
 验证安装：宿主把 `lean-security-architecture` 列为可用 skill，且该 skill 目录根下同时存在 `SKILL.md`、`references/`、`assets/`、`scripts/`。
@@ -91,8 +108,8 @@ cp -R lean-security-architecture .claude/skills/
 
 | 依赖 | 用途 | 缺失后果 |
 |---|---|---|
-| Python 3.9+ | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
-| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；结论最高 C 级 |
+| Python 3.9+（CI 覆盖 3.9 与 3.12） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
+| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；无可复用定理时结论最高 C 级（引用已有机器检查定理可 B） |
 | bash 3.2+ | `scripts/check.sh` | 逐个运行 Python 脚本 |
 | git | 克隆、case 版本管理 | 改为下载压缩包 |
 
@@ -112,28 +129,33 @@ lean --version   # 4.36.0
 git clone https://github.com/OWNER/lean-security-architecture.git
 cd lean-security-architecture
 
-# 1) 生成 case（只做结构，不需要 Lean）
+# 1) 可逆（Type2）决策默认：轻量 case（2 文件，不需要 Lean）
+python3 scripts/new_case.py --id svc-mesh-pilot --title "Service mesh pilot" --owner architecture --out ./cases --light
+./scripts/check.sh --case cases/svc-mesh-pilot --no-lean
+
+# 2) 需要对抗验证时再升级完整契约（18 文件；加 Lean 为 22 文件）
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
-
-# 2) 校验 case 契约
-./scripts/check.sh --case cases/tenant-isolation
-
-# 3) 可选：生成并构建 Lean 证明入口
 python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated object storage" --owner architecture --out ./cases --lean
 (cd cases/tenant-isolation-lean/lean && lake build)
+./scripts/check.sh --case cases/tenant-isolation
 
-# 4) 仓库自检（不需要 Lean）
+# 3) 仓库自检（不需要 Lean）
 ./scripts/check.sh --no-lean
 ```
 
+从 light 升级到 full（只有 Type2 可逆决策默认 light）：
+
+- 决策跨信任边界，或涉及租户隔离/密钥/数据出境，或需要"任意执行序列"不变量 → Type1，不得用 light；
+- 需要对抗验证：反例尝试、非作者评审，或任何 A/B "已证明"声称；
+- 评审者必须审五线或 14 节证明书。
+
 预期行为：
 
-- 第 1 步打印 `created .../cases/tenant-isolation`、18 个生成文件路径和下一步提示。
-- 第 2 步打印契约报告：文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
-- 第 3 步编译 `Contract.lean` 与 `Proof.lean`；首次运行会下载固定版本的 Lean toolchain。
-- 第 4 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
+- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，`decision_grade` 最高 B（有可复用定理/证据支撑）或 C，不得 A。
+- 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
+- 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
-没有 Lean 时：第 3 步无法运行（缺少 `lake`，脚本会打印安装提示，而不是裸露的 `command not found`）。第 1、2、4 步加 `--no-lean`。没有机器检查模型的 case，`claim_status` 只能是 `unknown` 或 `conditional`，`decision_grade` 最高 C。Type 1（不可逆）决策请在 W4 之前装好 Lean。
+没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（允许 B）；没有任何可复用定理时最高 C。light case 同样遵守此上限。
 
 ## 工作流一览
 
@@ -167,7 +189,7 @@ lean-security-architecture/
 ├── examples/tenant-isolation/     # 完整 case，含可编译的 Lean 证明
 ├── tests/negative/                # cheat.lean、空证明、假定理
 ├── docs/hosts.md、docs/release-checklist.md
-├── evals/description-queries.jsonl
+├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
 └── .github/workflows/ci.yml、release.yml
 ```
 

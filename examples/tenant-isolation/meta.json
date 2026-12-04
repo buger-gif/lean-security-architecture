@@ -6,7 +6,7 @@
   "created_at": "2026-12-04",
   "updated_at": "2026-12-04",
   "type": "security",
-  "reversibility": "type2",
+  "reversibility": "type1",
   "entry": "I1",
   "route": "R1",
   "lane_mode": "solo",

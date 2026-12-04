@@ -25,6 +25,41 @@
     "artifacts",
     "lean_proof"
   ],
+  "allOf": [
+    {
+      "description": "Light cases (meta.light=true) use the 2-file contract: no option cards on disk and no lanes/, no 14-section certificate, no Lean project. Full cases keep the 18-file contract (3 option cards).",
+      "if": {
+        "properties": {
+          "light": {
+            "const": true
+          }
+        },
+        "required": [
+          "light"
+        ]
+      },
+      "then": {
+        "properties": {
+          "options": {
+            "maxItems": 0
+          },
+          "artifacts": {
+            "minItems": 2
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "options": {
+            "minItems": 3
+          },
+          "artifacts": {
+            "minItems": 18
+          }
+        }
+      }
+    }
+  ],
   "properties": {
     "schema_version": {
       "description": "Schema revision. Bump only with a breaking change to this file.",
@@ -66,7 +101,7 @@
       ]
     },
     "reversibility": {
-      "description": "type1 = change the decision later at low cost; type2 = hard or expensive to reverse.",
+      "description": "type1 = irreversible or very expensive to reverse; type2 = reversible at low cost.",
       "type": "string",
       "enum": [
         "type1",
@@ -126,7 +161,7 @@
       ]
     },
     "decision_grade": {
-      "description": "Strength of the decision case: A = evidence + implementation feasible + economics closed; B = one insufficient item; C = two or more; D = do not use for launch decisions. null = not graded yet.",
+      "description": "Strength of the decision case, not the truth dimension (claim_status carries truth). A = proved + five obligations met + coverage measured 100% (modeled == total > 0, no out-of-scope vectors) + A-grade assumptions >= E2 + independent verification + no open defeater; B = proved inside the model but coverage < 100%, or E1/unverified assumptions, or weak review independence; C = incomplete model / inconclusive / no proof / missing evidence (not refuted); D = counterexample or a key assumption refuted. null = not graded yet (allowed while evidence is still being assembled).",
       "type": [
         "string",
         "null"
@@ -207,24 +242,30 @@
       }
     },
     "options": {
-      "description": "Option cards on disk (at least O0 baseline plus two real alternatives). Must match the option-card.md files under options/.",
+      "description": "Option cards on disk (O0 baseline plus two real alternatives) for full cases. Light cases must keep this empty: the option matrix lives in decision.md §2/§4.",
       "type": "array",
-      "minItems": 3,
       "items": {
         "type": "string"
       }
     },
     "artifacts": {
-      "description": "Every file that backs this case, repo-relative to the case directory. Must include the 18 required files (22 with a Lean project).",
+      "description": "Every file that backs this case, repo-relative to the case directory. Full cases must include the 18 required files (22 with a Lean project); light cases list only meta.json and decision.md.",
       "type": "array",
-      "minItems": 18,
       "items": {
         "type": "string"
       }
     },
     "lean_proof": {
-      "description": "true only when a buildable Lean project exists under lean/.",
-      "type": "boolean"
+      "description": "true only when a buildable Lean project exists under lean/ (full cases); false when a Lean project is deliberately absent; null means not determined yet. Light cases must use null: no Lean project exists in the 2-file contract.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "light": {
+      "description": "true for the lightweight Type2 contract: meta.json + decision.md only, no lanes/, no 14-section certificate, no Lean project. Absent/false means the full 18-file contract.",
+      "type": "boolean",
+      "default": false
     },
     "notes": {
       "description": "Optional short note for reviewers; never a substitute for the certificate.",

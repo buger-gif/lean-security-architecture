@@ -1,0 +1,10 @@
+# Lean 公理白名单（由 scripts/gen_axiom_audit.py 读取）。
+#
+# 规则：`#print axioms` 的输出必须是本文件的子集；出现白名单以外的公理
+# （尤其是 sorryAx、Lean.ofReduceBool）即审计失败。
+#
+# 只允许 Lean 核心/标准库的这三条经典公理。新增条目必须经过架构评审，
+# 并在 docs/release-checklist.md 的“安全门禁”节记录理由。
+propext
+Classical.choice
+Quot.sound

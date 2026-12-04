@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scaffold a new decision case from assets/templates/case/.
+"""Scaffold a new decision case from assets/templates/.
 
 Usage:
     python3 scripts/new_case.py --id tenant-isolation \
@@ -7,10 +7,19 @@ Usage:
         --owner platform-security [--out cases] [--lean] [--force] \
         [--allow-tracked]
 
-Generates the 18 contracted files (22 with --lean). Every {{CASE_ID}}, {{TITLE}},
-{{OWNER}} and {{DATE}} placeholder is substituted safely: meta.json is edited as
-JSON (a quote/backslash in the title can never corrupt it), the remaining files
-are plain-text substitutions.
+    python3 scripts/new_case.py --id <id> --title '<reversible decision>' \
+        --owner <role> --out cases --light
+
+Full mode generates the 18 contracted files (22 with --lean). Every {{CASE_ID}},
+{{TITLE}}, {{OWNER}} and {{DATE}} placeholder is substituted safely: meta.json is
+edited as JSON (a quote/backslash in the title can never corrupt it), the
+remaining files are plain-text substitutions.
+
+Light mode (`--light`, Type2 reversible decisions only) generates the independent
+2-file contract: meta.json + decision.md, with meta.light=true,
+reversibility=type2 and lean_proof=null. It never creates lanes/, option cards,
+the 14-section certificate or a Lean project; the generated case must pass
+`scripts/check_case.py` immediately. --light and --lean are mutually exclusive.
 
 Safety rules:
   * refuses to write anywhere inside the skill package except <repo>/cases/<id>
@@ -29,6 +38,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import sys
 import tempfile
@@ -37,10 +47,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = REPO_ROOT / "assets" / "templates" / "case"
+LIGHT_TEMPLATE_DIR = REPO_ROOT / "assets" / "templates" / "light"
 LEAN_SOURCE_DIR = REPO_ROOT / "assets" / "lean"
 
 CASE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 PLACEHOLDER_RE = re.compile(r"\{\{(CASE_ID|TITLE|OWNER|DATE)\}\}")
+LIGHT_TOKEN_RE = re.compile(r"<(case_id|title|owner|date)>")
 
 CASE_FILES = [
     "meta.json",
@@ -376,6 +388,106 @@ def _validate_generated(target: Path, lean: bool) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Light mode: the independent 2-file Type2 contract
+# --------------------------------------------------------------------------- #
+
+def _light_mapping(case_id: str, title: str, owner: str, today: str) -> dict[str, str]:
+    return {
+        "case_id": case_id,
+        "title": " ".join(title.split()),
+        "owner": owner,
+        "date": today,
+    }
+
+
+def _write_light_case(
+    target: Path,
+    *,
+    case_id: str,
+    title: str,
+    owner: str,
+    today: str,
+) -> None:
+    """Write meta.json + decision.md from assets/templates/light/.
+
+    The light templates use <case_id>/<title>/<owner>/<date> tokens (never
+    {{...}}) and are complete records: no fill-in blanks survive generation.
+    """
+    mapping = _light_mapping(case_id, title, owner, today)
+    for relative in ("meta.json", "decision.md"):
+        source = LIGHT_TEMPLATE_DIR / relative
+        if not source.is_file():
+            raise GenerationError(
+                f"missing light template {source.relative_to(REPO_ROOT).as_posix()}; "
+                "reinstalling the skill package restores assets/templates/light/"
+            )
+        text = LIGHT_TOKEN_RE.sub(lambda match: mapping[match.group(1)],
+                                  source.read_text(encoding="utf-8"))
+        destination = target / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if relative == "meta.json":
+            try:
+                meta = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise GenerationError(
+                    f"light template meta.json is not valid JSON after substitution: {exc}"
+                ) from exc
+            if not isinstance(meta, dict):
+                raise GenerationError("light template meta.json must be a JSON object")
+            if meta.get("reversibility") != "type2":
+                raise GenerationError(
+                    "light cases are Type2-only: template reversibility must be 'type2'"
+                )
+            meta["case_id"] = case_id
+            meta["title"] = title
+            meta["owner"] = owner
+            meta["created_at"] = today
+            meta["updated_at"] = today
+            meta["lean_proof"] = None
+            meta["light"] = True
+            meta["artifacts"] = ["meta.json", "decision.md"]
+            destination.write_text(
+                json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+        else:
+            leftovers = sorted(set(LIGHT_TOKEN_RE.findall(text)))
+            if leftovers:
+                raise GenerationError(
+                    "unreplaced light placeholder(s) remain in decision.md: "
+                    + ", ".join(leftovers)
+                )
+            destination.write_text(text, encoding="utf-8")
+
+
+def _validate_light_generated(target: Path, case_id: str) -> None:
+    """Fail generation unless the fresh light case passes check_case.py."""
+    expected = ["meta.json", "decision.md"]
+    missing = [relative for relative in expected if not (target / relative).is_file()]
+    if missing:
+        raise GenerationError(
+            "generated light case is incomplete; missing: " + ", ".join(missing)
+        )
+    forbidden = [name for name in ("lanes", "options", "lean") if (target / name).exists()]
+    if forbidden:
+        raise GenerationError(
+            "light case must not contain " + ", ".join(forbidden) + "/ (2-file contract)"
+        )
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    try:
+        from check_case import run_checks  # local import; same repo
+    except ImportError as exc:  # pragma: no cover - only when checkout is broken
+        raise GenerationError(f"cannot load the case checker: {exc}") from exc
+    ok, lines = run_checks(target, require_lean=False, expected_name=case_id)
+    if not ok:
+        failures = [line for line in lines if line.startswith("FAIL:")]
+        raise GenerationError(
+            "generated light case does not pass scripts/check_case.py:\n  "
+            + "\n  ".join(failures)
+        )
+
+
+# --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
 
@@ -395,12 +507,15 @@ def _resolve_case_id(parser: argparse.ArgumentParser, args: argparse.Namespace) 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Scaffold a new decision case (18 files, 22 with --lean).",
+        description="Scaffold a new decision case (18 files, 22 with --lean; "
+                    "2 files with --light for Type2 reversible decisions).",
         epilog="Examples:\n"
                "  python3 scripts/new_case.py --id tenant-isolation \\\n"
                "      --title 'Do we enforce tenant isolation?' --owner platform-security\n"
                "  python3 scripts/new_case.py --id tenant-isolation --title '...' \\\n"
                "      --owner platform-security --lean --out /tmp/cases\n"
+               "  python3 scripts/new_case.py --id reversible-config --title '...' \\\n"
+               "      --owner platform-security --light --out /tmp/cases\n"
                "  python3 scripts/new_case.py --id tenant-isolation --title '...' \\\n"
                "      --owner platform-security --lean --out examples --allow-tracked",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -413,6 +528,9 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="output parent directory (default: ./cases)")
     parser.add_argument("--lean", action="store_true",
                         help="also generate lean/ (lakefile, toolchain, Contract.lean, Proof.lean)")
+    parser.add_argument("--light", action="store_true",
+                        help="generate the lightweight Type2 contract (meta.json + decision.md only; "
+                             "no lanes/, certificate or Lean project); exclusive with --lean")
     parser.add_argument("--force", action="store_true", help="replace an existing case directory")
     parser.add_argument(
         "--allow-tracked",
@@ -437,8 +555,14 @@ def main(argv: list[str] | None = None) -> int:
     if not owner:
         parser.error("--owner must not be empty")
 
-    if not TEMPLATE_DIR.is_dir():
-        print(f"ERROR: template directory not found: {TEMPLATE_DIR}", file=sys.stderr)
+    if args.light and args.lean:
+        parser.error(
+            "--light and --lean are mutually exclusive: the light Type2 contract has no Lean project"
+        )
+
+    template_dir = LIGHT_TEMPLATE_DIR if args.light else TEMPLATE_DIR
+    if not template_dir.is_dir():
+        print(f"ERROR: template directory not found: {template_dir}", file=sys.stderr)
         return 2
 
     out_dir = Path(args.out).expanduser()
@@ -470,8 +594,14 @@ def main(argv: list[str] | None = None) -> int:
 
     backup: Path | None = None
     try:
-        _write_case(staging, case_id=case_id, title=title, owner=owner, today=today, lean=args.lean)
-        _validate_generated(staging, args.lean)
+        if args.light:
+            _write_light_case(
+                staging, case_id=case_id, title=title, owner=owner, today=today
+            )
+            _validate_light_generated(staging, case_id=case_id)
+        else:
+            _write_case(staging, case_id=case_id, title=title, owner=owner, today=today, lean=args.lean)
+            _validate_generated(staging, args.lean)
 
         if destination.exists():
             backup = destination.with_name(f"{destination.name}.bak-{os.getpid()}")
@@ -495,8 +625,15 @@ def main(argv: list[str] | None = None) -> int:
     if backup is not None:
         shutil.rmtree(backup, ignore_errors=True)
 
-    count = len(CASE_FILES) + (len(LEAN_ARTIFACTS) if args.lean else 0)
     print(f"created case: {destination}")
+    if args.light:
+        print("files: 2")
+        print("mode: light")
+        script = Path(__file__).resolve().parent / "check_case.py"
+        print(f"next: python3 {shlex.quote(str(script))} --case {shlex.quote(str(destination))}")
+        return 0
+
+    count = len(CASE_FILES) + (len(LEAN_ARTIFACTS) if args.lean else 0)
     print(f"files: {count}")
     print("next:")
     print(f"  python3 scripts/check_case.py --case {destination}")

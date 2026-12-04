@@ -11,6 +11,14 @@ Scenarios (all executed against throw-away copies of the repository assets):
   3. `sorry` cheat: tests/negative/cheat_sorry.lean copied into the temporary
      assets/lean must make the audit fail (static scan / lake env lean).
   4. Repository assets/lean is byte-identical before and after the run.
+  5. A light case (--light, 2-file contract) with claim_status=proved must fail
+     check_case.py: the light contract can only claim conditional/unknown.
+  6. A light case with decision_grade=A must fail check_case.py: light cases
+     never carry an A-grade decision.
+  7. A full case with lean_proof=null and decision_grade=B must fail
+     check_case.py: no Lean model cannot be graded A/B.
+  8. A --lean case with claim_status=refuted but decision_grade=B must fail
+     check_case.py (refuted requires grade D and decision no-go/defer).
 
 Exit codes: 0 = all scenarios passed, 1 = failure.
 """
@@ -20,6 +28,7 @@ from __future__ import annotations
 import argparse
 import filecmp
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -80,6 +89,50 @@ def run_lean_file(lean_dir: Path, file_path: Path) -> subprocess.CompletedProces
         capture_output=True,
         text=True,
     )
+
+
+def run_python(script: Path, arguments: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    """Run a repository script with the current interpreter (PATH-independent)."""
+    return subprocess.run(
+        [sys.executable, str(script), *arguments],
+        cwd=str(cwd) if cwd is not None else None,
+        capture_output=True,
+        text=True,
+    )
+
+
+def scaffold_case(repo: Path, out_dir: Path, case_id: str, *extra: str) -> Path:
+    """Create a throw-away case with scripts/new_case.py; return its directory."""
+    result = run_python(
+        repo / "scripts" / "new_case.py",
+        ["--id", case_id, "--title", f"negative {case_id}", "--owner", "negative",
+         "--out", str(out_dir), *extra],
+    )
+    case_dir = out_dir / case_id
+    if result.returncode != 0 or not case_dir.is_dir():
+        raise RuntimeError(
+            "new_case.py failed for " + case_id + ": "
+            + (result.stderr or result.stdout).strip()[-500:]
+        )
+    return case_dir
+
+
+def read_meta(case_dir: Path) -> dict:
+    return json.loads((case_dir / "meta.json").read_text(encoding="utf-8"))
+
+
+def write_meta(case_dir: Path, meta: dict) -> None:
+    (case_dir / "meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def mutate_meta(case_dir: Path, **updates: object) -> None:
+    """Change fields in a copied case; keep case_id equal to the copy's name."""
+    meta = read_meta(case_dir)
+    meta.update(updates)
+    meta["case_id"] = case_dir.name
+    write_meta(case_dir, meta)
 
 
 def axiom_names_from_output(output: str) -> set[str]:
@@ -206,6 +259,76 @@ def main(argv: list[str] | None = None) -> int:
         "repository assets/lean is unchanged by negative tests",
         "files added/removed/modified",
     )
+
+    # scenarios 5-8: check_case.py semantic rejections (throw-away case copies)
+    check_case = repo / "scripts" / "check_case.py"
+    with tempfile.TemporaryDirectory(prefix="negative-case-") as temporary:
+        temporary_path = Path(temporary)
+
+        def check_rejected(case_dir: Path, expected: str, name: str, *extra: str) -> None:
+            result = run_python(check_case, ["--case", str(case_dir), *extra])
+            combined = (result.stdout or "") + (result.stderr or "")
+            reporter.check(
+                result.returncode != 0 and expected in combined,
+                name,
+                f"exit={result.returncode} expected={expected!r}",
+            )
+
+        # scenario 5: a light case cannot claim "proved"
+        light_source = scaffold_case(repo, temporary_path / "light-src", "light-claim", "--light")
+        light_proved = temporary_path / "light-claim-proved"
+        shutil.copytree(light_source, light_proved)
+        mutate_meta(light_proved, claim_status="proved")
+        check_rejected(
+            light_proved,
+            "light case claim_status is conditional/unknown",
+            "light case with claim_status=proved is rejected",
+        )
+
+        # scenario 6: a light case cannot carry an A-grade decision
+        light_grade = temporary_path / "light-claim-grade-a"
+        shutil.copytree(light_source, light_grade)
+        mutate_meta(light_grade, decision_grade="A")
+        check_rejected(
+            light_grade,
+            "light case decision_grade is not A",
+            "light case with decision_grade=A is rejected",
+        )
+
+        # scenario 7: no Lean model => no A/B grade
+        full_source = scaffold_case(repo, temporary_path / "full-src", "full-no-model")
+        full_copy = temporary_path / "full-no-model-copy"
+        shutil.copytree(full_source, full_copy)
+        mutate_meta(
+            full_copy,
+            lean_proof=None,
+            claim_status="conditional",
+            decision="go-with-controls",
+            decision_grade="B",
+        )
+        check_rejected(
+            full_copy,
+            "no model => no A/B grade",
+            "full case with lean_proof=null and decision_grade=B is rejected",
+        )
+
+        # scenario 8: refuted requires grade D and decision no-go/defer
+        lean_source = scaffold_case(repo, temporary_path / "lean-src", "lean-refuted", "--lean")
+        lean_copy = temporary_path / "lean-refuted-case"
+        shutil.copytree(lean_source, lean_copy)
+        mutate_meta(
+            lean_copy,
+            claim_status="refuted",
+            decision="go-with-controls",
+            decision_grade="B",
+            lean_proof=True,
+        )
+        check_rejected(
+            lean_copy,
+            "claim_status=refuted requires decision_grade=D",
+            "--lean case with claim_status=refuted but decision_grade=B is rejected",
+            "--no-lean",
+        )
 
     if reporter.failures:
         print(f"FAILED: {reporter.failures} negative test(s) failed", file=sys.stderr)

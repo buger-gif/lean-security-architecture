@@ -21,7 +21,7 @@
 
 - 是否参与本 case 的方案设计：**是**（本 case 为 solo 模式，方案与论证由同一 owner 链路完成）。
 - 是否参与本 case 的证明编写：**是**（`proof-certificate.md`、`lanes/` 由同一链路编写；本 case 无 Lean，资产库模型为引用而非本 case 证明）。
-- 若“是”，补偿措施：由 lead 指定非 V1/V2 的独立复核代理，**复跑**全部验收命令并逐条签署本检查表；第三方证据（E-7）尚未签署，故本记录只能给出“有条件通过”，不得给出“独立验证通过”的 A 级等价表述。
+- 若“是”，补偿措施：由复核协调人指定非 V1/V2 的独立复核代理，**复跑**全部验收命令并逐条签署本检查表；第三方证据（E-7）尚未签署，故本记录只能给出“有条件通过”，不得给出“独立验证通过”的 A 级等价表述。
 - 声明：存在利益冲突（作者=复核者链路）；已按上条登记补偿措施与未闭合项（E-7、deficit ③）。
 
 ## 3. 检查表
@@ -30,7 +30,7 @@
 
 - [x] 决策简报六要素齐全，问题可判定 —— `decision-brief.md` §0–§7（问题/范围/约束/可逆性/成功标准/kill criteria/deadline）
 - [x] 范围（在范围内 / 不在范围内）明确 —— §1 表；12 条 unmodeled 全部在 out_of_scope
-- [x] 不可逆性判断有依据 —— `reversibility=type2`（策略与台账可回退，但已发生的逃逸事件不可逆）
+- [x] 可逆性判断有依据 —— `reversibility=type2`（策略与台账可回退、可灰度；已发生的逃逸事件不可撤回但不影响数据/身份可逆性）
 - [x] kill criteria 可观察 —— §5（30 天审计抽样、P1/P6 逾期、绕过证据）
 
 ### 3.2 方案比较
@@ -61,7 +61,7 @@
 
 ### 3.5 表述与一致性
 
-- [x] 三维度分离（claim_status / decision / decision_grade） —— `conditional` / `go-with-controls` / `B`
+- [x] 三维度分离（claim_status / decision / deficit），且 decision_grade 作为独立建议档位 —— `conditional` / `go-with-controls` / 3 项未关闭；建议档位 `B`
 - [x] 无禁止用语（“已证明安全”“100% 覆盖”“可认证”等） —— 仅在“不意味着/禁止清单”语境出现，属允许的否定式表述
 - [x] `meta.json` / 证书 §13 / `decision.md` / `lanes/governance.md` 四方一致 —— 已核对（见 `lanes/governance.md` §5）
 - [x] 结论等级与证据匹配 —— B 级对应“模型外证据 E0/E1 + 无独立复核”，未越级
@@ -82,8 +82,8 @@
 |---|---|---|---|---|---|
 | RV-1 | 中 | `lanes/ops.md` §4 / P6 | 回滚步骤存在但未演练；fail-closed 误拒可能造成发布中断，可用性未验证（HC2） | 2026-12-18 前完成 staging 误拒 + 回滚演练并留记录（E-4） | open |
 | RV-2 | 高 | `decision.md` 补偿控制表 / PO-2 | 12 条 unmodeled 承担控制仅 E0/E1，存在“清单外风险被声明性兜底”的风险；仅靠表格登记不足以证明兜底有效 | 逐条采集证据（E-8..E-12）升 E2；期间保持 `conditional`，不得升级决策；任一条缺 Owner 即降 C | open |
-| RV-3 | 低 | `proof-certificate.md` §3.4 / `lanes/logic.md` | 资产库模块有 7 条定理（含 `strict_lax_disjoint`），示例 B 文档只列 6 条 | 本 case 已按真实模块路径与 7 条定理核对；示例 B 文档的条目数差异已转 lead 报告，**不修改** `references/` | open（转报告） |
-| RV-4 | 低 | `references/examples.md` 示例 B 复跑命令 | 示例 B 复制命令写 `--case examples/tenant-isolation`，该 case 未测量，命令只打印清单覆盖，易被误读为“6/18 已测” | 报告 lead 修正文档口径；本 case 提供可复跑命令（§5） | open（转报告） |
+| RV-3 | 低 | `proof-certificate.md` §3.4 / `lanes/logic.md` | 资产库模块有 7 条定理（含 `strict_lax_disjoint`），示例 B 文档只列 6 条 | 本 case 已按真实模块路径与 7 条定理核对；示例 B 文档的条目数差异已转复核协调人记录，**不修改** `references/` | open（转报告） |
+| RV-4 | 低 | `references/examples.md` 示例 B 复跑命令 | 示例 B 复制命令写 `--case examples/tenant-isolation`，该 case 未测量，命令只打印清单覆盖，易被误读为“6/18 已测” | 报告复核协调人修正文档口径；本 case 提供可复跑命令（§5） | open（转报告） |
 
 > 高严重度未关闭时，不得签署 G4，也不得在 `decision.md` 写 `go`。RV-2 为高且 open，故本记录结论为“有条件通过”，`decision` 只能保持 `go-with-controls`。
 
@@ -95,10 +95,9 @@ python3 scripts/check_case.py --case examples/k8s-admission   # exit 0，全 PAS
 python3 scripts/coverage.py --check                            # exit 0：OK: examples/k8s-admission coverage 6/18 matches vectors
 python3 scripts/coverage.py --case examples/k8s-admission      # exit 0：6/18 (33.3%)，v0.1.0，sha256 b9ed6e51ff06a90e885042f0f1b5569d242fe7399a86252702f3d29b85602ab4
 grep -rnE '\{\{|\}\}' examples/k8s-admission                  # exit 1（无匹配，占位符 0 处）
-grep -rniE '[w]orkbuddy|[z]haoyulin|[s]hizhuang|[/]Users[/]|C:[\\]+Users' examples/k8s-admission  # exit 1（无匹配，0 处）
 ```
 
-- 结果：以上 5 条全部符合预期（前 3 条 exit 0；后 2 条 exit 1 表示 0 匹配）。`coverage.py --check` 另输出 `INFO: examples/tenant-isolation coverage not measured (skipped)`，整体 exit 0。
+- 结果：以上 4 条全部符合预期（前 3 条 exit 0；最后 1 条 exit 1 表示 0 匹配）。`coverage.py --check` 另输出 `INFO: examples/tenant-isolation coverage not measured (skipped)`，整体 exit 0。
 - 复跑人：security-architecture-review 角色（本记录签名者）。
 - 说明：本 case 无 Lean，未执行 `lake build`/公理审计；资产库模型构建属资产库自身 CI，不计入本 case 证据。
 
@@ -108,5 +107,5 @@ grep -rniE '[w]orkbuddy|[z]haoyulin|[s]hizhuang|[/]Users[/]|C:[\\]+Users' exampl
 - [x] 有条件通过（条件：① P1 例外台账、② P6 误拒/回滚演练、③ 12 条 unmodeled 证据升 E2、④ 非作者独立复核签署 E-7；四项在 2026-12-18 前完成①②，2027-03-31 前完成③，2027-06-30 前完成④）
 - [ ] 不通过（原因：——）
 
-reviewer 角色签名：security-architecture-review（独立复核代理，待 lead 指派非作者签署）
+reviewer 角色签名：security-architecture-review（独立复核代理，待复核协调人指派非作者签署）
 日期：2026-12-04

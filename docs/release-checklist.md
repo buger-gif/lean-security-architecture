@@ -5,7 +5,11 @@ file in the repository; "looks fine" is not a check.
 
 ## Version and content
 
-- [ ] Every `OWNER` placeholder is replaced (README badges and clone URLs, CHANGELOG compare links, CITATION.cff, `.claude-plugin/marketplace.json`, `.github/CODEOWNERS`, issue-template URLs).
+- [ ] Every `OWNER` placeholder is replaced:
+      `git grep -n OWNER -- ':!assets/templates'` returns nothing. Check the
+      bilingual READMEs, `SKILL.md`, `CHANGELOG.md`, `CITATION.cff`,
+      `.claude-plugin/marketplace.json`, `.github/CODEOWNERS`, and the issue
+      templates.
 
 - [ ] `SKILL.md` frontmatter `metadata.version` equals the version in
       `CHANGELOG.md`, `.claude-plugin/marketplace.json`, and `CITATION.cff`.
@@ -31,9 +35,13 @@ file in the repository; "looks fine" is not a check.
 
 - [ ] `git log -1 --format='%an <%ae>'` uses the neutral project identity, not a
       personal or internal address.
-- [ ] `git ls-files | xargs grep -l "/Users/\|/home/\|C:\\\\Users"` is empty (the
-      check script also scans).
-- [ ] `git ls-files | xargs grep -li "internal-tool-name\|internal-org-name"` is empty.
+- [ ] `./scripts/check.sh --full --require-terms` passes with a private
+      `SENSITIVE_TERMS` list (organization, product, host and people names from
+      your deployment context). The term list is never committed.
+- [ ] A second, independent scan with that same private list finds nothing:
+      `git grep -inE "$SENSITIVE_TERMS" -- .` returns no match.
+- [ ] The built-in scan is clean as well:
+      `./scripts/check.sh --no-lean` reports no personal paths or secrets.
 - [ ] `LICENSE` exists, `README.md` states the license, and the license matches
       `CITATION.cff` and `package` metadata.
 - [ ] The README disclaimer is present: not a certification, not an audit opinion,
@@ -49,9 +57,18 @@ file in the repository; "looks fine" is not a check.
       `dist/`.
 - [ ] The archive checksum is posted with the release.
 
+## Repository settings (one-time, GitHub UI or `gh`)
+
+- [ ] Private vulnerability reporting enabled (`SECURITY.md` points to it).
+- [ ] Discussions enabled if `config.yml` links to it; otherwise remove the link.
+- [ ] Labels `bug`, `triage`, `enhancement` exist (issue templates use them).
+- [ ] Description, topics, and homepage set; the repository is public.
+- [ ] Branch protection on `main`: require the CI checks before merge.
+
 ## After publishing
 
-- [ ] Tag matches the version (`v0.1.0`).
+- [ ] Tag matches the version (`v0.1.0`) and was created **after** all items
+      above passed; the tag-triggered release workflow packages the archive.
 - [ ] Release notes link the changelog and repeat the scope limits.
 - [ ] Update the marketplace metadata if the description changed.
 - [ ] Announce with the exact assurance level (L2, model-level) and the non-goals —
