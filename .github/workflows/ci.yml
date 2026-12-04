@@ -42,11 +42,15 @@ jobs:
 
   checks:
     name: Repository checks (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.12"]
+        include:
+          - os: ubuntu-22.04
+            python: "3.9"
+          - os: ubuntu-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -83,7 +87,7 @@ jobs:
           out="$RUNNER_TEMP/scaffold"
           python3 scripts/new_case.py --id ci-smoke --title "CI smoke case" --owner ci --out "$out"
           python3 scripts/check_case.py --case "$out/ci-smoke"
-          python3 scripts/check.sh --case "$out/ci-smoke" --no-lean
+          ./scripts/check.sh --case "$out/ci-smoke" --no-lean
       - name: Generate and build a Lean-enabled case
         run: |
           set -euo pipefail

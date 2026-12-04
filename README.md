@@ -121,7 +121,7 @@ Verify the install: the host lists `lean-security-architecture` as a skill, and 
 
 | Requirement | Needed for | Without it |
 |---|---|---|
-| Python 3.9+ (CI tests 3.9 and 3.12) | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
+| Python 3.9+ (CI: 3.9 on Ubuntu 22.04, 3.12 on ubuntu-latest) | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
 | Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; the case cannot exceed grade C |
 | bash 3.2+ | `scripts/check.sh` | run the Python scripts individually |
 | git | cloning and versioning cases | download the archive instead |
@@ -264,7 +264,7 @@ Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe
 
 - **Version 0.1.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
 - **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
-- **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.12.
+- **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).
 - **Platforms:** CI covers Linux and macOS. Windows is not tested; Git Bash with Python and elan is expected to work but unverified.
 - **Hosts:** see [docs/hosts.md](docs/hosts.md). "Expected to work" is not the same as "verified".
 

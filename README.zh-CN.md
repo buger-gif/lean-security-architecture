@@ -108,7 +108,7 @@ unzip -q lean-security-architecture-0.1.0.zip -d ~/.dsh/skills/
 
 | 依赖 | 用途 | 缺失后果 |
 |---|---|---|
-| Python 3.9+（CI 覆盖 3.9 与 3.12） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
+| Python 3.9+（CI：3.9 跑 Ubuntu 22.04，3.12 跑 ubuntu-latest） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
 | Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；无可复用定理时结论最高 C 级（引用已有机器检查定理可 B） |
 | bash 3.2+ | `scripts/check.sh` | 逐个运行 Python 脚本 |
 | git | 克隆、case 版本管理 | 改为下载压缩包 |
@@ -251,7 +251,7 @@ python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清�
 
 - **版本 0.1.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
 - **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
-- **Python** 脚本只用标准库，目标 Python 3.9+；CI 在 Python 3.12 上运行。
+- **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。
 - **平台：** CI 覆盖 Linux 与 macOS。Windows 未测试；Git Bash 加 Python、elan 预期可用但未验证。
 - **宿主：** 见 [docs/hosts.md](docs/hosts.md)。"Expected to work" 不等于 "verified"。
 
