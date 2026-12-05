@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Role-collision workshop**: new `references/role-collision.md` defines a
+  two-round protocol (independent role ADRs, then cross-role collision),
+  separates true conflicts from unowned gaps and consensus excess, and adds an
+  owner-vacuum check plus control-point effectiveness questions. New
+  `assets/templates/role-adr.md` and `assets/templates/collision.md`; W3 and G3
+  now require canonical ownership, object-level authorization at the data
+  layer, and expiring temporary exceptions.
+
 ## [0.4.0] - 2026-12-05
 
 Minor release: assurance modes, two new theory packs (identity binding, audit
