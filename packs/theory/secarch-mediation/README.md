@@ -2,8 +2,9 @@
 
 `secarch-mediation` 是 `lean-security-architecture` 定理包体系中的**中介（mediation）安全层**
 理论包：用 Lean 4 形式化 PEP（Policy Enforcement Point）与 PDP（Policy Decision Point）
-的判定—执行分离，证明六条中介安全性质，并为每条性质给出可满足见证（satisfiableBy）
-与区分力反例（discriminates）。
+的判定—执行分离，证明六条中介安全性质，并在 `Failures.lean` 中证明四条失败分支性质
+（策略缺失、PDP 不可用、观察模式、放行的唯一来源），共十条条目；每条都给出可满足
+见证（satisfiableBy）与区分力反例（discriminates）。
 
 | 项 | 值 |
 |---|---|
@@ -36,10 +37,16 @@ theorem <name> (M : Mechanism) (cfg : Config) (tm : List (ThreatVector M.State M
 | 4 | `mediation.no-bypass` | `no_bypass` | 每条 effect 都发生在 PEP 开启的状态（不存在绕过 PEP 的执行） |
 | 5 | `mediation.revocation-effective` | `revocation_effective` | 现存的 token 都是当前 generation 签发；被撤销主体的请求决策为 deny |
 | 6 | `mediation.toctou-free` | `toctou_free` | 每条 effect 的 `checkGen = useGen`（决策与生效基于同一状态版本） |
+| 7 | `mediation.fail-policy-missing-denies` | `fail_policy_missing_denies` | `policyLoaded = false` 时 fail-closed 判定为 deny |
+| 8 | `mediation.fail-pdp-error-denies` | `fail_pdp_error_denies` | `pdpAvailable = false`（超时/崩溃）时 fail-closed 判定为 deny |
+| 9 | `mediation.fail-observe-mode-admits` | `fail_observe_mode_admits` | `enforce = false`（观察模式）时放行谓词恒为 true，只记录不拦截 |
+| 10 | `mediation.fail-open-only-by-switch` | `fail_open_only_by_switch` | PDP 判 deny 仍放行 ⇒ 必是观察模式/策略未加载/PDP 不可用之一 |
 
-所有结论都在**任意可达状态**上成立（`SecarchCore.Invariant`），并在攻击闭包
+条目 1–6 的结论都在**任意可达状态**上成立（`SecarchCore.Invariant`），并在攻击闭包
 `∃ tv ∈ tm, tv.attack s e s'` 语义下归纳：证明先建立强不变式，再用
-`SecarchCore.attacks_preserve_invariant` 提升到 SPEC 规定的形状。
+`SecarchCore.attacks_preserve_invariant` 提升到 SPEC 规定的形状。条目 7–10 是
+`Failures.lean` 中的判定层结论，不经过状态机归纳；它们刻画"失败时是否关闭"而非
+"正常路径的性质"。
 
 ## 2 建模（`Interface.lean` / `Model.lean`）
 
@@ -69,7 +76,9 @@ theorem <name> (M : Mechanism) (cfg : Config) (tm : List (ThreatVector M.State M
 |---|---|---|---|
 | `A-MECH-mediation` | mechanism | 具体机制满足 `MechanismCorrect`（四条契约） | 六条条目全部失效 |
 | `A-CFG-mediation` | config | 配置满足 `ConfigMatches`（`defaultDeny`/`pepEnabled` 为 true，初始状态为空） | 六条条目全部失效 |
-| `A-TM-mediation` | hypothesis | 威胁向量 `TV-MED-EFFECT` / `TV-MED-REVOKE` 被机制迁移捕获（`ThreatModelCovers`） | 六条条目全部失效 |
+| `A-TM-mediation` | hypothesis | 威胁向量 `TV-MED-EFFECT` / `TV-MED-REVOKE` 被机制迁移捕获（`ThreatModelCovers`） | 六条状态机条目全部失效 |
+| `A-FAIL-mode` | config | `policyLoaded` / `pdpAvailable` / `enforce` 是可信部署配置；fail-closed 判定只在两个可用性开关都为 true 时调用 `pdpDecide` | 四条失败分支条目失效 |
+| `A-FAIL-tm` | hypothesis | 攻击者可造成策略缺失、PDP 不可用或观察模式；不能改写开关，也不能在三开关全开且 PDP 拒绝时放行 | 四条失败分支条目失效 |
 
 三者均登记在 `SecarchMediation/Pack.lean` 的 `premises`，owner 为 `architecture-review`，
 有效期 `2027-12-04`；`Companions.lean` 分别给出参考实现见证。
@@ -91,6 +100,9 @@ theorem <name> (M : Mechanism) (cfg : Config) (tm : List (ThreatVector M.State M
 `evidenceSubject := some .model`、`layer := "mediation"`、`category := "policy-enforcement"`，
 `premises` 映射 `hMech` / `hCfg` / `hCover` 到上表前提 id，`threatModel` 登记
 `TV-MED-EFFECT` / `TV-MED-REVOKE`，并给出 `satisfiableBy` 与 `discriminates` 的真实定理名。
+失败分支四条 layer 仍为 `mediation`（不新增安全层），`premises` 只映射
+`A-FAIL-mode` / `A-FAIL-tm`，威胁向量分别为 `TV-FAIL-POLICY` / `TV-FAIL-PDP` /
+`TV-FAIL-OBSERVE` / `TV-FAIL-OPEN`。
 
 ## 6 伴随定理（`Companions.lean`）
 
@@ -102,6 +114,9 @@ theorem <name> (M : Mechanism) (cfg : Config) (tm : List (ThreatVector M.State M
 | 配置必要性 | `config_necessity` | 机制正确但关闭 `defaultDeny` 时，失败即拒绝不成立（= `default_deny_discriminates`） |
 | 非空虚 | `nonvacuity`、`reference_effect_reachable` | 存在非空初始状态与可达 effect 状态（`referenceMechanism` + `permissiveConfig` 走 check→commit 两步） |
 | 参考见证 | `referenceMechanism_correct`、`referenceMechanism_configMatches`、`unsafeMechanism_configMatches`、`unsafeMechanism_not_correct`、`jumpTM_covers`、`jumpTM_reachable` | 可满足性证据与区分力反例的地基 |
+| 失败分支可满足性 ×4 | `fail_policy_missing_denies_satisfiable`、`fail_pdp_error_denies_satisfiable`、`fail_observe_mode_admits_satisfiable`、`fail_open_only_by_switch_satisfiable` | 四个开关组合下条目结论成立的具体实例 |
+| 失败分支区分力 ×4 | `fail_policy_missing_discriminates`、`fail_pdp_error_discriminates`、`fail_observe_mode_discriminates`、`fail_open_only_by_switch_discriminates` | 去掉 fail-closed 包装或把 observe 改成 enforce 后，对应结论不再成立 |
+| 失败分支必要性 | `fail_mode_mechanism_necessity`、`fail_mode_config_necessity`、`fail_mode_nonvacuity` | 没有 fail-closed 包装时策略缺失静默放行；`enforce = false` 时拒绝策略也不拦截 |
 
 `Threats.lean` 提供威胁向量 `threatModel` 与 `threatModel_covers`（对任意 step 成立）、
 `covers_nil`。所有伴随定理均列入 `Audit.lean` 的 `#print axioms` 审计。
@@ -156,6 +171,9 @@ python3 packs/scripts/check_packs.py --pack packs/theory/secarch-mediation
 8. **反例的构造性**：区分力反例使用 `unsafeMechanism`（step 恒真、不记账）与跳转到
    具体坏状态的威胁向量 `jumpTM`，说明放松前提后性质确实可被破坏；这不是实现层攻击的
    完整刻画，只用于证明“前提非冗余”。
+9. **失败分支的开关是可信配置**：`policyLoaded` / `pdpAvailable` / `enforce` 的真实性
+   由部署控制面保证（`A-FAIL-mode`），模型不证明探测/超时/开关切换的实现；观察模式是
+   显式风险接受，不是"安全等价物"。
 
 ## 10 文件清单
 
@@ -174,5 +192,7 @@ packs/theory/secarch-mediation/
     ├── Threats.lean              # 威胁向量 threatModel 与覆盖见证
     ├── Theorems/Mediation.lean   # 六条条目定理（三前提形状）
     ├── Companions.lean           # satisfiableBy / discriminates / 必要性 / 非空虚
+    ├── Failures.lean             # FailConfig / failClosedDecide / admits + 四条失败分支定理
+    ├── FailCompanions.lean       # 失败分支的 satisfiableBy / discriminates / 必要性
     └── Pack.lean                 # pack : PackMeta + premises + entries : List Entry
 ```

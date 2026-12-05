@@ -14,7 +14,7 @@ MechanismCorrect ∧ ConfigMatches ∧ ThreatModelCovers ⇒ Invariant
 | 目录 | 内容 |
 |---|---|
 | `core/` | 公共语言：迁移系统、威胁模型、witness 与组合定理 |
-| `theory/` | 理论包：机制契约 + 不变量（`secarch-isolation`、`secarch-mediation`、`secarch-capability`、`secarch-trust-boundary`、`secarch-hook`） |
+| `theory/` | 理论包：机制契约 + 不变量（`secarch-isolation`、`secarch-mediation`、`secarch-capability`、`secarch-trust-boundary`、`secarch-hook`、`secarch-canonicalization`、`secarch-identity-binding`、`secarch-audit-integrity`） |
 | `adapters/` | 适配器：真实组件 + 版本门槛 + 配置匹配 + 前提登记（container / k8s / gateway / identity / agentplugin） |
 | `scenarios/` | 场景包：具体威胁向量 + 覆盖定理 + 端到端结论 |
 | `scripts/` | 检查器与生成器（`check_packs.py`、`gen_pack_lock.py` 等） |
@@ -32,7 +32,7 @@ python3 packs/scripts/check_packs.py --all
 ## 公开边界
 
 `packs/` 随公开 skill 发布，只包含公开开源项目与标准；内部真实部署的组件版本、
-内部真实部署的组件版本、配置快照与威胁表不随本目录发布。
+配置快照与威胁表不随本目录发布。
 
 ## 状态
 

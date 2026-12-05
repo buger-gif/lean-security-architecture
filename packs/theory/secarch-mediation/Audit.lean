@@ -101,4 +101,28 @@ namespace SecarchMediation
 #print axioms SecarchMediation.ConfigMatches.pepEnabled
 #print axioms SecarchMediation.ConfigMatches.init
 
+
+/-! ## 10 失败分支条目（Failures.lean） -/
+
+#print axioms SecarchMediation.fail_policy_missing_denies
+#print axioms SecarchMediation.fail_pdp_error_denies
+#print axioms SecarchMediation.fail_closed_of_unavailable
+#print axioms SecarchMediation.fail_observe_mode_admits
+#print axioms SecarchMediation.fail_observe_mode_only
+#print axioms SecarchMediation.fail_open_only_by_switch
+
+/-! ## 11 失败分支伴随定理（FailCompanions.lean） -/
+
+#print axioms SecarchMediation.fail_policy_missing_denies_satisfiable
+#print axioms SecarchMediation.fail_policy_missing_discriminates
+#print axioms SecarchMediation.fail_pdp_error_denies_satisfiable
+#print axioms SecarchMediation.fail_pdp_error_discriminates
+#print axioms SecarchMediation.fail_observe_mode_admits_satisfiable
+#print axioms SecarchMediation.fail_observe_mode_discriminates
+#print axioms SecarchMediation.fail_open_only_by_switch_satisfiable
+#print axioms SecarchMediation.fail_open_only_by_switch_discriminates
+#print axioms SecarchMediation.fail_mode_mechanism_necessity
+#print axioms SecarchMediation.fail_mode_config_necessity
+#print axioms SecarchMediation.fail_mode_nonvacuity
+
 end SecarchMediation

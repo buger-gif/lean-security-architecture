@@ -10,4 +10,6 @@ import SecarchMediation.Model
 import SecarchMediation.Threats
 import SecarchMediation.Theorems.Mediation
 import SecarchMediation.Companions
+import SecarchMediation.Failures
+import SecarchMediation.FailCompanions
 import SecarchMediation.Pack

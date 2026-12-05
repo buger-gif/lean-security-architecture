@@ -174,7 +174,7 @@ draft 行不得被 `modelChecked` 条目引用。
 
 - `id`：`<line>.<kebab>`，如 `isolation.no-cross-write`；
 - `theoremName`：真实存在的 Lean 常量全名（`#check` 能过）；
-- `layer`：`isolation` / `mediation` / `capability` / `trust-boundary` / `hook` / `adapter` / `scenario`；
+- `layer`：`isolation` / `mediation` / `capability` / `trust-boundary` / `hook` / `identity-binding` / `audit-integrity` / `adapter` / `scenario`；
 - `category`：见 `references/theorem-taxonomy.md`；
 - `statement`：一句精确、可证伪的陈述（与定理类型一致）；
 - `status := .modelChecked`；`confidence := .verified`；`evidenceSubject := some .model`；
