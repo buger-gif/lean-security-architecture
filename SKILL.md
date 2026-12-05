@@ -212,6 +212,7 @@ Kubernetes 准入示例只做链接：见 [references/examples.md](references/ex
 | 1 页决策报告模板（首屏/选型图/方案图/门禁/证据索引） | [assets/templates/case/decision.md](assets/templates/case/decision.md) |
 | 14 节证明书模板与图示规范 | [references/certificate-template.md](references/certificate-template.md)（先看「评审退回条件」；写哪节查哪节） |
 | 评审清单 | [references/review-checklist.md](references/review-checklist.md)（G4 与「AI 失败模式」必读） |
+| 角色碰撞工作坊（跨角色找间隙、控制点有效性） | [references/role-collision.md](references/role-collision.md)（§3–§8 铁律/两轮/判定/owner/控制点三问；§11 质量门） |
 | 决策矩阵模板 | [references/decision-matrix-template.md](references/decision-matrix-template.md) |
 | 业务轨道（EB0–EB3，非安全证明） | [references/business-constraints.md](references/business-constraints.md) |
 | Lean 建模模式 | [references/lean-patterns.md](references/lean-patterns.md) |
