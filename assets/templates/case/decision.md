@@ -9,6 +9,8 @@
 -->
 
 > `claim_status = <claim_status>` · `decision = <decision>` · `deficit = <n> 项` · `decision_grade = <decision_grade>` · 有效期 `<YYYY-MM-DD>` · case `{{CASE_ID}}` · owner `{{OWNER}}`
+>
+> 保证模式 = `<secure / business-first / observe>` · 接受人 = `<角色或 —>` · 到期 = `<YYYY-MM-DD 或 —>`
 
 ## 0 TLDR（30 秒）
 
@@ -57,6 +59,8 @@ flowchart LR
 **距 S 差**：`<n>` 项 —— `<点名未满足的 S 项与技术点，如：S5 关键假设仍为 E1（缺运行时审计）、S6 无非作者评审、S8 无实现级验证证据>`；逐项验收清单见证书 §13.1。
 
 **净收益判定**：`<正 / 零 / 负>` —— 原始威胁路径 `<一句话>` 在现状 O0 下 `<结果>`、在本方案下 `<结果>`；零/负收益时 `decision` 不得高于 `pilot`/`defer`，详见证书 §13.2。
+
+**保证模式与降级**：默认 `secure`；若为 `business-first`/`observe`，在此列“严格条目 → 弱化机制 → 弱化后性质 → 残余条目（`identity.ttl-window-replay` / `identity.otp-relay-open` 等）→ 接受人/到期”一行摘要，完整推导表放 `decision-matrix.md` 或 `tradeoff.md`（模板见 [assurance-modes.md](../../../references/assurance-modes.md) §4）。不得写“约等于安全”或“等价于”。
 
 | 未关闭项 | Owner | 关闭日期 | 未关闭的后果 |
 |---|---|---|---|

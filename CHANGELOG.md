@@ -7,9 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
+Minor release: assurance modes, two new theory packs (identity binding, audit
+integrity), and a fail-closed branch for the mediation pack.
+
+### Added
+
+- **Assurance modes**: `secure` (default), `business-first` (short-lived token +
+  one-time password only), and time-boxed `observe`. New
+  `references/assurance-modes.md` defines interaction rules, the
+  weakening/residual "approximately equal" derivation, acceptance fields, and
+  review triggers; `references/method.md` §14, `SKILL.md`, the decision
+  templates, and the review checklist now carry the mode fields.
+- **`secarch-identity-binding`** (theory, 9 entries / 33 theorems, candidate):
+  static factor, device, attestation, intent/channel, connection-level,
+  TTL replay/monotonicity, and one-time-password replay/relay gaps, each with a
+  satisfiable witness and a discrimination theorem.
+- **`secarch-audit-integrity`** (theory, 3 entries / 18 theorems, candidate):
+  a local log is self-consistent, a local rewrite is undetected, and an external
+  anchor detects a rewrite. Cryptographic collision resistance is an explicit
+  out-of-pack TCB assumption.
+- **`secarch-mediation` failure branch** (4 new entries, now 10 entries /
+  72 theorems): missing policy, PDP error, observe mode, and fail-open only by
+  switch, with witnesses, discriminators, and mechanism/config companions.
+- **P2 safety layers** extended with `identity-binding` and `audit-integrity`;
+  taxonomy, pack format, SPEC layer enum, pack README, and the catalog now list
+  19 packs / 168 entries / 1054 theorems.
+
 ### Fixed
 
 - Markdown style: wrap bare URLs and normalise spacing across references and templates so the markdownlint CI gate passes.
+- `packs/README.md`: duplicate phrase in the public-boundary paragraph.
 
 ## [0.3.0] - 2026-12-04
 
@@ -299,6 +328,7 @@ Initial public release.
   scan fail closed.
 - MIT license, contribution guide, security policy, code of conduct and CI.
 
-[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.4.0
 [0.3.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.3.0
 [0.1.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.1.0

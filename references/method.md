@@ -495,6 +495,27 @@ Lean 核心的经典公理只有这三条；其余公理都意味着"引入了�
 
 与 §12 的分工：§12 管“数字要配技术短语”，本节管“结论要回答安全关切”。`report_metrics.py --budget` 检查首屏是否出现“信任根”“风险点/最大风险/被绕过”“推翻/翻盘”与“监测/监控/缓解/纵深/接受”关键词（light 与完整模式同一标准）；具体性与真实性由 G4 与退回条件 23 把关。
 
+## 14. 保证模式：默认安全，降级必须显式接受
+
+W0 分诊增加一项**保证模式**，与问题、硬约束、owner、可逆性并列写入 `decision-brief.md`：
+
+| 模式 | 何时用 | 允许的放松 | 结论上限 |
+|---|---|---|---|
+| `secure`（默认） | 新设计、跨信任边界、对外声称 A/S、不可逆决策 | 无 | S（另有实现级验证）/ A |
+| `business-first` | Type2 可逆、业务中断代价高于残余风险，且 owner 书面接受 | 仅短效 token、一次一密；可附限期观察 | A，不得 S |
+| `observe` | 上线过渡/灰度/取证期，限期 | 只记录不拦截 | B，不得 A/S |
+
+规则：
+
+1. **默认 `secure`**。用户不选即安全模式；AI 不得因实现简单或上线快自行降级。
+2. **降级留痕**：`decision.md` §0 写"保证模式 / 接受人 / 到期"，`assumptions.md` 登记为假设并写 `ifFalse`；`observe` 另写退出条件与最长时限。
+3. **约等只能写成弱化 + 残余**：必须同时引用严格条目、弱化条目与残余条目；短效 token 用 `identity.ttl-monotone` + `identity.ttl-window-replay`，一次一密用 `identity.otp-single-use-rejects-replay` + `identity.otp-relay-open`，意图 gap 用 `identity.intent-channel-separates`。只引弱化条目视为把证据说大。
+4. **禁止"等价于安全"**：组合只关闭窗口内重放，不关闭实时中继、意图不匹配、连接级冒充与首次盗用；未量化的残差写"未量化"，不得编造概率。
+5. **验收差异**：`business-first` 必须附残余风险表与接受人；`observe` 不得引用 `secure` 条目支撑保证；到期未复审自动退回 `secure`。
+6. **复审触发**：TTL/OTP 通道/强制开关变化、观察模式到期、重放或中继事件、威胁模型或引用包版本变化。
+
+推导表模板、三种关系（等价/弱化/残余）、验收差异与中性示例见 [assurance-modes.md](assurance-modes.md)。
+
 ## 相关文件
 
 - 主线阶段、入口、门禁、轻量模式：[workflows.md](workflows.md)
@@ -502,6 +523,7 @@ Lean 核心的经典公理只有这三条；其余公理都意味着"引入了�
 - 证明书 14 节模板：[certificate-template.md](certificate-template.md)
 - 决策矩阵与选项规则：[decision-matrix-template.md](decision-matrix-template.md)
 - 评审清单：[review-checklist.md](review-checklist.md)
+- 保证模式与约等推导：[assurance-modes.md](assurance-modes.md)
 - 业务分析轨道：[business-constraints.md](business-constraints.md)
 - Lean 模式库：[lean-patterns.md](lean-patterns.md)
 - 统一术语：[glossary.md](glossary.md)
