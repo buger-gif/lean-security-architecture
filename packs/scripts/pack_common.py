@@ -53,7 +53,8 @@ META_TEMP_PREFIX = "_PackMeta"
 TEMP_FILE_PREFIXES = (CHECK_TEMP_PREFIX, META_TEMP_PREFIX)
 
 # 安全层：这些层的 modelChecked 条目必须给出 satisfiableBy / discriminates
-SAFETY_LAYERS = ("isolation", "mediation", "capability", "trust-boundary", "hook")
+SAFETY_LAYERS = ("isolation", "mediation", "capability", "trust-boundary", "hook",
+                 "identity-binding", "audit-integrity")
 
 STATUS_VALUES = (
     "machineChecked",

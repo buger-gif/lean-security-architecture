@@ -70,7 +70,27 @@ def premises : List Premise :=
         validUntil := "2027-12-04"
         ifFalse := ["mediation.complete-mediation", "mediation.default-deny",
                     "mediation.pep-pdp-consistent", "mediation.no-bypass",
-                    "mediation.revocation-effective", "mediation.toctou-free"] } ]
+                    "mediation.revocation-effective", "mediation.toctou-free"] }
+    , { id := "A-FAIL-mode"
+        kind := .config
+        statement :=
+          "失败分支开关是可信配置：policyLoaded / pdpAvailable / enforce 由部署控制面读取且不被请求方改写；failClosedDecide 只在两个可用性开关都为 true 时才调用 pdpDecide；enforce = false 表示显式选择的观察模式。"
+        owner := "architecture-review"
+        evidence :=
+          "E2：本包 FailCompanions.lean 给出开关组合的可满足见证（missingPolicyCfg / pdpDownCfg / observeCfg / enforceDenyCfg）；部署侧核对开关来源。"
+        validUntil := "2027-12-05"
+        ifFalse := ["mediation.fail-policy-missing-denies", "mediation.fail-pdp-error-denies",
+                    "mediation.fail-observe-mode-admits", "mediation.fail-open-only-by-switch"] }
+    , { id := "A-FAIL-tm"
+        kind := .hypothesis
+        statement :=
+          "威胁模型覆盖：攻击者可造成策略未加载（A-FAIL-POLICY）、PDP 超时/崩溃（A-FAIL-PDP）、或在观察模式下触发只记录不拦截（A-FAIL-OBSERVE）；攻击者不能改写开关配置，也不能在三个开关全开且 PDP 返回 deny 时放行。"
+        owner := "architecture-review"
+        evidence :=
+          "E2：FailCompanions.lean 对每个威胁向量给出区分力定理；具体机制的向量登记由适配器举证。"
+        validUntil := "2027-12-05"
+        ifFalse := ["mediation.fail-policy-missing-denies", "mediation.fail-pdp-error-denies",
+                    "mediation.fail-observe-mode-admits", "mediation.fail-open-only-by-switch"] } ]
 
 /-- 条目元数据。theoremName 指向 Theorems/Mediation.lean 中的三前提定理。 -/
 def entries : List Entry :=
@@ -189,7 +209,79 @@ def entries : List Entry :=
       discriminates := ["SecarchMediation.toctou_free_discriminates"],
       threatModel := ["TV-MED-EFFECT", "TV-MED-REVOKE"],
       source := "CWE-367 Time-of-check Time-of-use (TOCTOU) Race Condition；NIST SP 800-207 (2020), 状态版本与决策绑定；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
-      reviewedAt := "2026-12-04" } ]
+      reviewedAt := "2026-12-04" },
+    { id := "mediation.fail-policy-missing-denies",
+      theoremName := "SecarchMediation.fail_policy_missing_denies",
+      layer := "mediation",
+      category := "policy-enforcement",
+      statement := "策略缺失失败即拒绝：当策略未成功加载（policyLoaded = false）时，fail-closed 判定对任意请求返回 deny。",
+      status := .modelChecked,
+      confidence := .verified,
+      evidenceSubject := some .model,
+      assumptions := ["A-FAIL-mode", "A-FAIL-tm"],
+      tcb := ["Lean 4 内核与观测模型",
+              "policyLoaded 反映真实加载状态（部署控制面）"],
+      premises := [{ premiseId := "A-FAIL-mode", binder := "cfg" },
+                   { premiseId := "A-FAIL-tm", binder := "attacker" }],
+      satisfiableBy := some "SecarchMediation.fail_policy_missing_denies_satisfiable",
+      discriminates := ["SecarchMediation.fail_policy_missing_discriminates"],
+      threatModel := ["TV-FAIL-POLICY"],
+      source := "NIST SP 800-207 (2020) §3.2, 策略缺失时失败即拒绝；OWASP ASVS v4.0.3 (2021) V1.4, 默认拒绝；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      reviewedAt := "2026-12-05" },
+    { id := "mediation.fail-pdp-error-denies",
+      theoremName := "SecarchMediation.fail_pdp_error_denies",
+      layer := "mediation",
+      category := "policy-enforcement",
+      statement := "PDP 不可用失败即拒绝：当 PDP 不可用（pdpAvailable = false，例如超时或崩溃）时，fail-closed 判定对任意请求返回 deny。",
+      status := .modelChecked,
+      confidence := .verified,
+      evidenceSubject := some .model,
+      assumptions := ["A-FAIL-mode", "A-FAIL-tm"],
+      tcb := ["Lean 4 内核与观测模型",
+              "pdpAvailable 的探测语义与超时阈值（包外）"],
+      premises := [{ premiseId := "A-FAIL-mode", binder := "cfg" },
+                   { premiseId := "A-FAIL-tm", binder := "attacker" }],
+      satisfiableBy := some "SecarchMediation.fail_pdp_error_denies_satisfiable",
+      discriminates := ["SecarchMediation.fail_pdp_error_discriminates"],
+      threatModel := ["TV-FAIL-PDP"],
+      source := "NIST SP 800-207 (2020) §3.2, PDP 不可用时失败关闭；CWE-636 Not Failing Securely；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      reviewedAt := "2026-12-05" },
+    { id := "mediation.fail-observe-mode-admits",
+      theoremName := "SecarchMediation.fail_observe_mode_admits",
+      layer := "mediation",
+      category := "policy-enforcement",
+      statement := "观察模式放行：当 enforce = false 时，放行谓词恒为 true（只记录不拦截），与 PDP 判定无关。",
+      status := .modelChecked,
+      confidence := .verified,
+      evidenceSubject := some .model,
+      assumptions := ["A-FAIL-mode", "A-FAIL-tm"],
+      tcb := ["Lean 4 内核与观测模型",
+              "观察模式的启用/退出由部署控制面控制"],
+      premises := [{ premiseId := "A-FAIL-mode", binder := "cfg" },
+                   { premiseId := "A-FAIL-tm", binder := "attacker" }],
+      satisfiableBy := some "SecarchMediation.fail_observe_mode_admits_satisfiable",
+      discriminates := ["SecarchMediation.fail_observe_mode_discriminates"],
+      threatModel := ["TV-FAIL-OBSERVE"],
+      source := "NIST SP 800-207 (2020) §2.3, 观察/仅记录模式；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      reviewedAt := "2026-12-05" },
+    { id := "mediation.fail-open-only-by-switch",
+      theoremName := "SecarchMediation.fail_open_only_by_switch",
+      layer := "mediation",
+      category := "policy-enforcement",
+      statement := "放行的唯一来源：若在 PDP 判定为 deny 的情况下仍被放行，则必有一个开关成立——观察模式（enforce = false）、策略未加载（policyLoaded = false）或 PDP 不可用（pdpAvailable = false）。",
+      status := .modelChecked,
+      confidence := .verified,
+      evidenceSubject := some .model,
+      assumptions := ["A-FAIL-mode", "A-FAIL-tm"],
+      tcb := ["Lean 4 内核与观测模型",
+              "三个开关的读取与写入路径（部署控制面）"],
+      premises := [{ premiseId := "A-FAIL-mode", binder := "cfg" },
+                   { premiseId := "A-FAIL-tm", binder := "attacker" }],
+      satisfiableBy := some "SecarchMediation.fail_open_only_by_switch_satisfiable",
+      discriminates := ["SecarchMediation.fail_open_only_by_switch_discriminates"],
+      threatModel := ["TV-FAILOPEN"],
+      source := "Saltzer & Schroeder (1975), fail-safe defaults；NIST SP 800-207 (2020) §3.2；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      reviewedAt := "2026-12-05" } ]
 
 
 /-- 按类别取条目（供消费方渲染）。 -/

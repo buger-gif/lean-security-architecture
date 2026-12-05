@@ -1,0 +1,10 @@
+name = "SecarchIdentityBinding"
+version = "0.1.0"
+defaultTargets = ["SecarchIdentityBinding"]
+
+[[lean_lib]]
+name = "SecarchIdentityBinding"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

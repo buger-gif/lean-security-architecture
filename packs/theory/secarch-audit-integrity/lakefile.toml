@@ -1,0 +1,10 @@
+name = "SecarchAuditIntegrity"
+version = "0.1.0"
+defaultTargets = ["SecarchAuditIntegrity"]
+
+[[lean_lib]]
+name = "SecarchAuditIntegrity"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

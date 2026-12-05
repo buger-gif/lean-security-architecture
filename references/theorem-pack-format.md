@@ -54,12 +54,12 @@
 | `Entry.requires` | §3.7 写「P4 校验能力在 Compat.lean 存在」 | 截至 2026-12-04，多数包留空，`secarch-adapter-httpproxy` 与 `secarch-scenario-parser-differential` 已为部分条目填 `uri.*`/`nginx.*`/`servlet.*`/`go.*` 等能力 id（指向版本矩阵 §13 verified 行）；检查器只做 `^[a-z0-9]+(?:[.-][a-z0-9]+)+$` 形状校验，不做 Lean `#check`、也不做跨包解析。能力对应关系记在 `Compat.lean`/README，由消费方 P4 人工核对 |
 | `reviews/<entry-id>.md` | §8 要求每个 modelChecked 条目一份 | `packs/` 内尚无 `reviews/` 目录；属 P3 发布前门禁，检查器不强制 |
 | `Entry.layer` | §9/SPEC 枚举不含 `proxy`、`core` | 实际使用 `proxy`（canonicalization/httpproxy）与 `core`；以 [theorem-taxonomy.md](theorem-taxonomy.md) §3.1 受控词表为准 |
-| `PremiseKind` 使用 | §3.6 按默认示例讲 mechanism/config/hypothesis | 17 个已落盘包实测（2026-12-04，排除行注释与文档注释）：mechanism 24、version 20、config 16、hypothesis 15、tcb 10、primitiveAssumption 6、binding 1；`parameter` 未使用。`version`/`tcb` 是常用前提，评审时不要漏登记 |
+| `PremiseKind` 使用 | §3.6 按默认示例讲 mechanism/config/hypothesis | 原 17 个已落盘包实测（2026-12-04；新增 identity/audit 包未计入本分布，排除行注释与文档注释）：mechanism 24、version 20、config 16、hypothesis 15、tcb 10、primitiveAssumption 6、binding 1；`parameter` 未使用。`version`/`tcb` 是常用前提，评审时不要漏登记 |
 | 适配器/场景条目形状 | 旧文举例像理论包一样三前提齐全 | 适配器只保留 `hMech`+`hCover`，config 由已证引理消去；场景用配置常量消费，见 §4.7 |
 | `configs`/`versions` 字段 | §3.6/§3.7 描述为条目必填语义 | 理论包/部分场景条目未填（保留默认空）；配置快照主要在适配器 `ConfigMatches.lean` 与 README，条目级字段按需填 |
 
 本轮同步后已实际执行：`python3 packs/scripts/check_packs.py --all --skip-build`
-→ **17/17 PASS（152 条条目 / 986 条定理，2026-12-04 全量口径）**；
+→ **19/19 PASS（168 条条目 / 1054 条定理，2026-12-05 全量口径）**；
 `secarch-adapter-httpproxy`（9/108）与 `secarch-scenario-parser-differential`
 （25/105）同日收口并通过 `--pack` 校验，二者的评审卡与 lock 仍属发布收尾项。
 
@@ -1021,7 +1021,7 @@ python3 packs/scripts/check_packs.py --all
 - **P1**：条目结构（`id` 唯一、`status` 合法、`modelChecked ⇒ evidenceSubject = model`、
   `premises` ≥ 1 且 `premiseId`/`binder` 非空、`theoremName` 可定位、`requires` 形状合法、
   `source`/`reviewedAt` 非空；core 的 `category=access-control`/`layer=core` 条目豁免前提）。
-- **P2**：检查器 `SAFETY_LAYERS = isolation/mediation/capability/trust-boundary/hook`；
+- **P2**：检查器 `SAFETY_LAYERS = isolation/mediation/capability/trust-boundary/hook/identity-binding/audit-integrity`；
   这些层且 `status=modelChecked` 的条目必须有 `satisfiableBy` + `discriminates` 且被 `#check` 到；
   包内至少各一条机制必要性与配置必要性伴随定理（按定理名含 `mechanism`/`config` 判断）；
   core 语义包豁免。`proxy`（canonicalization/httpproxy）与 `adapter`/`scenario` 当前不在
@@ -1128,7 +1128,7 @@ v1.0 的 TOML 参考实现（`os-sec-theorem-pack` 等）不是 Lean 原生包�
 | [../packs/SPEC.md](../packs/SPEC.md) | `packs/` 工程结构、模块清单、写入边界、构建与门禁命令 |
 | [theorem-pack-guide.md](theorem-pack-guide.md) | 消费/创作/维护流程（S0–S9）、双轨发布规则、适配器选型、密码学两规则 |
 | [theorem-pack-correctness.md](theorem-pack-correctness.md) | 三前提的证明论地位、失配 F1–F6、门禁 P0–P4、建模红线、威胁覆盖、版本门槛语义、诚实边界 |
-| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 17 包总览、条目/定理数、依赖图、引用串示例 |
+| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 19 包总览、条目/定理数、依赖图、引用串示例 |
 | [theorem-taxonomy.md](theorem-taxonomy.md) | category/layer 登记与扩展规则（含包级 layer 保留值） |
 | [open-source-version-matrix.md](open-source-version-matrix.md) | 能力门槛来源与 §13 解析差异线（`Compat.lean` 数据来源） |
 | [../assets/templates/lean-theorem-pack/](../assets/templates/lean-theorem-pack/) | 最小可构建模板（独立单包形态） |
