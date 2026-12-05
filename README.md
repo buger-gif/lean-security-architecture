@@ -94,10 +94,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.3.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.4.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.3.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.4.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -177,9 +177,9 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 定理包是一个 **Lean 4 项目**：命题、证明、依赖组件的版本与开源标准、配置前提、条目元数据都在 Lean 里；消费方式为 Lake 依赖 + `import`，验证只需 `lake build` 与 `Audit.lean` 的 `#print axioms`。本仓库不维护独立的条目文件或额外校验器。
 
-`packs/` 下现有 **17 个已落盘包**（1 core + 6 theory + 6 adapters + 4 scenarios），合计 152 条条目 / 986 条定理，格式为 **v1.3**。
+`packs/` 下现有 **19 个已落盘包**（1 core + 8 theory + 6 adapters + 4 scenarios），合计 168 条条目 / 1054 条定理，格式为 **v1.3**；其中 `secarch-identity-binding` 与 `secarch-audit-integrity` 为候选包（未达 ≥2 适配器消费门槛）。
 
-- **包目录（先看）**：[references/theorem-pack-catalog.md](references/theorem-pack-catalog.md)（17 包总览、依赖图、引用串）
+- **包目录（先看）**：[references/theorem-pack-catalog.md](references/theorem-pack-catalog.md)（19 包总览、依赖图、引用串）
 - **使用与创作**：[references/theorem-pack-guide.md](references/theorem-pack-guide.md)
 - **格式规范 v1.3**：[references/theorem-pack-format.md](references/theorem-pack-format.md)
 - **正确性语义与门禁**：[references/theorem-pack-correctness.md](references/theorem-pack-correctness.md)（三前提、P0–P4、解析差异建模）
@@ -198,7 +198,7 @@ lean-security-architecture/
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / CITATION.cff
 ├── references/                    # 按需阅读，不要一次读完
-├── packs/                         # 17 个定理包（Lean 4 工程）+ SPEC.md 接入规范
+├── packs/                         # 19 个定理包（Lean 4 工程）+ SPEC.md 接入规范
 ├── assets/lean/                   # 141 条 theorem/lemma，13 个含定理模块（--check 核对）
 ├── assets/templates/case/         # case 模板（18 个文件，--lean 另加 lean/）
 ├── assets/templates/lean-theorem-pack/  # 定理包骨架（Lean 4，lake build 即验证）
@@ -230,7 +230,7 @@ lean-security-architecture/
 | [references/links.md](references/links.md) | 公开 Lean/安全项目与规范链接（Cedar、LNSym、seLe4n、Cilium、NIST 等） |
 | [references/theorem-pack-format.md](references/theorem-pack-format.md) | 定理包格式 v1.3（Lean 原生：结构体、状态、版本约束、引用串、扩展规则） |
 | [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) | 定理包正确性语义与门禁（三前提、P0–P4、解析差异建模） |
-| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 17 个已落盘包的总览、依赖图与引用串 |
+| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 19 个已落盘包的总览、依赖图与引用串 |
 | [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | 开源基线/版本门槛矩阵（§0 统计、§5.1 能力 id、§13 解析差异） |
 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | 定理包使用、创作、维护、引用规则与评审清单 |
 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | 架构分类、基础开源定理选题与已有包索引 |
@@ -277,8 +277,8 @@ python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清�
 
 ## 版本与兼容性
 
-- **版本 0.3.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
-- **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。17 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
+- **版本 0.4.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。19 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
 - **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
 - **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。
 - **平台：** CI 覆盖 Linux 与 macOS。Windows 未测试；Git Bash 加 Python、elan 预期可用但未验证。

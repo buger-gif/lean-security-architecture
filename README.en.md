@@ -100,11 +100,11 @@ cp -R lean-security-architecture .claude/skills/
 Archive install (no git history in the skill directory):
 
 ```bash
-# Download lean-security-architecture-0.3.0.zip and SHA256SUMS from the releases page,
+# Download lean-security-architecture-0.4.0.zip and SHA256SUMS from the releases page,
 # verify the checksum, then unpack it into your host's skills directory.
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.3.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.4.0.zip -d ~/.dsh/skills/
 ```
 
 Upgrade: re-run the install command for the new version (remove the old directory
@@ -185,7 +185,7 @@ Six stages, five gates: W0 intake → W1 options → W2 verification → W3 conv
 
 A theorem pack is a **Lean 4 project**: statements, proofs, the versions and open standards of the upstream components they depend on, configuration prerequisites, and entry metadata all live in Lean. Consume a pack through a Lake dependency plus `import`; verify it with `lake build` and the `#print axioms` audit in `Audit.lean`. This repository keeps no separate TOML/JSON entry mirror and no extra checker.
 
-`packs/` contains **17 landed packs** (1 core + 6 theory + 6 adapters + 4 scenarios): 152 entries / 986 theorems, in **format v1.3**.
+`packs/` contains **19 landed packs** (1 core + 8 theory + 6 adapters + 4 scenarios): 168 entries / 1054 theorems, in **format v1.3**; `secarch-identity-binding` and `secarch-audit-integrity` are candidates (below the ≥2-adapter consumption bar).
 
 - **Pack catalog (start here)**: [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) (17-pack overview, dependency graph, citation strings)
 - **Usage and authoring**: [references/theorem-pack-guide.md](references/theorem-pack-guide.md)
@@ -285,8 +285,8 @@ Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe
 
 ## Versioning and compatibility
 
-- **Version 0.3.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
-- **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 17 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
+- **Version 0.4.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
+- **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 19 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
 - **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
 - **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).
 - **Platforms:** CI covers Linux and macOS. Windows is not tested; Git Bash with Python and elan is expected to work but unverified.
