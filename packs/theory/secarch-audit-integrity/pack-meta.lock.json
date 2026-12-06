@@ -1,0 +1,209 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-audit-integrity",
+    "title": "审计日志完整性：本地自洽与外部锚定",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "audit.local-self-consistent",
+      "theoremName": "SecarchAuditIntegrity.local_self_consistent",
+      "layer": "audit-integrity",
+      "category": "monitoring-audit",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "任意日志与其自身锚点满足本地一致性；本地校验对“日志+锚点一起改写”没有区分力。",
+      "assumptions": [
+        "A-LOG-model",
+        "A-LOG-cfg",
+        "A-LOG-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-LOG-model",
+          "binder": "es"
+        },
+        {
+          "premiseId": "A-LOG-cfg",
+          "binder": "published"
+        },
+        {
+          "premiseId": "A-LOG-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchAuditIntegrity.audit_local_satisfiable",
+      "discriminates": [
+        "SecarchAuditIntegrity.audit_local_rewrite_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 6962 (2013) §2.1, Merkle Tree 与日志完整性；NIST SP 800-92 (2006) §4, 日志完整性与防篡改；ISO/IEC 27001:2022 A.8.15, 日志保护；packs/theory/secarch-audit-integrity/SecarchAuditIntegrity/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "audit.local-rewrite-undetected",
+      "theoremName": "SecarchAuditIntegrity.local_rewrite_undetected_wrong",
+      "layer": "audit-integrity",
+      "category": "monitoring-audit",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "若攻击者改写本地日志并同步改写本地锚点，本地校验仍通过而日志内容已改变；本地一致性单独使用时不保完整性。",
+      "assumptions": [
+        "A-LOG-model",
+        "A-LOG-cfg",
+        "A-LOG-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-LOG-model",
+          "binder": "s"
+        },
+        {
+          "premiseId": "A-LOG-cfg",
+          "binder": "published"
+        },
+        {
+          "premiseId": "A-LOG-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchAuditIntegrity.audit_local_rewrite_discriminates",
+      "discriminates": [
+        "SecarchAuditIntegrity.external_anchor_detects_rewrite"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-92 (2006) §4.2, 本地日志可被具有写权限者篡改；OWASP Logging Cheat Sheet (2021), 日志完整性；packs/theory/secarch-audit-integrity/SecarchAuditIntegrity/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "audit.external-anchor-detects-rewrite",
+      "theoremName": "SecarchAuditIntegrity.external_anchor_detects_rewrite",
+      "layer": "audit-integrity",
+      "category": "monitoring-audit",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "若本地一致成立且日志不同于外部发布的 published，则本地锚点也必然不同于 published；外部锚定可检出此类改写。",
+      "assumptions": [
+        "A-LOG-model",
+        "A-LOG-cfg",
+        "A-LOG-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-LOG-model",
+          "binder": "s"
+        },
+        {
+          "premiseId": "A-LOG-cfg",
+          "binder": "published"
+        },
+        {
+          "premiseId": "A-LOG-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchAuditIntegrity.audit_external_anchor_satisfiable",
+      "discriminates": [
+        "SecarchAuditIntegrity.co_located_anchor_rewrite_undetected"
+      ],
+      "requires": [],
+      "source": "RFC 6962 (2013) §3, 外部可验证日志；NIST SP 800-92 (2006) §4.3, 外部日志服务器；ISO/IEC 27001:2022 A.8.15；packs/theory/secarch-audit-integrity/SecarchAuditIntegrity/Model.lean",
+      "reviewedAt": "2026-12-05"
+    }
+  ],
+  "theorems": {
+    "SecarchAuditIntegrity.audit_anchor_only_discriminates": {
+      "type": "∃ s published, s.anchor = published ∧ s.entries ≠ published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_config_necessity": {
+      "type": "∃ s published, s.entries = published ∧ ¬SecarchAuditIntegrity.externallyAnchored s published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_external_anchor_discriminates": {
+      "type": "∃ s published, SecarchAuditIntegrity.storeOk s ∧ s.entries ≠ published ∧ s.anchor ≠ published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_external_anchor_satisfiable": {
+      "type": "∃ s published, SecarchAuditIntegrity.storeOk s ∧ s.entries = published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_local_rewrite_discriminates": {
+      "type": "∃ s es, es ≠ s.entries ∧ SecarchAuditIntegrity.storeOk (SecarchAuditIntegrity.localRewrite s es)",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_local_satisfiable": {
+      "type": "∃ s, SecarchAuditIntegrity.storeOk s",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_log_only_discriminates": {
+      "type": "∃ s published, s.entries = published ∧ ¬SecarchAuditIntegrity.externallyAnchored s published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_mechanism_necessity": {
+      "type": "∃ s published, s.anchor = published ∧ ¬SecarchAuditIntegrity.storeOk s",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.audit_nonvacuity": {
+      "type": "∃ s, SecarchAuditIntegrity.storeOk s",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.co_located_anchor_rewrite_undetected": {
+      "type": "∀ (s : SecarchAuditIntegrity.Store) (es : SecarchAuditIntegrity.Log), SecarchAuditIntegrity.storeOk (SecarchAuditIntegrity.localRewrite s es)",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.external_anchor_detects_rewrite": {
+      "type": "∀ (s : SecarchAuditIntegrity.Store) (published : SecarchAuditIntegrity.Log), SecarchAuditIntegrity.storeOk s → s.entries ≠ published → s.anchor ≠ published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.external_anchor_discriminates": {
+      "type": "∃ s published, SecarchAuditIntegrity.storeOk s ∧ s.entries ≠ published ∧ s.anchor ≠ published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.externally_anchored_satisfiable": {
+      "type": "∃ s published, SecarchAuditIntegrity.storeOk s ∧ s.entries = published",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.local_rewrite_discriminates": {
+      "type": "∃ s es, es ≠ s.entries ∧ SecarchAuditIntegrity.storeOk (SecarchAuditIntegrity.localRewrite s es)",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.local_rewrite_undetected": {
+      "type": "∀ (s : SecarchAuditIntegrity.Store) (es : SecarchAuditIntegrity.Log), SecarchAuditIntegrity.storeOk (SecarchAuditIntegrity.localRewrite s es)",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.local_rewrite_undetected_wrong": {
+      "type": "∀ (s : SecarchAuditIntegrity.Store) (es : SecarchAuditIntegrity.Log), es ≠ s.entries → SecarchAuditIntegrity.storeOk (SecarchAuditIntegrity.localRewrite s es) ∧ (SecarchAuditIntegrity.localRewrite s es).entries ≠ s.entries",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.local_self_consistent": {
+      "type": "∀ (es : SecarchAuditIntegrity.Log), SecarchAuditIntegrity.storeOk { entries := es, anchor := es }",
+      "axioms": []
+    },
+    "SecarchAuditIntegrity.local_self_consistent_satisfiable": {
+      "type": "∃ s, SecarchAuditIntegrity.storeOk s",
+      "axioms": []
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:58661e7d578ff8704477bd7ea25e2fbf2530e8dedf48541896a32a018f263131",
+    "README.md": "sha256:e874d0c7b235b3a60a9643d2b4376f05bb528624648bb32dfbc8853e388755fb",
+    "SecarchAuditIntegrity.lean": "sha256:4c748c9c51531f74af674c379b61f583f43ad5b15b7ea678b59043a0d10bfe5b",
+    "SecarchAuditIntegrity/Companions.lean": "sha256:8916a0c0696d38d65b5feefd3de018f54759a7f5d7ab4db981174ee87beb1619",
+    "SecarchAuditIntegrity/Model.lean": "sha256:0aac9a6fe38314b506192a900f5ac43d596ad66c0ce5d0f8ba09e3a93f77aa00",
+    "SecarchAuditIntegrity/Pack.lean": "sha256:9da0c7ba7ffe3cf855ee66c5e1dbf4dd0b2bb2619c645e92c42f796228621476",
+    "SecarchAuditIntegrity/Standard.lean": "sha256:cbf84d39b671941a65bb3705e843f86253c2984dce10dab8e6fff30f6c1e416f",
+    "lake-manifest.json": "sha256:70ca3e2695e54bb7bab0ddcfcf97104aac057fba15a14048248b8e6e06af7fcd",
+    "lakefile.toml": "sha256:28f15bfa203f85e22a2b6639d18161adc3e70058df12d6c68119436972801235",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:43+08:00"
+}

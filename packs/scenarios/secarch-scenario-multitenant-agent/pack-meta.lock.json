@@ -1,0 +1,1395 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-scenario-multitenant-agent",
+    "title": "Secarch Scenario — Multi-Tenant Agent Platform (Kubernetes + Container Isolation)",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "scenario.multitenant-k8s-cross-tenant-read",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_no_cross_read",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm`（10 类攻击）下，k8s 隔离矩阵不会出现跨租户读授权，除非资源被显式标记为共享面并按 `shareAllow` 放行。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toIsolationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-cross-tenant-write",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_no_cross_write",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，k8s 隔离矩阵不会出现跨租户写授权；写授权只对同租户且非共享资源成立。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toIsolationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-shared-surface-controlled",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_shared_surface_controlled",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，跨租户读共享资源必须来自显式共享授权（`shareAllow = true`），且共享面永远不可写。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toIsolationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-admission-default-deny",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_admission_default_deny",
+      "layer": "scenario",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，admission 对没有匹配策略规则的请求一律拒绝（fail-closed 默认拒绝）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-mediation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toMediationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-no-admission-bypass",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_no_admission_bypass",
+      "layer": "scenario",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，所有真实生效的 Pod 创建记录都带 `pepOn = true`，即不存在绕过在位 PEP 的执行路径。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-mediation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toMediationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-complete-mediation",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_complete_mediation",
+      "layer": "scenario",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，每条生效记录都能找到对应的 admission 检查记录（同请求、allow、同 generation），即完全中介。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-mediation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toMediationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-container-cross-tenant-read",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_cross_read",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，容器隔离矩阵不会出现跨租户读授权（容器边界 / 卷 / 网络抽象上的跨租户读被排除）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-linux"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "strictBaseline.iso.toTheory"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_container_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-container-cross-tenant-write",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_cross_write",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，容器隔离矩阵不会出现跨租户写授权（hostPath / 共享卷的跨租户写被排除）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-linux"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "strictBaseline.iso.toTheory"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_container_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-container-shared-surface-controlled",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_shared_surface_controlled",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，容器面跨租户读共享资源必须来自显式共享授权，且共享面不可写。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-linux"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "strictBaseline.iso.toTheory"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_container_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-access-subset-granted",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_access_subset_granted",
+      "layer": "scenario",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，每次工具调用使用的权限都属于调用主体当前显式持有的权限（访问最小、无借用放大）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-capability",
+        "A-TCB-node",
+        "A-VER-linux"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "strictBaseline.cap.toTheory"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_cap_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_capability_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_capability_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-no-ambient-authority",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_no_ambient_authority",
+      "layer": "scenario",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，机制认可的权限都是主体显式持有的权限，不存在环境（隐式）权限来源。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-capability",
+        "A-TCB-node",
+        "A-VER-linux"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "strictBaseline.cap.toTheory"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_container_cap_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_capability_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_capability_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-no-cross-read-instantiated",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_no_cross_read_instantiated",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "适配器实例化重包装：保留 `hMech` 与 `hCover`，k8s 隔离机制在攻击闭包下保持无跨租户读。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toIsolationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-no-cross-write-instantiated",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_no_cross_write_instantiated",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "适配器实例化重包装：保留 `hMech` 与 `hCover`，k8s 隔离机制在攻击闭包下保持无跨租户写。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toIsolationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-shared-surface-instantiated",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_shared_surface_controlled_instantiated",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "适配器实例化重包装：保留 `hMech` 与 `hCover`，k8s 共享面在攻击闭包下保持受控。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toIsolationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-complete-mediation-instantiated",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_complete_mediation_instantiated",
+      "layer": "scenario",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "适配器实例化重包装：保留 `hMech` 与 `hCover`，k8s admission 在攻击闭包下保持完全中介。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-mediation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toMediationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-default-deny-instantiated",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_default_deny_instantiated",
+      "layer": "scenario",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "适配器实例化重包装：保留 `hMech` 与 `hCover`，k8s admission 在攻击闭包下保持默认拒绝。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-mediation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toMediationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-k8s-no-bypass-instantiated",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_no_bypass_instantiated",
+      "layer": "scenario",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "适配器实例化重包装：保留 `hMech` 与 `hCover`，k8s admission 在攻击闭包下无旁路。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-mediation",
+        "A-TCB-node",
+        "A-VER-kubernetes"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline.toMediationConfig"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity",
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.multitenant-all-properties",
+      "theoremName": "SecarchScenarioMultitenantAgent.scenario_multitenant_all_properties",
+      "layer": "scenario",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "聚合结论：在场景威胁模型 `tm` 下，k8s 面与容器面同时满足隔离（无跨租户读/写、共享面受控）、策略执行（默认拒绝、无旁路、完全中介）与能力（访问最小、无环境权限）共 11 条性质。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-multitenant",
+        "A-MECH-isolation",
+        "A-MECH-mediation",
+        "A-MECH-capability",
+        "A-VER-kubernetes",
+        "A-VER-linux",
+        "A-TCB-node"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMechK8sIso"
+        },
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMechK8sMed"
+        },
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMechContIso"
+        },
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMechCap"
+        },
+        {
+          "premiseId": "A-DEPLOY-multitenant",
+          "binder": "restrictedBaseline / strictBaseline"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioMultitenantAgent.scenario_multitenant_config_matches",
+      "discriminates": [
+        "SecarchScenarioMultitenantAgent.scenario_multitenant_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioMultitenantAgent/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchScenarioMultitenantAgent.attack_closure_subset_step": {
+      "type": "∀ {s : SecarchScenarioMultitenantAgent.ScenarioState} {e : SecarchScenarioMultitenantAgent.ScenarioEvent} {s' : SecarchScenarioMultitenantAgent.ScenarioState}, (∃ tv, tv ∈ SecarchScenarioMultitenantAgent.tm ∧ tv.attack s e s') → SecarchScenarioMultitenantAgent.ScenarioStep s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.attack_shape": {
+      "type": "∀ {s : SecarchScenarioMultitenantAgent.ScenarioState} {e : SecarchScenarioMultitenantAgent.ScenarioEvent} {s' : SecarchScenarioMultitenantAgent.ScenarioState}, SecarchScenarioMultitenantAgent.attackClosure s e s' → (∃ p r, e = SecarchScenarioMultitenantAgent.ScenarioEvent.k8s (SecarchAdapterK8s.K8sEvent.readObs p r) ∧ SecarchAdapterK8s.isoStep s.k8s (SecarchAdapterK8s.K8sEvent.readObs p r) s'.k8s ∧ s'.container = s.container) ∨ (∃ p r, e = SecarchScenarioMultitenantAgent.ScenarioEvent.k8s (SecarchAdapterK8s.K8sEvent.writeObs p r) ∧ SecarchAdapterK8s.isoStep s.k8s (SecarchAdapterK8s.K8sEvent.writeObs p r) s'.k8s ∧ s'.container = s.container) ∨ (∃ req, e = SecarchScenarioMultitenantAgent.ScenarioEvent.k8s (SecarchAdapterK8s.K8sEvent.createPod req) ∧ SecarchAdapterK8s.medStep s.k8s (SecarchAdapterK8s.K8sEvent.createPod req) s'.k8s ∧ s'.container = s.container) ∨ (∃ req, e = SecarchScenarioMultitenantAgent.ScenarioEvent.k8s (SecarchAdapterK8s.K8sEvent.admissionCheck req) ∧ SecarchAdapterK8s.medStep s.k8s (SecarchAdapterK8s.K8sEvent.admissionCheck req) s'.k8s ∧ s'.container = s.container) ∨ ∃ e', e = SecarchScenarioMultitenantAgent.ScenarioEvent.container e' ∧ SecarchAdapterContainer.step s.container e' s'.container ∧ s'.k8s = s.k8s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterContainer.step SecarchScenarioMultitenantAgent.capThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capturedCapabilityAmplification": {
+      "type": "SecarchCore.Captured SecarchAdapterContainer.step SecarchScenarioMultitenantAgent.capabilityAmplificationVector",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.capturedContainerHostPathEscape": {
+      "type": "SecarchCore.Captured SecarchAdapterContainer.step SecarchScenarioMultitenantAgent.containerHostPathEscapeVector",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.capturedContainerNetworkLateral": {
+      "type": "SecarchCore.Captured SecarchAdapterContainer.step SecarchScenarioMultitenantAgent.containerNetworkLateralVector",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.capturedContainerResourceUnbounded": {
+      "type": "SecarchCore.Captured SecarchAdapterContainer.step SecarchScenarioMultitenantAgent.containerResourceUnboundedVector",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.capturedK8sAdmissionBypass": {
+      "type": "SecarchCore.Captured SecarchAdapterK8s.medStep SecarchScenarioMultitenantAgent.k8sAdmissionBypassVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capturedK8sCrossTenantRead": {
+      "type": "SecarchCore.Captured SecarchAdapterK8s.isoStep SecarchScenarioMultitenantAgent.k8sCrossTenantReadVector",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capturedK8sCrossTenantWrite": {
+      "type": "SecarchCore.Captured SecarchAdapterK8s.isoStep SecarchScenarioMultitenantAgent.k8sCrossTenantWriteVector",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capturedK8sNetworkPolicyBypass": {
+      "type": "SecarchCore.Captured SecarchAdapterK8s.isoStep SecarchScenarioMultitenantAgent.k8sNetworkPolicyBypassVector",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capturedK8sPepBypass": {
+      "type": "SecarchCore.Captured SecarchAdapterK8s.medStep SecarchScenarioMultitenantAgent.k8sPepBypassVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.capturedK8sResourceUnbounded": {
+      "type": "SecarchCore.Captured SecarchAdapterK8s.medStep SecarchScenarioMultitenantAgent.k8sResourceUnboundedVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.captured_lift_container": {
+      "type": "∀ (tv : SecarchCore.ThreatVector SecarchAdapterContainer.State SecarchAdapterContainer.Event), SecarchCore.Captured SecarchAdapterContainer.step tv → SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftContainer tv)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.captured_lift_k8s_iso": {
+      "type": "∀ (tv : SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent), SecarchCore.Captured SecarchAdapterK8s.isoStep tv → SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s tv)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.captured_lift_k8s_med": {
+      "type": "∀ (tv : SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent), SecarchCore.Captured SecarchAdapterK8s.medStep tv → SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s tv)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.containerCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterContainer.step SecarchScenarioMultitenantAgent.containerIsoThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.containerStep_asCap": {
+      "type": "∀ {s s' : SecarchAdapterContainer.State} {e : SecarchAdapterContainer.Event}, SecarchAdapterContainer.step s e s' → SecarchAdapterContainer.capMechanism.step s e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.containerStep_asIso": {
+      "type": "∀ {s s' : SecarchAdapterContainer.State} {e : SecarchAdapterContainer.Event}, SecarchAdapterContainer.step s e s' → SecarchAdapterContainer.isoMechanism.step s e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.container_cap_mechanism_coverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step SecarchScenarioMultitenantAgent.capThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.container_iso_mechanism_coverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step SecarchScenarioMultitenantAgent.containerIsoThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchScenarioMultitenantAgent.ScenarioStep SecarchScenarioMultitenantAgent.tm",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_capabilityAmplification": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.capabilityAmplificationVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_containerHostPathEscape": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.containerHostPathEscapeVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_containerNetworkLateral": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.containerNetworkLateralVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_containerResourceUnbounded": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.containerResourceUnboundedVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_k8sAdmissionBypass": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sAdmissionBypassVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_k8sCrossTenantRead": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sCrossTenantReadVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_k8sCrossTenantWrite": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sCrossTenantWriteVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_k8sNetworkPolicyBypass": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sNetworkPolicyBypassVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_k8sPepBypass": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sPepBypassVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.coverage_k8sResourceUnbounded": {
+      "type": "SecarchCore.Captured SecarchScenarioMultitenantAgent.ScenarioStep (SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sResourceUnboundedVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.entries_all_scenario": {
+      "type": "(SecarchScenarioMultitenantAgent.entriesIn \"scenario\").length = 18",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.entries_capability_count": {
+      "type": "(List.filter (fun e => decide (e.category = \"access-control\")) SecarchScenarioMultitenantAgent.entries).length = 2",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.entries_isolation_count": {
+      "type": "(List.filter (fun e => decide (e.category = \"isolation\")) SecarchScenarioMultitenantAgent.entries).length = 10",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.entries_length": {
+      "type": "SecarchScenarioMultitenantAgent.entries.length = 18",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.entries_mediation_count": {
+      "type": "(List.filter (fun e => decide (e.category = \"policy-enforcement\")) SecarchScenarioMultitenantAgent.entries).length = 6",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.isoStep_readObs_state": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState} {p : SecarchIsolation.Principal} {r : SecarchIsolation.Resource}, SecarchAdapterK8s.isoStep s (SecarchAdapterK8s.K8sEvent.readObs p r) s' → s' = s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.isoStep_writeObs_state": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState} {p : SecarchIsolation.Principal} {r : SecarchIsolation.Resource}, SecarchAdapterK8s.isoStep s (SecarchAdapterK8s.K8sEvent.writeObs p r) s' → s' = s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sIsoCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoStep SecarchScenarioMultitenantAgent.k8sIsoThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sIsoStep_asMech": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState} {e : SecarchAdapterK8s.K8sEvent}, SecarchAdapterK8s.isoStep s e s' → SecarchAdapterK8s.isoMechanism.step s e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sMedCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterK8s.medStep SecarchScenarioMultitenantAgent.k8sMedThreats",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sMedStep_asMech": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState} {e : SecarchAdapterK8s.K8sEvent}, SecarchAdapterK8s.medStep s e s' → SecarchAdapterK8s.medMechanism.step s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sNoCrossRead_of_medStep": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState}, (∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoMechanism.readAccess s' p r = SecarchAdapterK8s.isoMechanism.readAccess s p r) → SecarchIsolation.NoCrossRead SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s → SecarchIsolation.NoCrossRead SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sNoCrossWrite_of_medStep": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState}, (∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoMechanism.writeAccess s' p r = SecarchAdapterK8s.isoMechanism.writeAccess s p r) → SecarchIsolation.NoCrossWrite SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s → SecarchIsolation.NoCrossWrite SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8sSharedSurfaceControlled_of_medStep": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState}, (∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoMechanism.readAccess s' p r = SecarchAdapterK8s.isoMechanism.readAccess s p r) → (∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoMechanism.writeAccess s' p r = SecarchAdapterK8s.isoMechanism.writeAccess s p r) → SecarchIsolation.SharedSurfaceControlled SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s → SecarchIsolation.SharedSurfaceControlled SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8s_iso_mechanism_coverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step SecarchScenarioMultitenantAgent.k8sIsoThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.k8s_med_mechanism_coverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step SecarchScenarioMultitenantAgent.k8sMedThreats",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.lifted_capCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchScenarioMultitenantAgent.ScenarioStep (List.map SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.capThreats)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.lifted_containerCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchScenarioMultitenantAgent.ScenarioStep (List.map SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.containerIsoThreats)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.lifted_k8sIsoCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchScenarioMultitenantAgent.ScenarioStep (List.map SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sIsoThreats)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.lifted_k8sMedCoverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchScenarioMultitenantAgent.ScenarioStep (List.map SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sMedThreats)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.medStep_matrix_frame": {
+      "type": "∀ {s s' : SecarchAdapterK8s.K8sState} {e : SecarchAdapterK8s.K8sEvent}, SecarchAdapterK8s.medStep s e s' → (∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoMechanism.readAccess s' p r = SecarchAdapterK8s.isoMechanism.readAccess s p r) ∧ ∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoMechanism.writeAccess s' p r = SecarchAdapterK8s.isoMechanism.writeAccess s p r",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.premiseIds_eq": {
+      "type": "SecarchScenarioMultitenantAgent.premiseIds = [\"A-THRESHOLD\", \"A-DEPLOY-multitenant\", \"A-MECH-isolation\", \"A-MECH-mediation\", \"A-MECH-capability\", \"A-VER-kubernetes\", \"A-VER-linux\", \"A-TCB-node\"]",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.premise_ids_nodup": {
+      "type": "(List.map (fun p => p.id) SecarchScenarioMultitenantAgent.premises).Nodup",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.premises_complete": {
+      "type": "(SecarchScenarioMultitenantAgent.premises.all fun p => !p.owner.isEmpty && !p.evidence.isEmpty && !p.validUntil.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.premises_have_ifFalse": {
+      "type": "(SecarchScenarioMultitenantAgent.premises.all fun p => !p.ifFalse.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.premises_length": {
+      "type": "SecarchScenarioMultitenantAgent.premises.length = 8",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.scenarioInitState_init": {
+      "type": "SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.scenarioInitState",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_access_subset_granted": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerAccessSubsetGranted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_admission_default_deny": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sDefaultDeny",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_all_properties": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sNoCrossRead ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sNoCrossWrite ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sSharedSurfaceControlled ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sDefaultDeny ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sNoBypass ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sCompleteMediation ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerNoCrossRead ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerNoCrossWrite ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerSharedSurfaceControlled ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerAccessSubsetGranted ∧ SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerNoAmbientAuthority",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_attack_closure_nonempty": {
+      "type": "∃ e s', SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.scenarioInitState e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_capability_config_discriminator": {
+      "type": "¬SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.laxLegacy.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_capability_mechanism_necessity": {
+      "type": "¬SecarchCapability.MechanismCorrect SecarchAdapterContainer.badCapMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_complete_mediation": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sCompleteMediation",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_config_discriminator": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.laxBaseline.toIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_config_matches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig ∧ SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory ∧ SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_access_subset_granted_instantiated": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step SecarchScenarioMultitenantAgent.capThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.capThreats ∧ tv.attack s e s') SecarchAdapterContainer.capMechanism.init (SecarchCapability.AccessSubsetGranted SecarchAdapterContainer.capMechanism)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_cap_premises_satisfiable": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory ∧ SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step SecarchScenarioMultitenantAgent.capThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_config_discriminator": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.laxLegacy.iso.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_mechanism_necessity": {
+      "type": "¬SecarchIsolation.MechanismCorrect SecarchAdapterContainer.badIsoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_iso_premises_satisfiable": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory ∧ SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step SecarchScenarioMultitenantAgent.containerIsoThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_ambient_authority_instantiated": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step SecarchScenarioMultitenantAgent.capThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.capThreats ∧ tv.attack s e s') SecarchAdapterContainer.capMechanism.init (SecarchCapability.NoAmbientAuthority SecarchAdapterContainer.capMechanism)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_cross_read": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerNoCrossRead",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_cross_read_instantiated": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step SecarchScenarioMultitenantAgent.containerIsoThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.containerIsoThreats ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.NoCrossRead SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_cross_write": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerNoCrossWrite",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_no_cross_write_instantiated": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step SecarchScenarioMultitenantAgent.containerIsoThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.containerIsoThreats ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.NoCrossWrite SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_shared_surface_controlled": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerSharedSurfaceControlled",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_container_shared_surface_controlled_instantiated": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step SecarchScenarioMultitenantAgent.containerIsoThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.containerIsoThreats ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.SharedSurfaceControlled SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_initial_state_nonempty": {
+      "type": "SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.scenarioInitState",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_iso_mechanism_necessity": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_isolation_config_necessity": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_complete_mediation_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step SecarchScenarioMultitenantAgent.k8sMedThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.k8sMedThreats ∧ tv.attack s e s') SecarchAdapterK8s.medMechanism.init (SecarchMediation.CompleteMediation SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_default_deny_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step SecarchScenarioMultitenantAgent.k8sMedThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.k8sMedThreats ∧ tv.attack s e s') SecarchAdapterK8s.medMechanism.init (SecarchMediation.DefaultDeny SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_iso_premises_satisfiable": {
+      "type": "∃ _hMech, SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step SecarchScenarioMultitenantAgent.k8sIsoThreats",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_med_premises_satisfiable": {
+      "type": "∃ _hMech, SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step SecarchScenarioMultitenantAgent.k8sMedThreats",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_no_bypass_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step SecarchScenarioMultitenantAgent.k8sMedThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.k8sMedThreats ∧ tv.attack s e s') SecarchAdapterK8s.medMechanism.init (SecarchMediation.NoBypass SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_no_cross_read_instantiated": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step SecarchScenarioMultitenantAgent.k8sIsoThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.k8sIsoThreats ∧ tv.attack s e s') SecarchAdapterK8s.isoMechanism.init (SecarchIsolation.NoCrossRead SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_no_cross_write_instantiated": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step SecarchScenarioMultitenantAgent.k8sIsoThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.k8sIsoThreats ∧ tv.attack s e s') SecarchAdapterK8s.isoMechanism.init (SecarchIsolation.NoCrossWrite SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_k8s_shared_surface_controlled_instantiated": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step SecarchScenarioMultitenantAgent.k8sIsoThreats → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ SecarchScenarioMultitenantAgent.k8sIsoThreats ∧ tv.attack s e s') SecarchAdapterK8s.isoMechanism.init (SecarchIsolation.SharedSurfaceControlled SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_med_config_necessity": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_med_mechanism_necessity": {
+      "type": "∃ M cfg tm, SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_no_admission_bypass": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sNoBypass",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_no_ambient_authority": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.containerNoAmbientAuthority",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_no_cross_read": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sNoCrossRead",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_no_cross_write": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sNoCrossWrite",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.scenario_multitenant_shared_surface_controlled": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.Invariant SecarchScenarioMultitenantAgent.attackClosure SecarchScenarioMultitenantAgent.ScenarioInit SecarchScenarioMultitenantAgent.k8sSharedSurfaceControlled",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.threatSpecs_length": {
+      "type": "SecarchScenarioMultitenantAgent.threatSpecs.length = 10",
+      "axioms": []
+    },
+    "SecarchScenarioMultitenantAgent.tm_decomposition": {
+      "type": "SecarchScenarioMultitenantAgent.tm = List.map SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sIsoThreats ++ List.map SecarchScenarioMultitenantAgent.liftK8s SecarchScenarioMultitenantAgent.k8sMedThreats ++ List.map SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.containerIsoThreats ++ List.map SecarchScenarioMultitenantAgent.liftContainer SecarchScenarioMultitenantAgent.capThreats",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.tm_ids_eq_specs": {
+      "type": "List.map (fun tv => tv.id) SecarchScenarioMultitenantAgent.tm = List.map (fun sp => sp.id) SecarchScenarioMultitenantAgent.threatSpecs",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.tm_length": {
+      "type": "SecarchScenarioMultitenantAgent.tm.length = 10",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.tm_nonempty": {
+      "type": "SecarchScenarioMultitenantAgent.tm ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioMultitenantAgent.tm_nonvacuous": {
+      "type": "∃ e s' tv, tv ∈ SecarchScenarioMultitenantAgent.tm ∧ tv.attack SecarchScenarioMultitenantAgent.scenarioInitState e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:5875d440e22092133099704fe5abfc824a8d5d53f5fc2f8e3fc0de2b46537a77",
+    "README.md": "sha256:4afbd7e4db11aba2da7804a158b8b6fd07f0c1dcc8b51f82900e8f433e3d46c9",
+    "SecarchScenarioMultitenantAgent.lean": "sha256:0584bc98ecadf38e9569cc6d1ce9532bf037742493792c1edbdaaf94171929ac",
+    "SecarchScenarioMultitenantAgent/Assumptions.lean": "sha256:f29a70bd807083c2eaaf1263d47a6dd19ec50539a6fb7bb45d501068e4064de3",
+    "SecarchScenarioMultitenantAgent/Coverage.lean": "sha256:cedcdb7d916bc7dbe6c20e8e028fb7816cf20b772b65da79917b84feab022cb3",
+    "SecarchScenarioMultitenantAgent/Pack.lean": "sha256:89eb437edb5c449adf1b921d0a1c80b1cba1147b69315a213b1e15cb73642cfe",
+    "SecarchScenarioMultitenantAgent/Scenario.lean": "sha256:4911acc3892382e56f3ef052be2c66737d555a4e0f244526d35cf7a3737028a6",
+    "SecarchScenarioMultitenantAgent/Standard.lean": "sha256:d968dae8b87bf81628907fd5a6e1b3167ac2f144a9c21cf3d65ad18a4ca00758",
+    "SecarchScenarioMultitenantAgent/TM.lean": "sha256:34f1318d22c79797c0958c7e796f6099a181698818f2fc093ac9bf0438df2ba1",
+    "lake-manifest.json": "sha256:41e3314c824a4a0cbfe008d02885d2e82bc73584355764a69e941fb928a169db",
+    "lakefile.toml": "sha256:fb837bdbe84946da38b89de671f93c3fcc3d4da6aa3c7de6b85503d9d347b9fa",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-06T20:41:42+08:00"
+}

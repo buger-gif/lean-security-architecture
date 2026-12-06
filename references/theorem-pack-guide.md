@@ -468,8 +468,8 @@ python3 packs/scripts/check_packs.py --all --json
 
 - `lake build` 成功；`Audit.lean` 覆盖 `entries`（含 witness/区分力定理）；无 `sorry`/`admit`/自定义公理；
 - `#print axioms` 只含 `propext`、`Classical.choice`、`Quot.sound`（或 `does not depend on any axioms`）；
-- `pack-meta.lock.json` 与 `Pack.lean` 一致（`gen_pack_lock.py --check` 通过）；当前仅 `core` 与
-  `theory/secarch-isolation` 有 lock，其余包在发布前补齐，缺 lock 不判 P0–P2 失败（见格式文档 §0.3）；
+- `pack-meta.lock.json` 与 `Pack.lean` 一致（`gen_pack_lock.py --check` 通过）；2026-12-06 起全部
+  19 包均有 lock；新包发布前必须补齐，缺 lock 不判 P0–P2 失败（见格式文档 §0.3）；
 - P1/P2 形状检查通过；P3 评审卡齐全（发布前人工）。
 
 出现 `sorryAx` 或白名单外公理必须修掉或显式登记假设，不得带病发布。

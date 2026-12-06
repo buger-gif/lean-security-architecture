@@ -1,0 +1,582 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-adapter-identity",
+    "title": "Secarch Adapter — OIDC / JWT Identity",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "adapter.identity-rs256-config-matches",
+      "theoremName": "SecarchAdapterIdentity.oidcRsaBaseline_configMatches",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "RS256 基线配置匹配：oidcRsaBaseline 的 issuer（`iss`）/ audience（`aud`）/ \n         selectedAlg（JWT `alg` = RS256，且 ∈ allowedAlgs）/ maxTokenAge（`exp - iat`）\n         四项与 identityMech.checkToken 精确等价，即满足 SecarchTrustBoundary.ConfigMatches。",
+      "assumptions": [
+        "A-CFG-identity",
+        "A-VER-oidc",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hVer"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_config_matches_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.laxNoAudience_not_config_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-es256-config-matches",
+      "theoremName": "SecarchAdapterIdentity.oidcEs256Baseline_configMatches",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "ES256 基线配置匹配：与 RS256 基线同策略、仅签名算法不同（allowedAlgs = \n         [\"ES256\"]、selectedAlg = ES256），同样满足 SecarchTrustBoundary.ConfigMatches；\n         两条独立证明说明算法是配置项而非硬编码（算法敏捷性）。",
+      "assumptions": [
+        "A-CFG-identity",
+        "A-VER-oidc",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hVer"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_config_matches_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.laxNoAudience_not_config_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-auth-binding-rs256",
+      "theoremName": "SecarchAdapterIdentity.identity_auth_binding_instantiated_rs256",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "主体绑定实例化（RS256 基线）：对场景威胁模型中的全部攻击向量，攻击闭包不变量 \n         保持 auth_binding——通道生效的凭据主体与通道绑定主体一致，即凭据不能跨通道冒用。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-identity",
+        "A-COVER-identity",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-identity",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_auth_binding_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.identity_auth_binding_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-token-context-rs256",
+      "theoremName": "SecarchAdapterIdentity.identity_token_context_bound_instantiated_rs256",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "令牌语境绑定实例化（RS256 基线）：对场景威胁模型中的全部攻击向量，攻击闭包不变量 \n         保持 token_context_bound——通道上的令牌 issuer/audience 匹配配置白名单、算法在 \n         allowedAlgs 内、有效期不超上限，且令牌主体等于该通道绑定主体。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-identity",
+        "A-COVER-identity",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-identity",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_token_context_bound_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.identity_token_context_bound_discriminates",
+        "SecarchAdapterIdentity.lax_no_audience_breaks_token_context_bound"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-replay-impossible-rs256",
+      "theoremName": "SecarchAdapterIdentity.identity_replay_impossible_instantiated_rs256",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "重放不可能实例化（RS256 基线）：对场景威胁模型中的全部攻击向量，攻击闭包不变量 \n         保持 replay_impossible——已消费 jti（nonce）不会再次被接受、令牌序列号与通道 \n         序列号一致、重放事件不改变状态。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-identity",
+        "A-COVER-identity",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-identity",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_replay_impossible_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.identity_replay_impossible_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-confused-deputy-rs256",
+      "theoremName": "SecarchAdapterIdentity.identity_confused_deputy_impossible_instantiated_rs256",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "混淆代理不可能实例化（RS256 基线）：对场景威胁模型中的全部攻击向量，攻击闭包 \n         不变量保持 confused_deputy_impossible——代表/委派动作要么是主体自代表，要么已被 \n         显式授权（授权集只增不减）。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-identity",
+        "A-COVER-identity",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-identity",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_confused_deputy_impossible_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.identity_confused_deputy_impossible_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-auth-binding-es256",
+      "theoremName": "SecarchAdapterIdentity.identity_auth_binding_instantiated_es256",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "主体绑定实例化（ES256 基线）：同一机制语义在 ES256 配置下复制实例化——算法切换 \n         不改变 auth_binding 结论，验证「配置可变、机制约束不变」的算法敏捷性主张。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-identity",
+        "A-COVER-identity",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-identity",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_auth_binding_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.identity_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.identity-token-context-es256",
+      "theoremName": "SecarchAdapterIdentity.identity_token_context_bound_instantiated_es256",
+      "layer": "adapter",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "令牌语境绑定实例化（ES256 基线）：token_context_bound 在 ES256 配置下同样成立；\n         若关闭 audience 校验或把选中算法移出白名单（laxNoAudience 反例），该不变量在 \n         2 步可达状态即被破坏，说明配置匹配是必要性条件而非装饰。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-identity",
+        "A-COVER-identity",
+        "A-CRYPTO-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-identity",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterIdentity.identity_token_context_bound_satisfiable",
+      "discriminates": [
+        "SecarchAdapterIdentity.identity_config_necessity",
+        "SecarchAdapterIdentity.lax_no_audience_breaks_token_context_bound"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterIdentity/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchAdapterIdentity.badInit_not_correct": {
+      "type": "¬SecarchTrustBoundary.MechanismCorrect SecarchAdapterIdentity.badInitMech SecarchAdapterIdentity.oidcRsaBaseline",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.badInit_not_invariant": {
+      "type": "¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure SecarchAdapterIdentity.badInitMech (SecarchTrustBoundary.anyStepThreats SecarchAdapterIdentity.badInitMech)) SecarchAdapterIdentity.badInitMech.init (SecarchTrustBoundary.AuthBinding SecarchAdapterIdentity.badInitMech SecarchAdapterIdentity.oidcRsaBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_algorithm_agility": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline ∧ SecarchTrustBoundary.ConfigMatches (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline) SecarchAdapterIdentity.oidcEs256Baseline ∧ SecarchAdapterIdentity.oidcRsaBaseline.selectedAlg ≠ SecarchAdapterIdentity.oidcEs256Baseline.selectedAlg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_applicable": {
+      "type": "(SecarchAdapterIdentity.identityGate fun x => true) = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_auth_binding_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_auth_binding_instantiated_es256": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterIdentity.State SecarchAdapterIdentity.Event)), SecarchTrustBoundary.MechanismCorrect (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline) SecarchAdapterIdentity.oidcEs256Baseline → SecarchCore.ThreatModelCovers (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline).init (SecarchTrustBoundary.AuthBinding (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline) SecarchAdapterIdentity.oidcEs256Baseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_auth_binding_instantiated_rs256": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterIdentity.State SecarchAdapterIdentity.Event)), SecarchTrustBoundary.MechanismCorrect (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline → SecarchCore.ThreatModelCovers (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).init (SecarchTrustBoundary.AuthBinding (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_auth_binding_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M tm) M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_baselines_differ_only_in_alg": {
+      "type": "SecarchAdapterIdentity.oidcRsaBaseline.issuer = SecarchAdapterIdentity.oidcEs256Baseline.issuer ∧ SecarchAdapterIdentity.oidcRsaBaseline.audience = SecarchAdapterIdentity.oidcEs256Baseline.audience ∧ SecarchAdapterIdentity.oidcRsaBaseline.maxTokenAge = SecarchAdapterIdentity.oidcEs256Baseline.maxTokenAge ∧ SecarchAdapterIdentity.oidcRsaBaseline.allowedAlgs ≠ SecarchAdapterIdentity.oidcEs256Baseline.allowedAlgs",
+      "axioms": []
+    },
+    "SecarchAdapterIdentity.identity_config_matches_satisfiable": {
+      "type": "∃ M cfg, SecarchTrustBoundary.ConfigMatches M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_config_necessity": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_confused_deputy_impossible_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.ConfusedDeputyImpossible M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_confused_deputy_impossible_instantiated_rs256": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterIdentity.State SecarchAdapterIdentity.Event)), SecarchTrustBoundary.MechanismCorrect (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline → SecarchCore.ThreatModelCovers (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).init (SecarchTrustBoundary.ConfusedDeputyImpossible (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_confused_deputy_impossible_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M tm) M.init (SecarchTrustBoundary.ConfusedDeputyImpossible M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_degraded": {
+      "type": "(SecarchAdapterIdentity.identityGate fun id => decide (id ≠ \"oidc.discovery\")) = SecarchCore.Verdict.degraded",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_mechanism_necessity": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_noGo": {
+      "type": "(SecarchAdapterIdentity.identityGate fun id => decide (id ≠ \"tls13.aead\")) = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_noGo_of_blocked": {
+      "type": "∀ (c : SecarchCore.Capability) (ok : String → Bool), c ∈ SecarchAdapterIdentity.capabilities → c.blocked = true → ok c.id = false → SecarchCore.overall SecarchAdapterIdentity.capabilities ok = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_replay_impossible_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.ReplayImpossible M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_replay_impossible_instantiated_rs256": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterIdentity.State SecarchAdapterIdentity.Event)), SecarchTrustBoundary.MechanismCorrect (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline → SecarchCore.ThreatModelCovers (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).init (SecarchTrustBoundary.ReplayImpossible (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_replay_impossible_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M tm) M.init (SecarchTrustBoundary.ReplayImpossible M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_token_context_bound_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_token_context_bound_instantiated_es256": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterIdentity.State SecarchAdapterIdentity.Event)), SecarchTrustBoundary.MechanismCorrect (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline) SecarchAdapterIdentity.oidcEs256Baseline → SecarchCore.ThreatModelCovers (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline).init (SecarchTrustBoundary.TokenContextBound (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline) SecarchAdapterIdentity.oidcEs256Baseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_token_context_bound_instantiated_rs256": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterIdentity.State SecarchAdapterIdentity.Event)), SecarchTrustBoundary.MechanismCorrect (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline → SecarchCore.ThreatModelCovers (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline).init (SecarchTrustBoundary.TokenContextBound (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.identity_token_context_bound_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M tm) M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.init_emptyState": {
+      "type": "SecarchAdapterIdentity.init SecarchAdapterIdentity.emptyState",
+      "axioms": []
+    },
+    "SecarchAdapterIdentity.laxNoAudience_not_config_matches": {
+      "type": "¬SecarchTrustBoundary.ConfigMatches (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience) SecarchAdapterIdentity.laxNoAudience",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.lax_accept_step": {
+      "type": "(SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).step SecarchAdapterIdentity.boundExample (SecarchAdapterIdentity.Event.call \"c0\" SecarchAdapterIdentity.exampleCred (some SecarchAdapterIdentity.laxToken) \"read\") SecarchAdapterIdentity.laxAccepted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.lax_accepted_reachable": {
+      "type": "SecarchCore.Reachable (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).step (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).init SecarchAdapterIdentity.laxAccepted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.lax_auth_step": {
+      "type": "(SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).step SecarchAdapterIdentity.emptyState (SecarchAdapterIdentity.Event.authenticate \"c0\" SecarchAdapterIdentity.exampleCred) SecarchAdapterIdentity.boundExample",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.lax_bound_reachable": {
+      "type": "SecarchCore.Reachable (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).step (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).init SecarchAdapterIdentity.boundExample",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.lax_checkToken_eq": {
+      "type": "SecarchAdapterIdentity.identityCheckToken SecarchAdapterIdentity.laxNoAudience SecarchAdapterIdentity.laxToken = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.lax_no_audience_breaks_token_context_bound": {
+      "type": "¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience) (SecarchTrustBoundary.anyStepThreats (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience))) (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience).init (SecarchTrustBoundary.TokenContextBound (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.laxNoAudience) SecarchAdapterIdentity.laxNoAudience)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.oidcEs256Baseline_configMatches": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcEs256Baseline) SecarchAdapterIdentity.oidcEs256Baseline",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterIdentity.oidcRsaBaseline_configMatches": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterIdentity.identityMech SecarchAdapterIdentity.oidcRsaBaseline) SecarchAdapterIdentity.oidcRsaBaseline",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:d87104a66af5d57ce68db3e7883dc00abec1743cfcd9408280ff5a1257d49b5f",
+    "README.md": "sha256:52cb9388669561790c9a0148823233c8d18ac9ccb0172f7605e4cbf881908fce",
+    "SecarchAdapterIdentity.lean": "sha256:215ff669ba1295105b0183e78b558ac7e58bd95b0864aafc3b925d7c770ac191",
+    "SecarchAdapterIdentity/Assumptions.lean": "sha256:5b69063e2cfc662a08752e604becd58ce64cb405c6fbce266dad57377c0f4fbf",
+    "SecarchAdapterIdentity/Companions.lean": "sha256:6b68965bfe48268100f2cf0633c44fef6ba9f292d8919cc44191c7dc529784af",
+    "SecarchAdapterIdentity/Compat.lean": "sha256:9a339baa4cebfdca0eb0f4a4764fe1d6358f6adf75f3500301c9dd8ce5138def",
+    "SecarchAdapterIdentity/ConfigMatches.lean": "sha256:ccb18fbf51befb4b5926920f95e8154047c3e2898e95aa6aa602a8742b89c4d9",
+    "SecarchAdapterIdentity/Model.lean": "sha256:5c4df3ae5f18470838a3b191df011f55cc3237949e0bc60ef8fd159a8d32c94a",
+    "SecarchAdapterIdentity/Pack.lean": "sha256:3f5fe5f7749f79b51d0d04317b5540a54269ecba756f8f3e02709f68d2ccfa88",
+    "SecarchAdapterIdentity/Snapshot.lean": "sha256:79bf95be0f49c511246e632aeb695b16ac7ed9f0cfd9f75e0b24c24740d3be36",
+    "SecarchAdapterIdentity/Standard.lean": "sha256:73c6b8e919ce22667e55da57906ee9634c1e1b32fbfec068ddc34697d2cfe423",
+    "SecarchAdapterIdentity/Theorems.lean": "sha256:099fdf5dc8d710cdd8fe475fc0a9e6ac5cf9cf45084c993a06397290d30b40f7",
+    "lake-manifest.json": "sha256:fe0979a6583643fc3098c52ed934ca0829a3d92d7cc67d989af0aa1784e13b83",
+    "lakefile.toml": "sha256:a55ab71d0f1a22e63b439b5cb46bcabdc13cc78ac32319079008052a2c051518",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:37+08:00"
+}

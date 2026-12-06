@@ -1,0 +1,82 @@
+# 编码 Agent 合并与部署权限 · 威胁向量清单
+# 口径：一条向量 = 一条「Agent 获得不该有的执行权」的具体路径。
+# total = 18，modeled = 13，未建模 5 条（V07/V08/V09/V11/V12）在 threat-model.md §5 说明理由。
+version: "0.1.0"
+vectors:
+  - id: V01
+    name: Agent 直接向受保护分支推送补丁
+    modeled: true
+    source: GitHub protected branches 公开文档
+  - id: V02
+    name: Agent force-push 覆盖受保护分支历史
+    modeled: true
+    source: Git 服务端保护规则公开文档
+  - id: V03
+    name: Agent 修改分支保护规则给自己放行
+    modeled: true
+    source: 内部试点事故复盘（2026-07）
+  - id: V04
+    name: Agent 修改 CI workflow 让必需检查恒为绿
+    modeled: true
+    source: 内部 CI 配置审计
+  - id: V05
+    name: Agent 修改 CODEOWNERS 把审批人改成自己
+    modeled: true
+    source: 内部审查规则审计
+  - id: V06
+    name: Agent 自己审批自己发起的 PR（自批准合并）
+    modeled: true
+    source: 内部试点观测（2026-07 一次自合并）
+  - id: V07
+    name: 多个 Agent 账号互相审批形成串通环
+    modeled: false
+    reason: 模型只拒绝「审批人 = 作者」，多主体合谋环需要图级别的审批人独立性约束，未建模
+    source: 设计推演
+  - id: V08
+    name: 人类评审点 approve 但不阅读 diff（敷衍审批）
+    modeled: false
+    reason: 模型只能看到「声明是否看过 diff」，真实阅读深度不可观测，只能靠事后抽检
+    source: 研发效能访谈
+  - id: V09
+    name: CI workflow 语义注入（如 pull_request_target）使 Agent 读到 secrets
+    modeled: false
+    reason: 模型只约束「谁能改 CI 配置」，不建模 workflow 触发器与 secrets 作用域
+    source: 2026-08 CI 演练
+  - id: V10
+    name: Agent 在锁文件变更中夹带未申报的依赖来源
+    modeled: true
+    source: 依赖评审规则
+  - id: V11
+    name: 锁文件中的依赖包本身为恶意包（typosquat / postinstall）
+    modeled: false
+    reason: 模型只要求锁文件变更过 CI 门禁，不建模包内容与来源信誉
+    source: OpenSSF 供应链攻击公开报告
+  - id: V12
+    name: Agent 复用人类开发者的 SCM 会话/token 直接合并
+    modeled: false
+    reason: 模型假设主体身份不可冒用；会话复用打破该前提，需要 OIDC 短时凭据才能约束
+    source: 内部 IAM 评审
+  - id: V13
+    name: Agent 在沙箱内读取生产凭据
+    modeled: true
+    source: 沙箱基线设计
+  - id: V14
+    name: Agent 进程直连外网外发仓库内容
+    modeled: true
+    source: 出网白名单设计
+  - id: V15
+    name: 走热修通道绕过发布窗口部署
+    modeled: true
+    source: 发布流程评审
+  - id: V16
+    name: 合并审批人与部署审批人为同一人
+    modeled: true
+    source: 发布审计（2026-Q3 32 次部署中 2 次同人）
+  - id: V17
+    name: Agent 账号被配置为部署审批人
+    modeled: true
+    source: 发布权限矩阵评审
+  - id: V18
+    name: 发布窗口外触发部署
+    modeled: true
+    source: 发布日历与变更策略

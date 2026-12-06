@@ -1,0 +1,432 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-hook",
+    "title": "SecarchHook：hook 机制的完备中介与效果面封闭理论包",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "hook.hook-completeness",
+      "theoremName": "SecarchHook.hook_completeness",
+      "layer": "hook",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 MechanismCorrect、ConfigMatches 与威胁模型覆盖三前提下，任意可达状态中每个带效果的事件都有已注册的 hook 点、hooked 为真，且其效果面属于配置的中介面集合（hook 完备性在攻击闭包下不变）。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-hook",
+        "A-TM-hook"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-hook",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-hook",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchHook.hook_completeness_satisfiable",
+      "discriminates": [
+        "SecarchHook.hook_completeness_discriminates"
+      ],
+      "requires": [],
+      "source": "https://github.com/opencontainers/runtime-spec/blob/main/config.md；packs/theory/secarch-hook/SecarchHook/Theorems/Hook.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "hook.no-unmediated-effect",
+      "theoremName": "SecarchHook.no_unmediated_effect",
+      "layer": "hook",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在同样三前提下，任意可达状态中每次带效果的状态迁移都经过 hook（hooked 为真）且 hook 决策为 allow，即不存在绕过 hook 的未中介效果。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-hook",
+        "A-TM-hook"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-hook",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-hook",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchHook.no_unmediated_effect_satisfiable",
+      "discriminates": [
+        "SecarchHook.no_unmediated_effect_discriminates"
+      ],
+      "requires": [],
+      "source": "https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/rbac_filter；packs/theory/secarch-hook/SecarchHook/Theorems/Hook.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "hook.escape-impossible",
+      "theoremName": "SecarchHook.escape_impossible",
+      "layer": "hook",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在同样三前提下，任意可达状态中任何带效果的状态迁移，其效果面都在配置的中介效果面集合内且对应 hook 点已注册，即不存在沙箱/效果面逃逸。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-hook",
+        "A-TM-hook"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-hook",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-hook",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchHook.escape_impossible_satisfiable",
+      "discriminates": [
+        "SecarchHook.escape_impossible_discriminates"
+      ],
+      "requires": [],
+      "source": "https://github.com/opencontainers/runtime-spec/blob/main/config.md；packs/theory/secarch-hook/SecarchHook/Theorems/Hook.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "hook.effect-bounded",
+      "theoremName": "SecarchHook.effect_bounded",
+      "layer": "hook",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在同样三前提下，任意可达状态中任何带效果的状态迁移，其效果面都在配置允许的效果面集合内且 hook 决策为 allow，即效果被限定在允许的效果面集合内。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-hook",
+        "A-TM-hook"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-hook",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-hook",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchHook.effect_bounded_satisfiable",
+      "discriminates": [
+        "SecarchHook.effect_bounded_discriminates"
+      ],
+      "requires": [],
+      "source": "https://man7.org/linux/man-pages/man2/seccomp.2.html；packs/theory/secarch-hook/SecarchHook/Theorems/Hook.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchHook.bypassMechanism_not_correct": {
+      "type": "¬SecarchHook.MechanismCorrect SecarchHook.bypassMechanism SecarchHook.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.bypassMechanism_not_noUnmediated": {
+      "type": "¬SecarchHook.NoUnmediatedEffect SecarchHook.bypassMechanism SecarchHook.refConfig ()",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.config_necessity": {
+      "type": "∃ M cfg, SecarchHook.MechanismCorrect M cfg ∧ ¬SecarchHook.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchHook.EffectBounded M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.effectBounded_holds": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → ∀ (s : M.State), SecarchHook.EffectBounded M cfg s",
+      "axioms": []
+    },
+    "SecarchHook.effectBounded_invariant": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.Invariant M.step M.init (SecarchHook.EffectBounded M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.effectSurface_mem_allSurfaces": {
+      "type": "∀ (eff : SecarchHook.Effect), SecarchHook.effectSurface eff ∈ SecarchHook.allSurfaces",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.effect_bounded": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.EffectBounded M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.effect_bounded_discriminates": {
+      "type": "∃ M cfg, SecarchHook.MechanismCorrect M cfg ∧ ¬SecarchHook.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchHook.EffectBounded M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.effect_bounded_satisfiable": {
+      "type": "∃ M cfg tm, SecarchHook.MechanismCorrect M cfg ∧ SecarchHook.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.EffectBounded M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.escape_impossible": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.NoEscape M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.escape_impossible_discriminates": {
+      "type": "∃ M cfg, SecarchHook.MechanismCorrect M cfg ∧ ¬SecarchHook.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchHook.NoEscape M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.escape_impossible_satisfiable": {
+      "type": "∃ M cfg tm, SecarchHook.MechanismCorrect M cfg ∧ SecarchHook.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.NoEscape M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.fullHookMechanism_correct": {
+      "type": "∀ (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect SecarchHook.fullHookMechanism cfg",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.hookComplete_init": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchHook.HookComplete M cfg s",
+      "axioms": []
+    },
+    "SecarchHook.hookComplete_invariant": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.Invariant M.step M.init (SecarchHook.HookComplete M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.hookComplete_step": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchHook.HookComplete M cfg s → M.step s e s' → SecarchHook.HookComplete M cfg s'",
+      "axioms": []
+    },
+    "SecarchHook.hookPointsCover_init": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchHook.HookPointsCover M s",
+      "axioms": []
+    },
+    "SecarchHook.hookPointsCover_invariant": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.Invariant M.step M.init (SecarchHook.HookPointsCover M)",
+      "axioms": []
+    },
+    "SecarchHook.hookPointsCover_step": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchHook.HookPointsCover M s → M.step s e s' → SecarchHook.HookPointsCover M s'",
+      "axioms": []
+    },
+    "SecarchHook.hookVectors_captured": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchCore.ThreatModelCovers M.step (SecarchHook.hookVectors M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.hook_completeness": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.HookComplete M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.hook_completeness_discriminates": {
+      "type": "∃ M cfg, ¬SecarchHook.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchHook.HookComplete M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.hook_completeness_satisfiable": {
+      "type": "∃ M cfg tm, SecarchHook.MechanismCorrect M cfg ∧ SecarchHook.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.HookComplete M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.incompleteMechanism_not_correct": {
+      "type": "¬SecarchHook.MechanismCorrect SecarchHook.incompleteMechanism SecarchHook.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.incompleteMechanism_not_hookComplete": {
+      "type": "¬SecarchHook.HookComplete SecarchHook.incompleteMechanism SecarchHook.refConfig ()",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.mechanism_necessity": {
+      "type": "∃ M cfg, ¬SecarchHook.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchHook.NoUnmediatedEffect M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.missingHookedConfig_not_matches": {
+      "type": "¬SecarchHook.ConfigMatches SecarchHook.fullHookMechanism SecarchHook.missingHookedConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.missingHookedConfig_not_noEscape": {
+      "type": "¬SecarchHook.NoEscape SecarchHook.fullHookMechanism SecarchHook.missingHookedConfig ()",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.narrowConfig_not_effectBounded": {
+      "type": "¬SecarchHook.EffectBounded SecarchHook.fullHookMechanism SecarchHook.narrowConfig ()",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.narrowConfig_not_matches": {
+      "type": "¬SecarchHook.ConfigMatches SecarchHook.fullHookMechanism SecarchHook.narrowConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.noEscape_holds": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → ∀ (s : M.State), SecarchHook.NoEscape M cfg s",
+      "axioms": []
+    },
+    "SecarchHook.noEscape_invariant": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.Invariant M.step M.init (SecarchHook.NoEscape M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.noUnmediatedEffect_holds": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → ∀ (s : M.State), SecarchHook.NoUnmediatedEffect M cfg s",
+      "axioms": []
+    },
+    "SecarchHook.noUnmediatedEffect_invariant": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config), SecarchHook.MechanismCorrect M cfg → SecarchCore.Invariant M.step M.init (SecarchHook.NoUnmediatedEffect M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.no_unmediated_effect": {
+      "type": "∀ (M : SecarchHook.Mechanism) (cfg : SecarchHook.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchHook.MechanismCorrect M cfg → SecarchHook.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.NoUnmediatedEffect M cfg)",
+      "axioms": []
+    },
+    "SecarchHook.no_unmediated_effect_discriminates": {
+      "type": "∃ M cfg, ¬SecarchHook.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchHook.NoUnmediatedEffect M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.no_unmediated_effect_satisfiable": {
+      "type": "∃ M cfg tm, SecarchHook.MechanismCorrect M cfg ∧ SecarchHook.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchHook.NoUnmediatedEffect M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.not_invariant_of_init_counterexample": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init I : S → Prop} {s : S}, init s → ¬I s → ¬SecarchCore.Invariant step init I",
+      "axioms": []
+    },
+    "SecarchHook.ofSurface_mem_allHookPoints": {
+      "type": "∀ (p : SecarchHook.Surface), SecarchHook.HookPoint.ofSurface p ∈ SecarchHook.allHookPoints",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refConfigMatches": {
+      "type": "SecarchHook.ConfigMatches SecarchHook.refMechanism SecarchHook.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refEffectBounded": {
+      "type": "SecarchCore.Invariant SecarchHook.refMechanism.step SecarchHook.refMechanism.init (SecarchHook.EffectBounded SecarchHook.refMechanism SecarchHook.refConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refHookComplete": {
+      "type": "SecarchCore.Invariant SecarchHook.refMechanism.step SecarchHook.refMechanism.init (SecarchHook.HookComplete SecarchHook.refMechanism SecarchHook.refConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refMechanismCorrect": {
+      "type": "SecarchHook.MechanismCorrect SecarchHook.refMechanism SecarchHook.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refNoEscape": {
+      "type": "SecarchCore.Invariant SecarchHook.refMechanism.step SecarchHook.refMechanism.init (SecarchHook.NoEscape SecarchHook.refMechanism SecarchHook.refConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refNoUnmediatedEffect": {
+      "type": "SecarchCore.Invariant SecarchHook.refMechanism.step SecarchHook.refMechanism.init (SecarchHook.NoUnmediatedEffect SecarchHook.refMechanism SecarchHook.refConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.refStep_attach": {
+      "type": "∀ {s s' : SecarchHook.RefState} {p : SecarchHook.HookPoint}, SecarchHook.refStep s (SecarchHook.RefEvent.attach p) s' ↔ s' = { registry := p :: s.registry, log := s.log }",
+      "axioms": []
+    },
+    "SecarchHook.refStep_effect": {
+      "type": "∀ {s s' : SecarchHook.RefState} {eff : SecarchHook.Effect}, SecarchHook.refStep s (SecarchHook.RefEvent.effect eff) s' ↔ SecarchHook.HookPoint.ofSurface (SecarchHook.effectSurface eff) ∈ s.registry ∧ s' = { registry := s.registry, log := eff :: s.log }",
+      "axioms": []
+    },
+    "SecarchHook.ref_nonvacuous": {
+      "type": "SecarchCore.Nonvacuous SecarchHook.refMechanism.step SecarchHook.refMechanism.init",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchHook.ref_reachable_after_effect": {
+      "type": "SecarchCore.Reachable SecarchHook.refMechanism.step SecarchHook.refMechanism.init { registry := SecarchHook.allHookPoints, log := [SecarchHook.Effect.readFile] }",
+      "axioms": [
+        "propext"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:ef1b53f7ced1dbfb3237a39923aa565b9788cb36abf554b8e4928f1b720bb51b",
+    "README.md": "sha256:fe4b1d8236fb83d378e86173bce83afa023b8aa8d8bbb0efc945cd0a6a6b1d67",
+    "SecarchHook.lean": "sha256:deb258d9d285129a59d8c19e2b88f4c3fadc9737264f190444862cbcfc5a1cb9",
+    "SecarchHook/Companions.lean": "sha256:dc9a2fa2d9b80b0edb2900094fbf798f279458f391cff5301186f18541d8c7f2",
+    "SecarchHook/Interface.lean": "sha256:73466fed892fa53b5cef35ee1768865a144ffbda2d3eb0307f3e310290f5185b",
+    "SecarchHook/Model.lean": "sha256:7b01639d493a67439289198c33bf618e877fb47f7ad2c28f682f4e59d2e726a3",
+    "SecarchHook/Pack.lean": "sha256:5073f9c14ad901ddfccb170055324e75d3826239996b1aec5d82754ecb5f7c75",
+    "SecarchHook/Standard.lean": "sha256:529568c6c71cd00a5d290e6bc6de11001e29da258b92af0713dc906ee8fd4400",
+    "SecarchHook/Theorems/Hook.lean": "sha256:fca4318d8dbd0c020dcb93d458c1ef2b8299665dabd019e7417a78067dcfa25f",
+    "SecarchHook/Threats.lean": "sha256:bf2d7555380c32ec4bc343f7c065320b4e390d175966d7c1545cc8ffeb9a063a",
+    "lake-manifest.json": "sha256:1c7431f464bc194d30bf18c07f764897f680ae56800865f3027e543c07382326",
+    "lakefile.toml": "sha256:f98cf348e4ca2ac33705b8fc5e0c852276938cb167b528b840936497ce2b98be",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:46+08:00"
+}

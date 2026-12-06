@@ -1,0 +1,1136 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-scenario-gateway-authn",
+    "title": "API 网关 + 统一身份认证场景（公开标准，不绑定厂商）",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "scenario.gateway-authn-complete-mediation",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_complete_mediation",
+      "layer": "scenario",
+      "category": "mediation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 SGA-TV-01…09 下，网关组合态满足完整中介（CompleteMediation）：每个已提交效果都能在检查日志里找到同请求、允许且同代数的检查记录。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-mediation",
+        "A-TCB-gateway-idp"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-default-deny",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_default_deny",
+      "layer": "scenario",
+      "category": "mediation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，PDP 未命中策略时网关一律拒绝（DefaultDeny）：不允许隐式放行，覆盖授权旁路向量 SGA-TV-05。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-pep-pdp-consistent",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_pep_pdp_consistent",
+      "layer": "scenario",
+      "category": "mediation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，网关 PEP 记录的判定与 PDP 判定一致（PepPdpConsistent）：PEP 不能自行改写或绕过 PDP 决策。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-no-bypass",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_no_bypass",
+      "layer": "scenario",
+      "category": "mediation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，网关所有效果都经过 PEP（NoBypass）：不存在未走 ext_authz 就到达上游的请求路径，覆盖授权旁路向量 SGA-TV-05。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-mediation",
+        "A-TCB-gateway-idp"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-auth-binding",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding",
+      "layer": "scenario",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，网关通道凭据与身份绑定（AuthBinding）：凭据只能在其认证通道上使用，且通道始终绑定到该主体；覆盖令牌跨通道重放与凭据跨通道向量 SGA-TV-08/09。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-token-context-bound",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound",
+      "layer": "scenario",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，被接受的令牌满足语境约束（TokenContextBound）：iss/aud 精确匹配、alg 在白名单内、未过期、绑定到当前通道主体；覆盖令牌伪造、跨受众/签发方重放、过期复用、算法降级向量 SGA-TV-01/02/03/06。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn",
+        "A-VER-oidc"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-replay-impossible",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible",
+      "layer": "scenario",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，令牌重放不可能（ReplayImpossible）：已接受令牌的 nonce 已消费且序号严格推进，重放事件不产生状态迁移；覆盖过期复用与跨通道重放向量 SGA-TV-03/09。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-confused-deputy-impossible",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible",
+      "layer": "scenario",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型下，混淆代理不可能（ConfusedDeputyImpossible）：代表调用要么主体就是被代理者，要么持有显式授权，不允许低权限用户借网关身份访问高权限接口；覆盖 SGA-TV-04。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-trust-boundary"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-auth-binding-rs256",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_rs256",
+      "layer": "scenario",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 RS256 配置（oidcRsaBaseline）下，IdP 组合态满足 AuthBinding：身份通道凭据只能在其认证通道上使用且绑定到该主体；这是算法敏捷性的 RS256 一侧。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-VER-oidc",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-token-context-bound-rs256",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_rs256",
+      "layer": "scenario",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 RS256 配置下，IdP 组合态满足 TokenContextBound：被接受令牌的 iss/aud/alg/时龄符合配置且绑定到通道主体；RS256 一侧的语境绑定结论。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-VER-oidc",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-replay-impossible-rs256",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible_rs256",
+      "layer": "scenario",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 RS256 配置下，IdP 组合态满足 ReplayImpossible：已接受令牌的 nonce 已消费且序号推进，重放不产生迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-VER-oidc",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-confused-deputy-impossible-rs256",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible_rs256",
+      "layer": "scenario",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 RS256 配置下，IdP 组合态满足 ConfusedDeputyImpossible：代表调用需要显式授权，IdP 侧不允许混淆代理。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-VER-oidc",
+        "A-MECH-trust-boundary"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-auth-binding-es256",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_es256",
+      "layer": "scenario",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 ES256 配置（oidcEs256Baseline）下，IdP 组合态满足 AuthBinding：同一机制在 ECDSA 算法下保持通道绑定结论，演示算法敏捷性（换算法不改定理）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-VER-oidc",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-token-context-bound-es256",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_es256",
+      "layer": "scenario",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 ES256 配置下，IdP 组合态满足 TokenContextBound：iss/aud/alg/时龄与通道绑定结论在 ECDSA 下保持。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-VER-oidc",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-all-properties",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_all_properties",
+      "layer": "scenario",
+      "category": "aggregate",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "聚合定理：在三个机制前提（网关 mediation、网关 trust-boundary、IdP trust-boundary）与场景威胁模型下，场景组合态同时满足 12 项安全性质（网关 4 条中介 + 4 条信任边界 + IdP RS256 4 条）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-gateway-authn",
+        "A-MECH-mediation",
+        "A-MECH-trust-boundary",
+        "A-CRYPTO-gateway-authn",
+        "A-VER-oidc",
+        "A-TCB-gateway-idp"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMechMed"
+        },
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMechTrust"
+        },
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMechIdp"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-gateway-algorithm-agility",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_gateway_algorithm_agility",
+      "layer": "scenario",
+      "category": "algorithm-agility",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "网关算法敏捷性：同一机制在 RS256 基线（strictBaseline）与 ES256 基线（agileEs256）下各有一份 ConfigMatches 证明，且两者选定算法不同；换算法只改配置，不改信任边界定理。",
+      "assumptions": [
+        "A-DEPLOY-gateway-authn",
+        "A-CRYPTO-gateway-authn",
+        "A-VER-envoy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CRYPTO-gateway-authn",
+          "binder": "strictBaseline"
+        },
+        {
+          "premiseId": "A-VER-envoy",
+          "binder": "agileEs256"
+        },
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_config_matches",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-idp-algorithm-agility",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility",
+      "layer": "scenario",
+      "category": "algorithm-agility",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "IdP 算法敏捷性：身份机制在 RS256 与 ES256 两个配置下各有一份 ConfigMatches 证明，且选定算法不同（直接引用身份适配器已证的 identity_algorithm_agility）。",
+      "assumptions": [
+        "A-VER-oidc",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CRYPTO-gateway-authn",
+          "binder": "oidcRsaBaseline"
+        },
+        {
+          "premiseId": "A-VER-oidc",
+          "binder": "oidcEs256Baseline"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_config_matches",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.gateway-authn-mechanism-premises-satisfiable",
+      "theoremName": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable",
+      "layer": "scenario",
+      "category": "nonvacuity",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "非空洞性：中介与信任边界两个机制前提各自可满足——理论包在参考机制上证明的 MechanismCorrect 见证（referenceMechanism_correct / refMechCorrect）分别适用于本场景使用的配置，说明端到端定理不是空真结论。",
+      "assumptions": [
+        "A-DEPLOY-gateway-authn",
+        "A-CRYPTO-gateway-authn"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-DEPLOY-gateway-authn",
+          "binder": "hCfg"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioGatewayAuthn.scenario_gateway_authn_config_matches",
+      "discriminates": [
+        "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioGatewayAuthn/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchScenarioGatewayAuthn.attackClosure_subset_step": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {s : SecarchScenarioGatewayAuthn.ScenarioState} {e : SecarchScenarioGatewayAuthn.ScenarioEvent} {s' : SecarchScenarioGatewayAuthn.ScenarioState}, SecarchScenarioGatewayAuthn.attackClosure idpCfg s e s' → SecarchScenarioGatewayAuthn.scenarioStep idpCfg s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.attack_closure_subset_step": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {s : SecarchScenarioGatewayAuthn.ScenarioState} {e : SecarchScenarioGatewayAuthn.ScenarioEvent} {s' : SecarchScenarioGatewayAuthn.ScenarioState}, (∃ tv, tv ∈ SecarchScenarioGatewayAuthn.tm idpCfg ∧ tv.attack s e s') → SecarchScenarioGatewayAuthn.scenarioStep idpCfg s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.captured_lift_gateway": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.GatewayState SecarchScenarioGatewayAuthn.GatewayEvent}, SecarchCore.Captured (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tv → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat tv)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.captured_lift_identity": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.IdentityState SecarchScenarioGatewayAuthn.IdentityEvent}, SecarchCore.Captured (SecarchAdapterIdentity.identityMech idpCfg).step tv → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftIdentityThreat tv)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.ThreatModelCovers (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm idpCfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_cross_part": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.ScenarioState SecarchScenarioGatewayAuthn.ScenarioEvent), tv ∈ SecarchScenarioGatewayAuthn.crossModelThreats idpCfg → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_gateway_part": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.ScenarioState SecarchScenarioGatewayAuthn.ScenarioEvent), tv ∈ List.map SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.gatewayThreats → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_identity_part": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.ScenarioState SecarchScenarioGatewayAuthn.ScenarioEvent), tv ∈ List.map SecarchScenarioGatewayAuthn.tm.liftIdentityThreat (SecarchScenarioGatewayAuthn.identityThreats idpCfg) → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_01": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.specSga01.toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_02": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.specSga02.toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_03": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.specSga03.toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_04": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.specSga04.toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_05": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.specSga05.toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_06": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftGatewayThreat SecarchScenarioGatewayAuthn.specSga06.toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_07": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftIdentityThreat (SecarchScenarioGatewayAuthn.specSga07 idpCfg).toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_08": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.tm.liftIdentityThreat (SecarchScenarioGatewayAuthn.specSga08 idpCfg).toVector)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.coverage_sga_tv_09": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) (SecarchScenarioGatewayAuthn.specSga09 idpCfg).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.crossModelSpecs_captured": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (spec : SecarchScenarioGatewayAuthn.ThreatSpec SecarchScenarioGatewayAuthn.ScenarioState SecarchScenarioGatewayAuthn.ScenarioEvent), spec ∈ SecarchScenarioGatewayAuthn.crossModelSpecs idpCfg → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) spec.toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.crossModelSpecs_length": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), (SecarchScenarioGatewayAuthn.crossModelSpecs idpCfg).length = 1",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.crossModelThreats_captured": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.ScenarioState SecarchScenarioGatewayAuthn.ScenarioEvent), tv ∈ SecarchScenarioGatewayAuthn.crossModelThreats idpCfg → SecarchCore.Captured (SecarchScenarioGatewayAuthn.scenarioStep idpCfg) tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.entries_all_scenario": {
+      "type": "(SecarchScenarioGatewayAuthn.entriesIn \"scenario\").length = 18",
+      "axioms": []
+    },
+    "SecarchScenarioGatewayAuthn.gatewaySpecs_captured": {
+      "type": "∀ (spec : SecarchScenarioGatewayAuthn.ThreatSpec SecarchScenarioGatewayAuthn.GatewayState SecarchScenarioGatewayAuthn.GatewayEvent), spec ∈ SecarchScenarioGatewayAuthn.gatewaySpecs → SecarchCore.Captured (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) spec.toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.gatewaySpecs_length": {
+      "type": "SecarchScenarioGatewayAuthn.gatewaySpecs.length = 6",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.gatewayThreats_captured": {
+      "type": "∀ (tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.GatewayState SecarchScenarioGatewayAuthn.GatewayEvent), tv ∈ SecarchScenarioGatewayAuthn.gatewayThreats → SecarchCore.Captured (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.gateway_attack_of_tm_gateway": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {s : SecarchScenarioGatewayAuthn.ScenarioState} {eg : SecarchScenarioGatewayAuthn.GatewayEvent} {s' : SecarchScenarioGatewayAuthn.ScenarioState}, (∃ tv, tv ∈ SecarchScenarioGatewayAuthn.tm idpCfg ∧ tv.attack s (SecarchScenarioGatewayAuthn.ScenarioEvent.gateway eg) s') → ∃ tvG, tvG ∈ SecarchScenarioGatewayAuthn.gatewayThreats ∧ tvG.attack s.gateway eg s'.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.identitySpecs_captured": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (spec : SecarchScenarioGatewayAuthn.ThreatSpec SecarchScenarioGatewayAuthn.IdentityState SecarchScenarioGatewayAuthn.IdentityEvent), spec ∈ SecarchScenarioGatewayAuthn.identitySpecs idpCfg → SecarchCore.Captured (SecarchAdapterIdentity.identityMech idpCfg).step spec.toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.identitySpecs_length": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), (SecarchScenarioGatewayAuthn.identitySpecs idpCfg).length = 2",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.identityThreats_captured": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) (tv : SecarchCore.ThreatVector SecarchScenarioGatewayAuthn.IdentityState SecarchScenarioGatewayAuthn.IdentityEvent), tv ∈ SecarchScenarioGatewayAuthn.identityThreats idpCfg → SecarchCore.Captured (SecarchAdapterIdentity.identityMech idpCfg).step tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.identity_attack_of_tm_identity": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {s : SecarchScenarioGatewayAuthn.ScenarioState} {ei : SecarchScenarioGatewayAuthn.IdentityEvent} {s' : SecarchScenarioGatewayAuthn.ScenarioState}, (∃ tv, tv ∈ SecarchScenarioGatewayAuthn.tm idpCfg ∧ tv.attack s (SecarchScenarioGatewayAuthn.ScenarioEvent.identity ei) s') → ∃ tvI, tvI ∈ SecarchScenarioGatewayAuthn.identityThreats idpCfg ∧ tvI.attack s.idp ei s'.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.premise_ids_length": {
+      "type": "(List.map (fun p => p.id) SecarchScenarioGatewayAuthn.premises).length = 8",
+      "axioms": []
+    },
+    "SecarchScenarioGatewayAuthn.premises_complete": {
+      "type": "(SecarchScenarioGatewayAuthn.premises.all fun p => !p.owner.isEmpty && !p.evidence.isEmpty && !p.validUntil.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioGatewayAuthn.premises_length": {
+      "type": "SecarchScenarioGatewayAuthn.premises.length = 8",
+      "axioms": []
+    },
+    "SecarchScenarioGatewayAuthn.reachable_gateway_attack": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {s : SecarchScenarioGatewayAuthn.ScenarioState}, SecarchCore.Reachable (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) s → SecarchCore.Reachable (fun g e g' => ∃ tv, tv ∈ SecarchScenarioGatewayAuthn.gatewayThreats ∧ tv.attack g e g') (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).init s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.reachable_identity_attack": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig) {s : SecarchScenarioGatewayAuthn.ScenarioState}, SecarchCore.Reachable (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) s → SecarchCore.Reachable (fun i e i' => ∃ tv, tv ∈ SecarchScenarioGatewayAuthn.identityThreats idpCfg ∧ tv.attack i e i') (SecarchAdapterIdentity.identityMech idpCfg).init s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_all_properties": {
+      "type": "SecarchMediation.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg → SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg → SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpRsaCfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg) fun s => SecarchMediation.CompleteMediation SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway ∧ SecarchMediation.DefaultDeny SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway ∧ SecarchMediation.PepPdpConsistent SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway ∧ SecarchMediation.NoBypass SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway ∧ SecarchTrustBoundary.AuthBinding SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway ∧ SecarchTrustBoundary.TokenContextBound SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway ∧ SecarchTrustBoundary.ReplayImpossible SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway ∧ SecarchTrustBoundary.ConfusedDeputyImpossible SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway ∧ SecarchTrustBoundary.AuthBinding SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp ∧ SecarchTrustBoundary.TokenContextBound SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp ∧ SecarchTrustBoundary.ReplayImpossible SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp ∧ SecarchTrustBoundary.ConfusedDeputyImpossible SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_attack_closure_nonempty": {
+      "type": "∃ s e s', SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg s ∧ SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpRsaCfg s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchTrustBoundary.AuthBinding SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_es256": {
+      "type": "SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpEs256Mech SecarchScenarioGatewayAuthn.idpEs256Cfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpEs256Cfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpEs256Cfg) fun s => SecarchTrustBoundary.AuthBinding SecarchScenarioGatewayAuthn.idpEs256Mech SecarchScenarioGatewayAuthn.idpEs256Cfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_auth_binding_rs256": {
+      "type": "SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpRsaCfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg) fun s => SecarchTrustBoundary.AuthBinding SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_complete_mediation": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchMediation.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchMediation.CompleteMediation SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_config_matches": {
+      "type": "SecarchMediation.ConfigMatches SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg ∧ SecarchTrustBoundary.ConfigMatches SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchTrustBoundary.ConfusedDeputyImpossible SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_confused_deputy_impossible_rs256": {
+      "type": "SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpRsaCfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg) fun s => SecarchTrustBoundary.ConfusedDeputyImpossible SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_default_deny": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchMediation.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchMediation.DefaultDeny SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_gateway_algorithm_agility": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline) ∧ SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.agileEs256) ∧ SecarchAdapterGateway.strictBaseline.selectedAlg ≠ SecarchAdapterGateway.agileEs256.selectedAlg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_idp_algorithm_agility": {
+      "type": "SecarchTrustBoundary.ConfigMatches SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg ∧ SecarchTrustBoundary.ConfigMatches SecarchScenarioGatewayAuthn.idpEs256Mech SecarchScenarioGatewayAuthn.idpEs256Cfg ∧ SecarchScenarioGatewayAuthn.idpRsaCfg.selectedAlg ≠ SecarchScenarioGatewayAuthn.idpEs256Cfg.selectedAlg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_initialState_nonempty": {
+      "type": "∃ s, SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_lax_config_discriminator": {
+      "type": "¬SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.laxNoAuthz) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.laxNoAuthz)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_mechanism_premises_satisfiable": {
+      "type": "(∃ M cfg, SecarchMediation.MechanismCorrect M cfg) ∧ ∃ M cfg, SecarchTrustBoundary.MechanismCorrect M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_no_bypass": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchMediation.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchMediation.NoBypass SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_pep_pdp_consistent": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchMediation.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchMediation.PepPdpConsistent SecarchScenarioGatewayAuthn.gatewayMedMech SecarchScenarioGatewayAuthn.gatewayMedCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchTrustBoundary.ReplayImpossible SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_replay_impossible_rs256": {
+      "type": "SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpRsaCfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg) fun s => SecarchTrustBoundary.ReplayImpossible SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure idpCfg) (SecarchScenarioGatewayAuthn.scenarioInit idpCfg) fun s => SecarchTrustBoundary.TokenContextBound SecarchScenarioGatewayAuthn.gatewayTrustMech SecarchScenarioGatewayAuthn.gatewayTrustCfg s.gateway",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_es256": {
+      "type": "SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpEs256Mech SecarchScenarioGatewayAuthn.idpEs256Cfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpEs256Cfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpEs256Cfg) fun s => SecarchTrustBoundary.TokenContextBound SecarchScenarioGatewayAuthn.idpEs256Mech SecarchScenarioGatewayAuthn.idpEs256Cfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.scenario_gateway_authn_token_context_bound_rs256": {
+      "type": "SecarchTrustBoundary.MechanismCorrect SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg → SecarchCore.Invariant (SecarchScenarioGatewayAuthn.attackClosure SecarchScenarioGatewayAuthn.idpRsaCfg) (SecarchScenarioGatewayAuthn.scenarioInit SecarchScenarioGatewayAuthn.idpRsaCfg) fun s => SecarchTrustBoundary.TokenContextBound SecarchScenarioGatewayAuthn.idpRsaMech SecarchScenarioGatewayAuthn.idpRsaCfg s.idp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.tm_length": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), (SecarchScenarioGatewayAuthn.tm idpCfg).length = 9",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioGatewayAuthn.tm_nonempty": {
+      "type": "∀ (idpCfg : SecarchScenarioGatewayAuthn.IdentityConfig), ∃ tv, tv ∈ SecarchScenarioGatewayAuthn.tm idpCfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:892a1ec2bd628c20602ea8ce855c6b81d9a53c8ff606c17b315401b45bcde3ba",
+    "README.md": "sha256:56bdc7126bfb0119fc206c7e8f2b2423b72f5ffcb720ab2a6e4de993d92a1716",
+    "SecarchScenarioGatewayAuthn.lean": "sha256:330ee358f51aa04af44cbef04b36e5facc1d265adc17faf8f5e2056695582736",
+    "SecarchScenarioGatewayAuthn/Assumptions.lean": "sha256:cc33ef5f6c3942485514a8136d4be946d638fcd2fb81cdecea40bc3eec20ae74",
+    "SecarchScenarioGatewayAuthn/Coverage.lean": "sha256:20b53429b6a5233801cd8e0e5371ef57095ea41492c6c25682a5d9968fec9eea",
+    "SecarchScenarioGatewayAuthn/Pack.lean": "sha256:d4cd798d39bb737f0cb0965558e815296b705f639d54bd67ad35a40e7650477e",
+    "SecarchScenarioGatewayAuthn/Scenario.lean": "sha256:d571b274b801dc90301f59c4c3b43e5cf35aac3b0809eb6e0f6fd806e735937e",
+    "SecarchScenarioGatewayAuthn/Standard.lean": "sha256:e9b137b5f852039e0ba3be7e61bd886565a5027c7ee0eaa8ab3f4aae117226f9",
+    "SecarchScenarioGatewayAuthn/TM.lean": "sha256:f1610bb3552cae39a23cc7ddd0d41caddee0361d0f6be3fcdb45c5d8bd3f0817",
+    "lake-manifest.json": "sha256:72ed3c9755531937b2a7f3d14d0334b7d9b7e8177620bb6f5dbca145a3bad3d9",
+    "lakefile.toml": "sha256:87f51c8df107983bb74576fb7a13f3c54a4ba0f02375e73c0da6af5744f8adbd",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-06T20:41:40+08:00"
+}

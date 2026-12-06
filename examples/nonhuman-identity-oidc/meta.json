@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "case_id": "nonhuman-identity-oidc",
+  "title": "非人身份 OIDC 工作负载信任评审",
+  "owner": "security-architecture",
+  "created_at": "2026-12-06",
+  "updated_at": "2026-12-06",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "go-with-controls",
+  "decision_grade": "A",
+  "deficit": [
+    {
+      "gap": "D-01 云侧信任策略未回读实测：审计估计 128 条生产信任策略中 96 条把 sub 写成仓库通配（E0，未回读），改写与云审计抽样均未做",
+      "owner": "platform-security",
+      "due": "2027-01-31",
+      "closing_evidence": "128 条策略的 sub/aud 回读清单（含筛选脚本与导出时间）+ 96 条通配改写的 diff 与云审计抽样 20 条"
+    },
+    {
+      "gap": "D-02 检测未部署实测：CI 日志/artifact 的 token 扫描与异常换取告警没有真实命中与误报样本（E0）",
+      "owner": "secops",
+      "due": "2027-02-28",
+      "closing_evidence": "20 条 token 泄漏样本回放报告（命中数、误报数、p90 告警时延）"
+    },
+    {
+      "gap": "D-03 自托管 runner 隔离、镜像钉死与 action 供应链未验证（E0）",
+      "owner": "platform-security",
+      "due": "2027-03-31",
+      "closing_evidence": "runner 池隔离基线检查记录 + action 版本钉死清单 + 行为基线告警样例"
+    },
+    {
+      "gap": "D-04 吊销与禁用策略的 p90 未演练：吊销生效 5 分钟、禁用策略 15 分钟、轮换 30 分钟均为设计目标（E0）",
+      "owner": "secops",
+      "due": "2027-03-31",
+      "closing_evidence": "季度吊销演练记录：token 吊销、策略禁用、凭证轮换三段计时与复盘"
+    },
+    {
+      "gap": "D-05 A-12 风险接受书（单起 150 万/年 400 万限额）为 E0 提案，尚未由验收签字人签署，不能当作既成事实",
+      "owner": "平台/基础设施安全负责人",
+      "due": "2027-01-31",
+      "closing_evidence": "由平台/基础设施安全负责人签署的风险接受书（含限额、补偿控制清单与复审日期）"
+    },
+    {
+      "gap": "D-06 威胁分母为人工选样：11 条向量按五类旁路面对各取可审计条目，不是 CMDB/IAM 全量导出，需以云侧策略导出与 CI 清单回读重建全量分母",
+      "owner": "security-architecture",
+      "due": "2027-02-28",
+      "closing_evidence": "CI 系统清单 + 云侧 IAM 策略导出（带筛选命令与哈希）与重建后的 vectors 清单、选样说明"
+    }
+  ],
+  "coverage": {
+    "modeled": 4,
+    "total": 11,
+    "vectors": "examples/nonhuman-identity-oidc/vectors/oidc-threats.yaml",
+    "out_of_scope": [
+      "V2-token-forward-leak",
+      "V5-self-hosted-runner",
+      "V7-oidc-provider-cache-clock",
+      "V8-trust-policy-drift",
+      "V9-job-level-binding",
+      "V10-pull-request-target-injection",
+      "V11-workflow-approval-bypass"
+    ],
+    "measured": false
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "decision.md",
+    "README.md",
+    "vectors/oidc-threats.yaml",
+    "lean/lakefile.toml",
+    "lean/lean-toolchain",
+    "lean/Contract.lean",
+    "lean/Proof.lean"
+  ],
+  "lean_proof": true,
+  "adaptive": {
+    "required": true,
+    "threat_scenarios": [
+      "nonhuman-identity-oidc"
+    ],
+    "claims": [
+      {
+        "id": "AC-01",
+        "statement": "fork PR 的 sub 是 pull_request（无 ref、无 environment），收紧后的 prodPolicy 拒绝其换取生产角色（模型内，真实三编码之一）。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "fork_cannot_get_prod",
+        "evidence": "lake build 通过（6 jobs）+ gen_axiom_audit.py --check --dir 通过；fork_cannot_get_prod / main_can_get_prod / env_job_can_get_prod 见 lean/Proof.lean 第一节",
+        "bypass_cost": {
+          "floor": "0.5 人日（把一条生产信任策略的 sub 改回仓库通配）",
+          "slope": "每新增一条生产信任策略 +0.2 人日复核",
+          "half_life": "12 个月（平台 claim 语义或策略模板变更即失效）",
+          "assumption_failure_cost": "错误信任策略等于向 fork PR 公开生产部署权限",
+          "maintenance_cost": "每季度 0.5 人日回读并复核 128 条信任策略"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-02",
+        "statement": "同一份 fork PR claims（模型内）在旧仓库通配策略下放行、在收紧后的 prodPolicy 下拒绝：策略收紧确实消除了该冒用路径，而不是用收紧后的策略反证收紧前的风险已被挡住。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "tightening_changes_decision",
+        "evidence": "lake build 通过；tightening_changes_decision（复合判据）+ legacy_wildcard_accepts_pr + legacy_wildcard_exploitable 见 lean/Proof.lean 第二节；替换旧版恒真装饰定理 allow_iff_bound（红队 R4）",
+        "bypass_cost": {
+          "floor": "0.5 人日（把一条生产信任策略的 sub 改回仓库通配或 ref 前缀）",
+          "slope": "每次策略变更 +0.1 人日 diff 评审",
+          "half_life": "12 个月（信任策略 JSON 语法变更即失效）",
+          "assumption_failure_cost": "绑定任一失效即退化为可重放 token",
+          "maintenance_cost": "季度审计脚本维护 0.5 人日"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-03",
+        "statement": "吊销账本是签发与兑换的共同真值来源：同一 token 吊销后签发与换发都被拒绝；前提是所有换发路径使用时刻查账，离线验签路径不查账是已建模反例。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "revoke_then_deny",
+        "evidence": "lake build 通过；revoke_blocks_issue / revoke_then_deny / redeem_unrevoked / offline_path_ignores_revocation 见 lean/Proof.lean 第三节",
+        "bypass_cost": {
+          "floor": "1 人日（在下游依赖方保留只验签的离线缓存路径）",
+          "slope": "每类依赖方 +0.5 人日接入账本查询",
+          "half_life": "6 个月（凭证 TTL 与下游缓存策略变更即失效）",
+          "assumption_failure_cost": "吊销不生效时泄露 token 在 TTL 内仍可用",
+          "maintenance_cost": "季度吊销演练 2 人日"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "secops"
+      },
+      {
+        "id": "AC-04",
+        "statement": "短期云凭证只能兑换其声明的资源且未过期：跨资源换取与过期之后使用都被拒绝（模型内）。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "no_cross_exchange",
+        "evidence": "lake build 通过；no_cross_exchange / scoped_token_allows_own / expired_credential_denies 见 lean/Proof.lean 第四节",
+        "bypass_cost": {
+          "floor": "0.5 人日（为部署角色补一条更宽 resource 的信任策略）",
+          "slope": "每个新资源映射 +0.3 人日评审",
+          "half_life": "12 个月（云 STS audience 与 resource 语义变更即失效）",
+          "assumption_failure_cost": "跨资源换取等于从 CI 横移到其他云资源",
+          "maintenance_cost": "半年 0.5 人日复核资源映射清单"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-05",
+        "statement": "历史宽策略面为审计估计而非实测：审计估计 128 条生产信任策略中 96 条使用仓库通配或 ref 前缀（E0，未回读）；本 case 的威胁分母是 11 条人工选样向量中的 4 条建模子集，不是全量清单。",
+        "control_class": "hybrid",
+        "assurance_state": "asserted",
+        "evidence": "formal 部分：tightening_changes_decision 与 legacy_wildcard_accepts_pr 证明旧宽策略确实放行；empirical 部分仅审计估计（E0），待 D-01 回读、D-06 重建全量分母；不把 4/11 当作安全结论（红队 R6/R7）",
+        "bypass_cost": {
+          "floor": "0.3 人日（把向量清单删到 4 条以虚报覆盖率）",
+          "slope": "每新增一条向量 +0.1 人日建模或登记未覆盖",
+          "half_life": "3 个月（威胁面或平台能力变更即失效）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-06",
+        "statement": "策略漂移审计与 token DLP 属对抗型检测：季度回读信任策略、CI 内扫描 token；尚未部署实测，只作补偿监测，不构成阻断边界。",
+        "control_class": "hybrid",
+        "assurance_state": "asserted",
+        "bypass_cost": {
+          "floor": "0.5 人日（利用日志采集管道与告警延迟窗口）",
+          "slope": "每接入一个 CI 系统 +2 人日采集与规则编写",
+          "half_life": "6 个月（平台日志字段或导出方式变更即失效）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "secops"
+      },
+      {
+        "id": "AC-07",
+        "statement": "历史仓库通配策略（repo:ORG/REPO:*）会放行 fork PR 的 pull_request sub（反例定理带具体见证），因此收紧前的冒用风险真实存在，不能靠收紧后策略的拒绝定理代替。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "legacy_wildcard_accepts_pr",
+        "evidence": "lake build 通过；legacy_wildcard_accepts_pr / legacy_prefix_accepts_feature_branch / legacy_wildcard_exploitable 见 lean/Proof.lean 第二节；反例入证书 §10",
+        "bypass_cost": {
+          "floor": "0.4 人日（把一条 use 收紧 sub 的策略改回仓库通配）",
+          "slope": "每条策略 +0.1 人日 diff 复核",
+          "half_life": "12 个月（平台 token 语法或策略模板变更即失效）",
+          "assumption_failure_cost": "旧宽策略留存期间所有 fork PR 都可换取生产角色",
+          "maintenance_cost": "季度 0.5 人日回读 128 条策略"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      }
+    ],
+    "response": {
+      "mttd_p90": "15 分钟（异常换取与策略漂移由云审计告警发现）",
+      "mttc_p90": "60 分钟 = 检测 15 分钟 + 处置 45 分钟；其中吊销生效 p90 目标 5 分钟为单列指标，未演练（D-04）",
+      "rollback_p90": "30 分钟（回滚到上一部署版本并轮换受影响凭证）",
+      "kill_switch_tested_at": "未实测；计划 2027-01-31 季度吊销演练首测"
+    },
+    "acceptance": {
+      "owner": "平台/基础设施安全负责人",
+      "limit": "单起 ≤ ¥150 万、年累计 ≤ ¥400 万（E0 提案口径，待 D-05 签字后生效，随保险与业务规模复核）",
+      "expiry": "2027-06-30",
+      "compensating": "平台侧信任策略不透明、0-day 与紧急热修通道由云审计、出口 DLP 与季度演练补偿监测；A-12 风险接受书尚未签署（D-05）"
+    }
+  }
+}

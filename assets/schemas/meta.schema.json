@@ -238,6 +238,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "measured": {
+          "description": "Whether coverage was actually measured. Missing means false; S grade requires true.",
+          "type": "boolean"
         }
       }
     },
@@ -285,6 +289,11 @@
               "server-rce",
               "desktop-token-theft",
               "internal-lateral",
+              "mcp-delegation",
+              "browser-agent-session",
+              "nonhuman-identity-oidc",
+              "coding-agent-merge",
+              "agent-memory-boundary",
               "other"
             ]
           }

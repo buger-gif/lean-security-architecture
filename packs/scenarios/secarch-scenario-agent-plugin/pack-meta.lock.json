@@ -1,0 +1,480 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-scenario-agent-plugin",
+    "title": "Secarch Scenario — Agent Plugin Runtime / Tool Execution Surface",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "scenario.agent-plugin-hook-completeness",
+      "theoremName": "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_completeness",
+      "layer": "scenario",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm`（5 类攻击）下，agent 插件运行时对所有效果事件都经过已注册的\n         hook 点（hook 完整性）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-TM-coverage",
+        "A-DEPLOY-agent-runtime",
+        "A-MECH-hook",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-agent-runtime",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioAgentPlugin.scenario_agent_plugin_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioAgentPlugin/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.agent-plugin-no-unmediated-effect",
+      "theoremName": "SecarchScenarioAgentPlugin.scenario_agent_plugin_no_unmediated_effect",
+      "layer": "scenario",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，不存在不经 hook 中介的效果事件（无未中介副作用）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-TM-coverage",
+        "A-DEPLOY-agent-runtime",
+        "A-MECH-hook",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-agent-runtime",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioAgentPlugin.scenario_agent_plugin_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioAgentPlugin/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.agent-plugin-escape-impossible",
+      "theoremName": "SecarchScenarioAgentPlugin.scenario_agent_plugin_escape_impossible",
+      "layer": "scenario",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，不存在绕过 hook 中介的效果路径（插件不可逃逸 / 沙箱不可绕过）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-TM-coverage",
+        "A-DEPLOY-agent-runtime",
+        "A-MECH-hook",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-agent-runtime",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioAgentPlugin.scenario_agent_plugin_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioAgentPlugin/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.agent-plugin-effect-bounded",
+      "theoremName": "SecarchScenarioAgentPlugin.scenario_agent_plugin_effect_bounded",
+      "layer": "scenario",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，每个效果都落在配置允许的中介面内且被 hook 允许（效果有界）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-TM-coverage",
+        "A-DEPLOY-agent-runtime",
+        "A-MECH-hook",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-agent-runtime",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioAgentPlugin.scenario_agent_plugin_mechanism_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioAgentPlugin/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.agent-plugin-access-subset-granted",
+      "theoremName": "SecarchScenarioAgentPlugin.scenario_agent_plugin_access_subset_granted",
+      "layer": "scenario",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，每次工具调用使用的权限都属于调用主体当前持有的权限（访问最小）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-TM-coverage",
+        "A-DEPLOY-agent-runtime",
+        "A-MECH-capability",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-agent-runtime",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioAgentPlugin.scenario_agent_plugin_capability_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioAgentPlugin.scenario_agent_plugin_capability_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioAgentPlugin/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.agent-plugin-no-ambient-authority",
+      "theoremName": "SecarchScenarioAgentPlugin.scenario_agent_plugin_no_ambient_authority",
+      "layer": "scenario",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在场景威胁模型 `tm` 下，机制认可的权限都是主体显式持有的权限，没有环境权限来源（无 ambient authority）。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-TM-coverage",
+        "A-DEPLOY-agent-runtime",
+        "A-MECH-capability",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-DEPLOY-agent-runtime",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-coverage",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioAgentPlugin.scenario_agent_plugin_capability_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioAgentPlugin.scenario_agent_plugin_capability_config_discriminator"
+      ],
+      "requires": [],
+      "source": "SecarchScenarioAgentPlugin/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchScenarioAgentPlugin.all_vectors_captured": {
+      "type": "∀ (tv : SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event), tv ∈ SecarchScenarioAgentPlugin.tm → SecarchCore.Captured SecarchAdapterAgentPlugin.Step tv",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.attackClosure_subset_step": {
+      "type": "∀ {s : SecarchAdapterAgentPlugin.State} {e : SecarchAdapterAgentPlugin.Event} {s' : SecarchAdapterAgentPlugin.State}, SecarchScenarioAgentPlugin.attackClosure s e s' → SecarchAdapterAgentPlugin.Step s e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.attack_closure_subset_step": {
+      "type": "∀ {s : SecarchAdapterAgentPlugin.State} {e : SecarchAdapterAgentPlugin.Event} {s' : SecarchAdapterAgentPlugin.State}, (∃ tv, tv ∈ SecarchScenarioAgentPlugin.tm ∧ tv.attack s e s') → SecarchAdapterAgentPlugin.Step s e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.captured_ambient_authority": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specAmbientAuthority)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.captured_privilege_borrowing": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specPrivilegeBorrowing)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.captured_prompt_injection": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specPromptInjection)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.captured_sandbox_escape": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specSandboxEscape)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.captured_unhooked_surface": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specUnhookedSurface)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.coverage": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step SecarchScenarioAgentPlugin.tm",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.coverage_ambient_authority": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specAmbientAuthority)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.coverage_privilege_borrowing": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specPrivilegeBorrowing)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.coverage_prompt_injection": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specPromptInjection)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.coverage_sandbox_escape": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specSandboxEscape)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.coverage_specs": {
+      "type": "∀ (spec : SecarchScenarioAgentPlugin.ThreatSpec), spec ∈ SecarchScenarioAgentPlugin.threatSpecs → SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector spec)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.coverage_unhooked_surface": {
+      "type": "SecarchCore.Captured SecarchAdapterAgentPlugin.Step (SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.specUnhookedSurface)",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.entries_all_scenario": {
+      "type": "(SecarchScenarioAgentPlugin.entriesIn \"scenario\").length = 6",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.premise_ids_nodup": {
+      "type": "(List.map (fun p => p.id) SecarchScenarioAgentPlugin.premises).Nodup",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.premises_complete": {
+      "type": "(SecarchScenarioAgentPlugin.premises.all fun p => !p.owner.isEmpty && !p.evidence.isEmpty && !p.validUntil.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.premises_length": {
+      "type": "SecarchScenarioAgentPlugin.premises.length = 6",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_access_subset_granted": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init (SecarchCapability.AccessSubsetGranted SecarchAdapterAgentPlugin.capMechanism)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_all_properties": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init fun s => SecarchHook.HookComplete SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig s ∧ SecarchHook.NoUnmediatedEffect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig s ∧ SecarchHook.NoEscape SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig s ∧ SecarchHook.EffectBounded SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig s ∧ SecarchCapability.AccessSubsetGranted SecarchAdapterAgentPlugin.capMechanism s ∧ SecarchCapability.NoAmbientAuthority SecarchAdapterAgentPlugin.capMechanism s",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_attack_closure_nonempty": {
+      "type": "∃ e s', SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.initialState e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_capability_config_discriminator": {
+      "type": "¬SecarchCapability.ConfigMatches SecarchAdapterAgentPlugin.capMechanism SecarchScenarioAgentPlugin.scenarioAmbientCapabilityConfig",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_capability_premises_satisfiable": {
+      "type": "∃ _hMech, SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step SecarchScenarioAgentPlugin.tm",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_config_matches": {
+      "type": "SecarchHook.ConfigMatches SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig ∧ SecarchCapability.ConfigMatches SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.minimalCapabilityConfig",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_effect_bounded": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init (SecarchHook.EffectBounded SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_escape_impossible": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init (SecarchHook.NoEscape SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_completeness": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init (SecarchHook.HookComplete SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_hook_config_discriminator": {
+      "type": "¬SecarchHook.ConfigMatches SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.optionalWideHookConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_initialState_nonempty": {
+      "type": "SecarchAdapterAgentPlugin.init SecarchAdapterAgentPlugin.initialState",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_mechanism_premises_satisfiable": {
+      "type": "∃ _hMech, SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step SecarchScenarioAgentPlugin.tm",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_no_ambient_authority": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init (SecarchCapability.NoAmbientAuthority SecarchAdapterAgentPlugin.capMechanism)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.scenario_agent_plugin_no_unmediated_effect": {
+      "type": "SecarchCore.Invariant SecarchScenarioAgentPlugin.attackClosure SecarchAdapterAgentPlugin.init (SecarchHook.NoUnmediatedEffect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.tm_eq_specs_map": {
+      "type": "SecarchScenarioAgentPlugin.tm = List.map SecarchScenarioAgentPlugin.toVector SecarchScenarioAgentPlugin.threatSpecs",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.tm_length": {
+      "type": "SecarchScenarioAgentPlugin.tm.length = 5",
+      "axioms": []
+    },
+    "SecarchScenarioAgentPlugin.tm_nonempty": {
+      "type": "∃ tv, tv ∈ SecarchScenarioAgentPlugin.tm",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.tm_nonvacuous": {
+      "type": "(∃ e s', SecarchScenarioAgentPlugin.attackPromptInjection SecarchAdapterAgentPlugin.initialState e s') ∧ (∃ e s', SecarchScenarioAgentPlugin.attackUnhookedSurface SecarchAdapterAgentPlugin.initialState e s') ∧ (∃ e s', SecarchScenarioAgentPlugin.attackSandboxEscape SecarchAdapterAgentPlugin.initialState e s') ∧ (∃ e s', SecarchScenarioAgentPlugin.attackPrivilegeBorrowing SecarchAdapterAgentPlugin.initialState e s') ∧ ∃ e s', SecarchScenarioAgentPlugin.attackAmbientAuthority SecarchAdapterAgentPlugin.initialState e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.witness_ambient_authority": {
+      "type": "SecarchScenarioAgentPlugin.attackAmbientAuthority SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.toolCall 1 SecarchAdapterAgentPlugin.ToolOp.readWorkspace) (have __src := SecarchAdapterAgentPlugin.initialState; { registry := __src.registry, journal := SecarchAdapterAgentPlugin.initialState.journal ++ [SecarchAdapterAgentPlugin.ToolOp.readWorkspace], held := __src.held, derivedLog := __src.derivedLog })",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.witness_privilege_borrowing": {
+      "type": "SecarchScenarioAgentPlugin.attackPrivilegeBorrowing SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.toolCall 1 SecarchAdapterAgentPlugin.ToolOp.readWorkspace) (have __src := SecarchAdapterAgentPlugin.initialState; { registry := __src.registry, journal := SecarchAdapterAgentPlugin.initialState.journal ++ [SecarchAdapterAgentPlugin.ToolOp.readWorkspace], held := __src.held, derivedLog := __src.derivedLog })",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.witness_prompt_injection": {
+      "type": "SecarchScenarioAgentPlugin.attackPromptInjection SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.toolCall SecarchAdapterAgentPlugin.agentPrincipal SecarchAdapterAgentPlugin.ToolOp.spawnTool) (have __src := SecarchAdapterAgentPlugin.initialState; { registry := __src.registry, journal := SecarchAdapterAgentPlugin.initialState.journal ++ [SecarchAdapterAgentPlugin.ToolOp.spawnTool], held := __src.held, derivedLog := __src.derivedLog })",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.witness_sandbox_escape": {
+      "type": "SecarchScenarioAgentPlugin.attackSandboxEscape SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.toolCall 1 SecarchAdapterAgentPlugin.ToolOp.spawnTool) (have __src := SecarchAdapterAgentPlugin.initialState; { registry := __src.registry, journal := SecarchAdapterAgentPlugin.initialState.journal ++ [SecarchAdapterAgentPlugin.ToolOp.spawnTool], held := __src.held, derivedLog := __src.derivedLog })",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioAgentPlugin.witness_unhooked_surface": {
+      "type": "SecarchScenarioAgentPlugin.attackUnhookedSurface SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.attach SecarchHook.HookPoint.net) (have __src := SecarchAdapterAgentPlugin.initialState; { registry := SecarchHook.HookPoint.net :: SecarchAdapterAgentPlugin.initialState.registry, journal := __src.journal, held := __src.held, derivedLog := __src.derivedLog })",
+      "axioms": [
+        "propext"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:4673b6024ca7ee89bb0d6a2af8a4e833f224a1c521b218c6c1d152d2c9a41942",
+    "README.md": "sha256:4677f525904e4c6fa08f06dbc868c992d7dd3e1808c3dd62dec631102641b9d6",
+    "SecarchScenarioAgentPlugin.lean": "sha256:7e9dffbcac9dc60d22f6d009132bf2e6899bf1e47c5db9a3c59a7ea5b65fc5a0",
+    "SecarchScenarioAgentPlugin/Assumptions.lean": "sha256:bbeaf8b6c2993435a643679f141e25543b2e55dc19ca9e99a68fd2112fdc8a42",
+    "SecarchScenarioAgentPlugin/Coverage.lean": "sha256:0b335359a0870801bc25087a1ab04197ce20d3d2de01aef1a42e709ac06fa6b7",
+    "SecarchScenarioAgentPlugin/Pack.lean": "sha256:d08672d534c4718a52aad63de1f23f713ddab03f7cf4fe6d760078dac0e1e750",
+    "SecarchScenarioAgentPlugin/Scenario.lean": "sha256:5ea01a7411d21b243e7eecd2c3cfec209049f74fb221673e6dd34df2ff29c997",
+    "SecarchScenarioAgentPlugin/Standard.lean": "sha256:19a92389c374d3b1541580514a199fd3bbd860bec82aa43cf599f7eb5a152db8",
+    "SecarchScenarioAgentPlugin/TM.lean": "sha256:6fd09a50ed7d47b25871b9f1095883ebde5d6739e137341434c3192c9d0a85ad",
+    "lake-manifest.json": "sha256:0a62be0379ce7b00e30bbe7cb666260857bc19db52c850de18a187658921e179",
+    "lakefile.toml": "sha256:dd0dedcc76bc9a5675e3c47743b5ffce1e04a974467c4fa5d6149ac08f362cbf",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-06T20:41:39+08:00"
+}

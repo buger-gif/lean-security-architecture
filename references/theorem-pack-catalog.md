@@ -588,7 +588,7 @@ secarch-scenario-parser-differential@0.1.0#scenario.parser-differential-no-diffe
 | 范围 | 收尾项 | 完成标准 | 本目录需要同步的字段 |
 |---|---|---|---|
 | `secarch-adapter-httpproxy`、`secarch-scenario-parser-differential` | 评审卡（`reviews/`，每 modelChecked 条目一份）；README 版本表与选型判断表复核 | `check_packs.py --pack <dir>` 保持退出码 0，评审签署齐备 | 状态已为「已落盘」；计数变化时更新 §1 / §5.6 / §6.4 |
-| 全部 19 包 | `pack-meta.lock.json` 仅 core 与 `theory/secarch-isolation` 有；`reviews/` 目录尚未建立；包尚无独立发布 tag | 发布前用 `gen_pack_lock.py` 补齐并 `--check`；评审签署；打 tag | §7 引用串对外可用；§0.2 的 tag 条件解除 |
+| 全部 19 包 | `pack-meta.lock.json` 已全部落盘（2026-12-06 用 `gen_pack_lock.py` 生成并通过 `--check`）；`reviews/` 目录尚未建立；包尚无独立发布 tag | 评审签署；发布前为每包打独立 tag 且与 lock 中 `pack.version` 一致；`reviews/` 补齐（P3） | §7 引用串对外可用；§0.2 的 tag 条件解除 |
 
 > 19 包全部落盘后层计数为 core 1 / theory 8 / adapters 6 / scenarios 4
 > （168 条条目 / 1054 条定理），依赖方向未破坏 guide §2.2 的双轨规则；

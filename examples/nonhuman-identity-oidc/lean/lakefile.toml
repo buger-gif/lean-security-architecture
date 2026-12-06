@@ -1,0 +1,9 @@
+name = "case_nonhuman_identity_oidc"
+version = "0.1.0"
+defaultTargets = ["Proof"]
+
+[[lean_lib]]
+name = "Contract"
+
+[[lean_lib]]
+name = "Proof"

@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-adapter-gateway",
+    "title": "Secarch Adapter — API Gateway (Envoy-class ext_authz / JWT filter)",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "adapter.gateway-trust-config-rs256",
+      "theoremName": "SecarchAdapterGateway.strictBaseline_trust_matches",
+      "layer": "adapter",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "严格基线配置（strictBaseline）满足 SecarchTrustBoundary.ConfigMatches：\n         selectedAlg = RS256 在 allowedAlgs 白名单内、issuer ≠ audience、\n         maxTokenAge = 300 > 0，且网关 checkToken 恰好实现 issuer/audience/\n         算法/有效期四项语境检查。",
+      "assumptions": [
+        "A-CFG-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterGateway.gateway_algorithm_agility",
+      "discriminates": [
+        "SecarchAdapterGateway.laxNoAuthz_trust_config_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/ConfigMatches.lean; RFC 7519 §4.1.1/4.1.3",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-trust-config-es256",
+      "theoremName": "SecarchAdapterGateway.agileEs256_trust_matches",
+      "layer": "adapter",
+      "category": "cryptography",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "算法敏捷性配置（agileEs256）满足 SecarchTrustBoundary.ConfigMatches：\n         selectedAlg = ES256 在 allowedAlgs 白名单内、issuer ≠ audience、\n         maxTokenAge = 300 > 0，且网关 checkToken 的实现不依赖具体算法身份。\n         换算法只改配置，不改机制与定理。",
+      "assumptions": [
+        "A-CFG-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterGateway.gateway_algorithm_agility",
+      "discriminates": [
+        "SecarchAdapterGateway.misalignedAlg_trust_config_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/ConfigMatches.lean; RFC 7518 §3.4 (ES256)",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-complete-mediation",
+      "theoremName": "SecarchAdapterGateway.gateway_complete_mediation_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "完整中介实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一可达\n         （含攻击闭包）状态上每个已执行的效果都有同一请求的允许检查记录与之对应——\n         网关不存在绕过 PEP 的效果。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-gateway",
+        "A-COVER-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.complete_mediation_satisfiable",
+      "discriminates": [
+        "SecarchMediation.complete_mediation_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-default-deny",
+      "theoremName": "SecarchAdapterGateway.gateway_default_deny_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "默认拒绝实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一可达\n         （含攻击闭包）状态上 PDP 未给出策略的请求一律被拒绝——网关不会因策略缺失\n         而放行。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-gateway",
+        "A-COVER-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.default_deny_satisfiable",
+      "discriminates": [
+        "SecarchAdapterGateway.default_deny_requires_config"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-pep-pdp-consistent",
+      "theoremName": "SecarchAdapterGateway.gateway_pep_pdp_consistent_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PEP/PDP 一致实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一可达\n         （含攻击闭包）状态上每个效果记录的 PEP 决策与 PDP 决策相同——数据面执行\n         与策略面判定不漂移。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-gateway",
+        "A-COVER-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.pep_pdp_consistent_satisfiable",
+      "discriminates": [
+        "SecarchAdapterGateway.bypassMediationMech_not_correct"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-no-bypass",
+      "theoremName": "SecarchAdapterGateway.gateway_no_bypass_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "不可绕过实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一可达\n         （含攻击闭包）状态上每个已执行的效果都带 pepOn = true 标记——PEP 关闭时\n         网关不产生 upstream 效果。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-gateway",
+        "A-COVER-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.no_bypass_satisfiable",
+      "discriminates": [
+        "SecarchAdapterGateway.gateway_bypass_mechanism_required"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-auth-binding",
+      "theoremName": "SecarchAdapterGateway.gateway_auth_binding_instantiated",
+      "layer": "adapter",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "认证绑定实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一可达\n         （含攻击闭包）状态上通道上的凭证只能绑定它被签发的通道，且通道绑定主体\n         等于凭证主体——已认证身份不能跨连接复用。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-gateway",
+        "A-COVER-gateway",
+        "A-VER-envoy-1.7.0"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.auth_binding_satisfiable",
+      "discriminates": [
+        "SecarchTrustBoundary.auth_binding_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean; RFC 8446 §2.2",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-token-context-bound",
+      "theoremName": "SecarchAdapterGateway.gateway_token_context_bound_instantiated",
+      "layer": "adapter",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "令牌语境绑定实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一\n         可达（含攻击闭包）状态上通道上生效的令牌 issuer/audience 等于配置、算法\n         在 allowedAlgs 白名单内、未超 maxTokenAge，且令牌主体等于通道绑定主体——\n         语境不符的令牌不能被接受。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-gateway",
+        "A-COVER-gateway",
+        "A-CRYPTO-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.token_context_bound_satisfiable",
+      "discriminates": [
+        "SecarchAdapterGateway.token_context_bound_requires_config"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean; RFC 7519 §4.1.1/4.1.3",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.gateway-replay-impossible",
+      "theoremName": "SecarchAdapterGateway.gateway_replay_impossible_instantiated",
+      "layer": "adapter",
+      "category": "trust-boundary",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "重放不可能实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任一可达\n         （含攻击闭包）状态上通道上生效令牌的 nonce 已被消费且序号低于该主体的\n         期望序号，并且任何 replay 事件都是恒等迁移——重放不产生新的 upstream 效果。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-gateway",
+        "A-COVER-gateway",
+        "A-CRYPTO-gateway"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-gateway",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-gateway",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.replay_impossible_satisfiable",
+      "discriminates": [
+        "SecarchTrustBoundary.replay_impossible_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterGateway/Theorems.lean; RFC 7519 §4.1.7",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchAdapterGateway.agileEs256_mediation_matches": {
+      "type": "SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.agileEs256)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.agileEs256_selectedAlg": {
+      "type": "SecarchAdapterGateway.agileEs256.selectedAlg = \"ES256\"",
+      "axioms": []
+    },
+    "SecarchAdapterGateway.agileEs256_trust_matches": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.agileEs256)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.bypassMediationMech_not_correct": {
+      "type": "¬SecarchMediation.MechanismCorrect SecarchAdapterGateway.bypassMediationMech (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.config_agility_witness": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline) ∧ SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.agileEs256)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.default_deny_requires_config": {
+      "type": "∃ M cfg, ¬SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_agileEs256_auth_binding_instantiated": {
+      "type": "SecarchTrustBoundary.MechanismCorrect (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.agileEs256) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.agileEs256) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256).init (SecarchTrustBoundary.AuthBinding (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.agileEs256))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_agileEs256_no_bypass_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.agileEs256) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.agileEs256) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.agileEs256).init (SecarchMediation.NoBypass (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.agileEs256))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_algorithm_agility": {
+      "type": "SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline) ∧ SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline) ∧ SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.agileEs256) ∧ SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.agileEs256) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.agileEs256) ∧ SecarchAdapterGateway.strictBaseline.selectedAlg = \"RS256\" ∧ SecarchAdapterGateway.agileEs256.selectedAlg = \"ES256\"",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_auth_binding_instantiated": {
+      "type": "SecarchTrustBoundary.MechanismCorrect (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline).init (SecarchTrustBoundary.AuthBinding (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_bypass_mechanism_required": {
+      "type": "∃ M cfg, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchMediation.NoBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_compat_applicable": {
+      "type": "SecarchCore.overall SecarchAdapterGateway.capabilities SecarchAdapterGateway.allCapabilitiesOk = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_compat_degraded": {
+      "type": "SecarchCore.overall SecarchAdapterGateway.capabilities SecarchAdapterGateway.jwtFilterMissing = SecarchCore.Verdict.degraded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_compat_noGo": {
+      "type": "SecarchCore.overall SecarchAdapterGateway.capabilities SecarchAdapterGateway.istioUnsupported = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_compat_noGo_constructive": {
+      "type": "SecarchCore.overall SecarchAdapterGateway.capabilities SecarchAdapterGateway.istioUnsupported = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_complete_mediation_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).init (SecarchMediation.CompleteMediation (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_default_deny_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).init (SecarchMediation.DefaultDeny (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_mediation_nonvacuous": {
+      "type": "SecarchCore.Nonvacuous (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).step (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).init",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_no_bypass_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).init (SecarchMediation.NoBypass (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_pep_pdp_consistent_instantiated": {
+      "type": "SecarchMediation.MechanismCorrect (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline).init (SecarchMediation.PepPdpConsistent (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_replay_impossible_instantiated": {
+      "type": "SecarchTrustBoundary.MechanismCorrect (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline).init (SecarchTrustBoundary.ReplayImpossible (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_token_context_bound_instantiated": {
+      "type": "SecarchTrustBoundary.MechanismCorrect (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline) → ∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterGateway.GatewayState SecarchAdapterGateway.GatewayEvent)), SecarchCore.ThreatModelCovers (SecarchAdapterGateway.gatewayStep SecarchAdapterGateway.strictBaseline) tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline).init (SecarchTrustBoundary.TokenContextBound (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline))",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.gateway_trust_nonvacuous": {
+      "type": "SecarchCore.Nonvacuous (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline).step (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline).init",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.laxMediationMech_not_config_matches": {
+      "type": "¬SecarchMediation.ConfigMatches SecarchAdapterGateway.laxMediationMech (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.laxNoAuthz)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterGateway.laxNoAuthz_mediation_config_not_matches": {
+      "type": "¬SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.laxNoAuthz) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.laxNoAuthz)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.laxNoAuthz_trust_config_not_matches": {
+      "type": "¬SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.laxNoAuthz) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.laxNoAuthz)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.mediationConfigMatches": {
+      "type": "∀ (cfg : SecarchAdapterGateway.GatewayConfig), cfg.defaultDeny = true → cfg.pepEnabled = true → SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech cfg) (SecarchAdapterGateway.mediationConfigOf cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.misalignedAlg_trust_config_not_matches": {
+      "type": "¬SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.misalignedAlgConfig) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.misalignedAlgConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.strictBaseline_mediation_matches": {
+      "type": "SecarchMediation.ConfigMatches (SecarchAdapterGateway.gatewayMediationMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.mediationConfigOf SecarchAdapterGateway.strictBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.strictBaseline_selectedAlg": {
+      "type": "SecarchAdapterGateway.strictBaseline.selectedAlg = \"RS256\"",
+      "axioms": []
+    },
+    "SecarchAdapterGateway.strictBaseline_trust_matches": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech SecarchAdapterGateway.strictBaseline) (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.strictBaseline)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.token_context_bound_requires_config": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant M.step M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.trustConfigMatches": {
+      "type": "∀ (cfg : SecarchAdapterGateway.GatewayConfig), cfg.selectedAlg ∈ cfg.allowedAlgs → cfg.issuer ≠ cfg.audience → cfg.maxTokenAge > 0 → SecarchTrustBoundary.ConfigMatches (SecarchAdapterGateway.gatewayTrustMech cfg) (SecarchAdapterGateway.trustConfigOf cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterGateway.unboundedTokenMech_not_config_matches": {
+      "type": "¬SecarchTrustBoundary.ConfigMatches SecarchAdapterGateway.unboundedTokenMech (SecarchAdapterGateway.trustConfigOf SecarchAdapterGateway.laxNoAuthz)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:7442625664b4dc0627e9e9ac8bf056564034b7b6ecc57c50f418cb46d6081737",
+    "Audit.lean": "sha256:532a29c7a48fe0a49ec19d5b96f6a120af2c8379e1a6f748b5a28d5a7c2edb78",
+    "README.md": "sha256:ed1ea300f21d68c18450e690c9909d2f97ebd4917857747916bc1eea658c1093",
+    "SecarchAdapterGateway.lean": "sha256:dcf633f5453f8f0b70a92a676762f2873c4dbf67a5537f70195cb86774db29bf",
+    "SecarchAdapterGateway/Assumptions.lean": "sha256:96215695516e84251c489541419940b66a16d3ef388455cff05eb9376f75632c",
+    "SecarchAdapterGateway/Companions.lean": "sha256:db627c4bbeebce7c4eea5c8ebabb1b410604ebcfa6821589ae99afc250cf4c40",
+    "SecarchAdapterGateway/Compat.lean": "sha256:4eac586cc51357c49bbc19b7f07bd411ff0161441e4d1d9079509f11bb60d322",
+    "SecarchAdapterGateway/ConfigMatches.lean": "sha256:e7a905ddd190c275014444ca4c22c7e98dfe9126501bfab5121d0b6ca59e8bc1",
+    "SecarchAdapterGateway/Model.lean": "sha256:c8e03dcb956b212d3f42dd75604b5d5f2cb79ed77d1c35ecf1002960a47ec71f",
+    "SecarchAdapterGateway/Pack.lean": "sha256:f5e8adc03f2ed50a59f06b71f9d0e59c10a17b27c11c89dc98868c7d76ce99a5",
+    "SecarchAdapterGateway/Snapshot.lean": "sha256:46192500936d3821cd2b40e379b5b1a91e8bba4bb8fe772f2b016de0e68a3c5d",
+    "SecarchAdapterGateway/Standard.lean": "sha256:e1f831061331523003f5219be5d1caf9467d15014a76cdb3f1a0f0f1f845f2e0",
+    "SecarchAdapterGateway/Theorems.lean": "sha256:6bb452c09facbe8249d3618e0010a13a690770320359f158f46af52c034a33c7",
+    "lake-manifest.json": "sha256:8aac266164fdf5d3477a295ad4505d667ff07def8eb8ea71760d5805340ce7a8",
+    "lakefile.toml": "sha256:3b03353e725d04e2cd3b29e65fd2e6c89542d04e4c1459802bbc116ba7d480d4",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:34+08:00"
+}

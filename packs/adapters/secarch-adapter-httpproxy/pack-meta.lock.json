@@ -1,0 +1,1106 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-adapter-httpproxy",
+    "title": "Secarch Adapter — HTTP Reverse Proxy (nginx + Java / Python / Go Backends)",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "adapter.httpproxy-strict-java-config-matches",
+      "theoremName": "SecarchAdapterHttpProxy.strictJavaConfigMatches",
+      "layer": "adapter",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "nginx + Tomcat 严格对齐快照匹配：merge_slashes on、location 与鉴权共用规范化视图、\n         proxy_pass 传规范化视图，后端 Servlet §3.5.2 走同一策略；strictJavaConfigMatches \n         证明 deploymentMechanism strictJava 与 strictJava.toTheory 满足 \n         SecarchCanonicalization.ConfigMatches（policy_agreed / policy_idempotent / \n         protectedPrefixes 非空且良构 / 初始投影为空）。",
+      "assumptions": [
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictJavaConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.strictJava_config_matches_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxBackendDecodes_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterHttpProxy/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-strict-python-config-matches",
+      "theoremName": "SecarchAdapterHttpProxy.strictPythonConfigMatches",
+      "layer": "adapter",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "nginx + Django/Werkzeug 严格对齐快照匹配：merge_slashes on、proxy_pass 传规范化视图，\n         后端 WSGI/Werkzeug 走同一路径规范化；strictPythonConfigMatches 证明 \n         deploymentMechanism strictPython 与 strictPython.toTheory 满足 ConfigMatches。",
+      "assumptions": [
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-cpython"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictPythonConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.strictPython_config_matches_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxAgreement_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterHttpProxy/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-strict-go-config-matches",
+      "theoremName": "SecarchAdapterHttpProxy.strictGoConfigMatches",
+      "layer": "adapter",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "nginx + Go 1.22 严格对齐快照匹配：merge_slashes on、proxy_pass 传规范化视图，\n         后端 ServeMux 按段 unescape；strictGoConfigMatches 证明 \n         deploymentMechanism strictGo 与 strictGo.toTheory 满足 ConfigMatches。",
+      "assumptions": [
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-go"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictGoConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.strictGo_config_matches_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxDotSegment_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterHttpProxy/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-idempotent",
+      "theoremName": "SecarchAdapterHttpProxy.canonicalization_idempotent_instantiated",
+      "layer": "adapter",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "规范化幂等实例化：在 hMech（A-MECH-http-proxy）与 hCover（A-TM-http-proxy）下，\n         strictJava 部署对威胁模型内全部攻击向量，任何可达状态都满足 \n         SecarchCanonicalization.NormalizeIdempotent——代理视图再次规范化不变。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-TM-http-proxy",
+        "A-VER-nginx"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-http-proxy",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.canonicalization_idempotent_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxNonIdem_idempotent_fails"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "nginx.merge-slashes"
+      ],
+      "source": "SecarchAdapterHttpProxy/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-canonical-agreement",
+      "theoremName": "SecarchAdapterHttpProxy.canonicalization_canonical_agreement_instantiated",
+      "layer": "adapter",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "视图一致实例化：在 hMech 与 hCover 下，strictJava 部署中受保护代理视图的资源 id \n         与后端视图一致——SecarchCanonicalization.CanonicalAgreement 成立。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-TM-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-http-proxy",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.canonicalization_canonical_agreement_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxAgreement_agreement_fails"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "servlet.path-processing",
+        "nginx.uri-normalization"
+      ],
+      "source": "SecarchAdapterHttpProxy/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-no-differential-bypass",
+      "theoremName": "SecarchAdapterHttpProxy.canonicalization_no_differential_bypass_instantiated",
+      "layer": "adapter",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无差分包绕过实例化：在 hMech 与 hCover 下，strictJava 部署中被转发的原始请求若在后端\n         视图上受保护，则其代理视图也受保护且资源 id 一致——\n         SecarchCanonicalization.NoDifferentialBypass 成立。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-TM-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-http-proxy",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.canonicalization_no_differential_bypass_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxBackendDecodes_differential_fails"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "nginx.proxy-pass-uri",
+        "servlet.path-processing"
+      ],
+      "source": "SecarchAdapterHttpProxy/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-no-route-confusion",
+      "theoremName": "SecarchAdapterHttpProxy.canonicalization_no_route_confusion_instantiated",
+      "layer": "adapter",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无路由混淆实例化：在 hMech 与 hCover 下，strictJava 部署中任何已路由记录的后端视图\n         资源 id 都等于代理视图资源 id——SecarchCanonicalization.NoRouteConfusion 成立。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-TM-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-http-proxy",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.canonicalization_no_route_confusion_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxDotSegment_route_confusion_fails"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "nginx.merge-slashes",
+        "servlet.path-processing"
+      ],
+      "source": "SecarchAdapterHttpProxy/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-no-cache-confusion",
+      "theoremName": "SecarchAdapterHttpProxy.canonicalization_no_cache_confusion_instantiated",
+      "layer": "adapter",
+      "category": "cache",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无缓存投毒实例化：在 hMech 与 hCover 下，strictJava 部署中两个缓存键对应的后端视图\n         不同时，缓存键必不同——等价地，同一后端资源的缓存键唯一，\n         SecarchCanonicalization.NoCacheConfusion 成立。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-TM-http-proxy",
+        "A-VER-nginx",
+        "A-VER-cpython"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-http-proxy",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.canonicalization_no_cache_confusion_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.laxCacheRaw_cache_confusion_fails"
+      ],
+      "requires": [
+        "http.rfc9110",
+        "nginx.merge-slashes",
+        "nginx.uri-vs-request-uri",
+        "werkzeug.merge-slashes"
+      ],
+      "source": "SecarchAdapterHttpProxy/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.httpproxy-no-smuggling",
+      "theoremName": "SecarchAdapterHttpProxy.canonicalization_no_smuggling_instantiated",
+      "layer": "adapter",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无请求走私实例化：在 hMech 与 hCover 下，strictJava 部署中任何被转发的请求都不满足 \n         FramingConflict（Content-Length 与 Transfer-Encoding 不同时出现），\n         SecarchCanonicalization.NoSmuggling 成立。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-TM-http-proxy",
+        "A-VER-nginx"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-http-proxy",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterHttpProxy.canonicalization_no_smuggling_satisfiable",
+      "discriminates": [
+        "SecarchAdapterHttpProxy.looseFraming_smuggling_fails"
+      ],
+      "requires": [
+        "http.rfc9112",
+        "nginx.uri-normalization"
+      ],
+      "source": "SecarchAdapterHttpProxy/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchAdapterHttpProxy.aligned_deployment_mechanism_correct": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.proxyFramingMode = SecarchAdapterHttpProxy.FramingMode.rejectConflict → d.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.proxyView → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.aligned_init_proj_empty": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment) (s : SecarchAdapterHttpProxy.MechanismState), (SecarchAdapterHttpProxy.deploymentMechanism d).init s → (SecarchAdapterHttpProxy.deploymentMechanism d).proj s = { }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.all_premises_bookkept": {
+      "type": "(SecarchAdapterHttpProxy.premises.all fun p => !p.owner.isEmpty && !p.evidence.isEmpty && !p.validUntil.isEmpty) = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.all_premises_have_ifFalse": {
+      "type": "(SecarchAdapterHttpProxy.premises.all fun p => !p.ifFalse.isEmpty) = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.applicable_and": {
+      "type": "∀ (v : SecarchCore.Verdict), SecarchCore.Verdict.applicable.and v = v",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.backendViewActual_of_normalized": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.backendPolicy = d.proxyPolicy → SecarchCanonicalization.IdempotentPolicy d.proxyPolicy → d.proxyPassRaw = false → ∀ (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.backendViewActual d raw = SecarchCanonicalization.normalize d.backendPolicy raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.backendViewActual_of_raw": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.proxyPassRaw = true → ∀ (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.backendViewActual d raw = SecarchCanonicalization.normalize d.backendPolicy raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_canonical_agreement_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.CanonicalAgreement M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_canonical_agreement_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).State (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).Event)), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).init (SecarchCanonicalization.CanonicalAgreement (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_canonical_agreement_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.CanonicalAgreement M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_idempotent_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NormalizeIdempotent M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_idempotent_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).State (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).Event)), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).init (SecarchCanonicalization.NormalizeIdempotent (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_idempotent_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NormalizeIdempotent M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_cache_confusion_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoCacheConfusion M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_cache_confusion_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).State (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).Event)), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).init (SecarchCanonicalization.NoCacheConfusion (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_cache_confusion_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoCacheConfusion M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_differential_bypass_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoDifferentialBypass M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_differential_bypass_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).State (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).Event)), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).init (SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_differential_bypass_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoDifferentialBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_route_confusion_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoRouteConfusion M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_route_confusion_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).State (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).Event)), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).init (SecarchCanonicalization.NoRouteConfusion (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_route_confusion_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoRouteConfusion M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_smuggling_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoSmuggling M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_smuggling_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).State (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).Event)), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).init (SecarchCanonicalization.NoSmuggling (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.canonicalization_no_smuggling_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoSmuggling M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.capabilities_applicable": {
+      "type": "(SecarchCore.overall SecarchAdapterHttpProxy.capabilities fun x => true) = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.capabilities_count": {
+      "type": "SecarchAdapterHttpProxy.capabilities.length = 15",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.capabilities_degraded_when_merge_slashes_missing": {
+      "type": "(SecarchCore.overall [SecarchAdapterHttpProxy.capNginxMergeSlashes, SecarchAdapterHttpProxy.capWerkzeugMergeSlashes] fun x => false) = SecarchCore.Verdict.degraded",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.capabilities_noGo_when_framing_missing": {
+      "type": "(SecarchCore.overall [SecarchAdapterHttpProxy.capHttpRfc9112, SecarchAdapterHttpProxy.capNginxMergeSlashes] fun x => false) = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.capabilityIds_count": {
+      "type": "SecarchAdapterHttpProxy.capabilityIds.length = 15",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.complete_mediation_instantiated": {
+      "type": "∀ (cfg : SecarchMediation.Config), cfg.defaultDeny = true → cfg.pepEnabled = true → ∀ (tm : List (SecarchCore.ThreatVector (SecarchMediation.referenceMechanism cfg).State (SecarchMediation.referenceMechanism cfg).Event)), SecarchCore.ThreatModelCovers (SecarchMediation.referenceMechanism cfg).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchMediation.referenceMechanism cfg).init (SecarchMediation.CompleteMediation (SecarchMediation.referenceMechanism cfg) cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.configMatches_of_aligned": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.proxyPolicy = d.backendPolicy → SecarchCanonicalization.IdempotentPolicy d.proxyPolicy → d.protectedPrefixes ≠ [] → (∀ (pre : SecarchCanonicalization.ResourceId), pre ∈ d.protectedPrefixes → pre ≠ []) → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.config_necessity": {
+      "type": "∃ M cfg _tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ ¬SecarchCanonicalization.ConfigMatches M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoDifferentialBypass M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.decodeAdminSegment_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.decodeAdminSegment (SecarchAdapterHttpProxy.decodeAdminSegment s) = SecarchAdapterHttpProxy.decodeAdminSegment s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.decodeDepthTwoCanon_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.decodeDepthTwoCanon (SecarchAdapterHttpProxy.decodeDepthTwoCanon s) = SecarchAdapterHttpProxy.decodeDepthTwoCanon s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.decodeDotdotSegment_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.decodeDotdotSegment (SecarchAdapterHttpProxy.decodeDotdotSegment s) = SecarchAdapterHttpProxy.decodeDotdotSegment s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.decodeOnePassCanon_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.decodeOnePassCanon (SecarchAdapterHttpProxy.decodeOnePassCanon s) = SecarchAdapterHttpProxy.decodeOnePassCanon s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.decodePct25Segment_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.decodePct25Segment (SecarchAdapterHttpProxy.decodePct25Segment s) = SecarchAdapterHttpProxy.decodePct25Segment s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.deployInit_init": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), (SecarchAdapterHttpProxy.deploymentMechanism d).init SecarchAdapterHttpProxy.deployInit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.deployInit_reachable": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init SecarchAdapterHttpProxy.deployInit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.deploymentCacheKey_of_raw": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.rawTarget → ∀ (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.deploymentCacheKey d raw = raw.target",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.deploymentCacheKey_of_view": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.proxyView → ∀ (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.deploymentCacheKey d raw = SecarchCanonicalization.cacheKeyOf (SecarchCanonicalization.normalize d.proxyPolicy raw)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.deploymentMechanism_correct": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), d.proxyFramingMode = SecarchAdapterHttpProxy.FramingMode.rejectConflict → d.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.proxyView → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.deployment_covers_nil": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCore.ThreatModelCovers (SecarchAdapterHttpProxy.deploymentMechanism d).step []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.depthTwoPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.depthTwoPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.entries_count": {
+      "type": "SecarchAdapterHttpProxy.entries.length = 9",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.framingWith_reject_of_conflict": {
+      "type": "∀ (raw : SecarchCanonicalization.RawRequest), SecarchCanonicalization.FramingConflict raw → SecarchAdapterHttpProxy.framingWith SecarchAdapterHttpProxy.FramingMode.rejectConflict raw = SecarchCanonicalization.FramingVerdict.reject",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.goPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.goPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.goSegmentCanon_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.goSegmentCanon (SecarchAdapterHttpProxy.goSegmentCanon s) = SecarchAdapterHttpProxy.goSegmentCanon s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.hardRequirement_missing_noGo": {
+      "type": "∀ (c : SecarchCore.Capability), c ∈ SecarchAdapterHttpProxy.hardRequirements → c.blocked = true → (SecarchCore.overall SecarchAdapterHttpProxy.hardRequirements fun id => !id == c.id) = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.hardRequirements_applicable": {
+      "type": "(SecarchCore.overall SecarchAdapterHttpProxy.hardRequirements fun x => true) = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.hardRequirements_count": {
+      "type": "SecarchAdapterHttpProxy.hardRequirements.length = 8",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.laxAgreement_agreement_fails": {
+      "type": "¬SecarchCanonicalization.CanonicalAgreement (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxAgreement) SecarchAdapterHttpProxy.laxAgreement.toTheory SecarchAdapterHttpProxy.deployInit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxAgreement_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxAgreement) SecarchAdapterHttpProxy.laxAgreement.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxBackendDecodes_differential_fails": {
+      "type": "¬SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes) SecarchAdapterHttpProxy.laxBackendDecodes.toTheory SecarchAdapterHttpProxy.stLaxBackendForwarded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxBackendDecodes_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes) SecarchAdapterHttpProxy.laxBackendDecodes.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxBackendDecodes_raw": {
+      "type": "SecarchAdapterHttpProxy.laxBackendDecodes.proxyPassRaw = true",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.laxBackendDecodes_reach_forward": {
+      "type": "SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes).step (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes).init SecarchAdapterHttpProxy.stLaxBackendForwarded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxCacheRawConfigMatches": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxCacheRaw) SecarchAdapterHttpProxy.laxCacheRaw.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxCacheRaw_cache_confusion_fails": {
+      "type": "¬SecarchCanonicalization.NoCacheConfusion (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxCacheRaw) SecarchAdapterHttpProxy.laxCacheRaw.toTheory SecarchAdapterHttpProxy.stLaxCacheOps",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxCacheRaw_mode": {
+      "type": "SecarchAdapterHttpProxy.laxCacheRaw.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.rawTarget",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.laxCacheRaw_not_correct": {
+      "type": "¬SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxCacheRaw) SecarchAdapterHttpProxy.laxCacheRaw.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxCacheRaw_reach_cache": {
+      "type": "SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxCacheRaw).step (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxCacheRaw).init SecarchAdapterHttpProxy.stLaxCacheOps",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxDotSegment_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxDotSegment) SecarchAdapterHttpProxy.laxDotSegment.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxDotSegment_reach_route": {
+      "type": "SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxDotSegment).step (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxDotSegment).init SecarchAdapterHttpProxy.stLaxDotRouted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxDotSegment_route_confusion_fails": {
+      "type": "¬SecarchCanonicalization.NoRouteConfusion (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxDotSegment) SecarchAdapterHttpProxy.laxDotSegment.toTheory SecarchAdapterHttpProxy.stLaxDotRouted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxNonIdem_idempotent_fails": {
+      "type": "¬SecarchCanonicalization.NormalizeIdempotent (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxNonIdem) SecarchAdapterHttpProxy.laxNonIdem.toTheory SecarchAdapterHttpProxy.deployInit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.laxNonIdem_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxNonIdem) SecarchAdapterHttpProxy.laxNonIdem.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.looseFramingConfigMatches": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming) SecarchAdapterHttpProxy.looseFraming.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.looseFraming_accepts_conflict": {
+      "type": "SecarchAdapterHttpProxy.deploymentFraming SecarchAdapterHttpProxy.looseFraming SecarchAdapterHttpProxy.rawSmuggle = SecarchCanonicalization.FramingVerdict.accept",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.looseFraming_backend_rejects": {
+      "type": "SecarchAdapterHttpProxy.backendFraming SecarchAdapterHttpProxy.looseFraming SecarchAdapterHttpProxy.rawSmuggle = SecarchCanonicalization.FramingVerdict.reject",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.looseFraming_not_correct": {
+      "type": "¬SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming) SecarchAdapterHttpProxy.looseFraming.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.looseFraming_reach_forward": {
+      "type": "SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming).step (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming).init SecarchAdapterHttpProxy.stLooseFramingForwarded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.looseFraming_smuggling_fails": {
+      "type": "¬SecarchCanonicalization.NoSmuggling (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming) SecarchAdapterHttpProxy.looseFraming.toTheory SecarchAdapterHttpProxy.stLooseFramingForwarded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.mechanism_necessity": {
+      "type": "∃ M cfg _tm, SecarchCanonicalization.ConfigMatches M cfg ∧ ¬SecarchCanonicalization.MechanismCorrect M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoSmuggling M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.noDotPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.noDotPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.no_bypass_instantiated": {
+      "type": "∀ (cfg : SecarchMediation.Config), cfg.defaultDeny = true → cfg.pepEnabled = true → ∀ (tm : List (SecarchCore.ThreatVector (SecarchMediation.referenceMechanism cfg).State (SecarchMediation.referenceMechanism cfg).Event)), SecarchCore.ThreatModelCovers (SecarchMediation.referenceMechanism cfg).step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') (SecarchMediation.referenceMechanism cfg).init (SecarchMediation.NoBypass (SecarchMediation.referenceMechanism cfg) cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.nonIdemDecodePolicy_not_idempotent": {
+      "type": "¬SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.nonIdemDecodePolicy",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.nonvacuity": {
+      "type": "∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ (∃ s, M.init s) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ (M.proj s).forwarded ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.onePassPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.onePassPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.onePassPolicy_ne_depthTwoPolicy": {
+      "type": "SecarchAdapterHttpProxy.onePassPolicy ≠ SecarchAdapterHttpProxy.depthTwoPolicy",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.policy_ne_of_segmentCanon": {
+      "type": "∀ (p q : SecarchCanonicalization.NormPolicy) (s : String), p.segmentCanon s ≠ q.segmentCanon s → p ≠ q",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.premiseIds_count": {
+      "type": "SecarchAdapterHttpProxy.premiseIds.length = 9",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.premises_registered": {
+      "type": "SecarchAdapterHttpProxy.premises.length = 9",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.servletPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.servletPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.servletPolicy_ne_wsgiPolicy": {
+      "type": "SecarchAdapterHttpProxy.servletPolicy ≠ SecarchAdapterHttpProxy.wsgiPolicy",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.servletSegmentCanon_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.servletSegmentCanon (SecarchAdapterHttpProxy.servletSegmentCanon s) = SecarchAdapterHttpProxy.servletSegmentCanon s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictGoConfigMatches": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictGoMechanismCorrect": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictGo_cache": {
+      "type": "SecarchAdapterHttpProxy.strictGo.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.proxyView",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.strictGo_config_matches_satisfiable": {
+      "type": "∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictGo_framing": {
+      "type": "SecarchAdapterHttpProxy.strictGo.proxyFramingMode = SecarchAdapterHttpProxy.FramingMode.rejectConflict",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.strictJavaConfigMatches": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictJavaMechanismCorrect": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictJava_cache": {
+      "type": "SecarchAdapterHttpProxy.strictJava.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.proxyView",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.strictJava_config_matches_satisfiable": {
+      "type": "∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictJava_framing": {
+      "type": "SecarchAdapterHttpProxy.strictJava.proxyFramingMode = SecarchAdapterHttpProxy.FramingMode.rejectConflict",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.strictJava_rejects_conflict": {
+      "type": "SecarchAdapterHttpProxy.deploymentFraming SecarchAdapterHttpProxy.strictJava SecarchAdapterHttpProxy.rawSmuggle = SecarchCanonicalization.FramingVerdict.reject",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictPythonConfigMatches": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictPythonMechanismCorrect": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictPython_cache": {
+      "type": "SecarchAdapterHttpProxy.strictPython.cacheKeyMode = SecarchAdapterHttpProxy.CacheKeyMode.proxyView",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.strictPython_config_matches_satisfiable": {
+      "type": "∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterHttpProxy.strictPython_framing": {
+      "type": "SecarchAdapterHttpProxy.strictPython.proxyFramingMode = SecarchAdapterHttpProxy.FramingMode.rejectConflict",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.stripPathParamSegment_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.stripPathParamSegment (SecarchAdapterHttpProxy.stripPathParamSegment s) = SecarchAdapterHttpProxy.stripPathParamSegment s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.versionConstraints_count": {
+      "type": "SecarchAdapterHttpProxy.versionConstraints.length = 5",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.wsgiPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchAdapterHttpProxy.wsgiPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterHttpProxy.wsgiPolicy_ne_noDotPolicy": {
+      "type": "SecarchAdapterHttpProxy.wsgiPolicy ≠ SecarchAdapterHttpProxy.noDotPolicy",
+      "axioms": []
+    },
+    "SecarchAdapterHttpProxy.wsgiSegmentCanon_idempotent": {
+      "type": "∀ (s : String), SecarchAdapterHttpProxy.wsgiSegmentCanon (SecarchAdapterHttpProxy.wsgiSegmentCanon s) = SecarchAdapterHttpProxy.wsgiSegmentCanon s",
+      "axioms": [
+        "propext"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:82312138f47f82523f74e5e41ef52473b295d79bc1780667cafc5e6346459ef6",
+    "README.md": "sha256:1376fbbece01bcff986e87c0fecbd982032e83d9482518a0c03a466c79caf1f9",
+    "SecarchAdapterHttpProxy.lean": "sha256:bb2329ee1cdeadce3174a42d8af72c9a5558447befad01b312772c10b365a767",
+    "SecarchAdapterHttpProxy/Assumptions.lean": "sha256:6729e781f248c8d2e863d674991ab36de18205a4a7eb8d5e7c2f019d15a7ee15",
+    "SecarchAdapterHttpProxy/Companions.lean": "sha256:218fbabbb2ff1a292e2f7a0c867268ae0620b50bca8ea9939fa03c2eca314d3f",
+    "SecarchAdapterHttpProxy/Compat.lean": "sha256:766d119c02a1a22d49f0f19c2d8d73f4b3e8176b8e0992311afaf2dba441b3b6",
+    "SecarchAdapterHttpProxy/ConfigMatches.lean": "sha256:82e08df0c97c6ea56351cc5468dc165df6a867c1909c4c9b3a915fef8be3402c",
+    "SecarchAdapterHttpProxy/Model.lean": "sha256:d1f23c6bb9c5db19ec63ec9d8e2a8a6f4e013d472ca2e0805e5cba1c2c5ae856",
+    "SecarchAdapterHttpProxy/Pack.lean": "sha256:f87a5e523c435cc1826951e2e63d73c34744639b1723ef4f3e4900b7bd21b8ac",
+    "SecarchAdapterHttpProxy/Snapshot.lean": "sha256:3619f7b40be532bce930532622ce67d109c71e4c9f549c9c8759afee1c27f57e",
+    "SecarchAdapterHttpProxy/Standard.lean": "sha256:fdc71a930a030cbc9c9e60ac0b71623caa7e8c24aac0a544c3b271299e3ab712",
+    "SecarchAdapterHttpProxy/Theorems.lean": "sha256:dc60cb71dbb74fcaa2bb1e4ce33d71a2a5acc0c04883df0237774291ba04e6bd",
+    "lake-manifest.json": "sha256:9020b9301422624754e9895795ae8a64fa5b02a38d83c0a1f46ba552f1678fc2",
+    "lakefile.toml": "sha256:cb69d8e49abc6a4eb1deef8b6c9f5830b63d834cc979db5794aecf0038fdde70",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-06T20:41:35+08:00"
+}

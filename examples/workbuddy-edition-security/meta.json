@@ -36,6 +36,7 @@
   "coverage": {
     "modeled": 13,
     "total": 19,
+    "measured": false,
     "vectors": "examples/workbuddy-edition-security/vectors/workbuddy-threats.yaml",
     "out_of_scope": [
       "V14-sensitive-detection",

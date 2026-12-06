@@ -50,7 +50,7 @@
 | 项目 | 规范正文/历史写法 | 实测口径 |
 |------|------------------|----------|
 | Lake 工程文件 | 旧版示例写 `lakefile.lean` | 实际统一 `lakefile.toml`（TOML 内容，依赖声明同 §3）；本文树已改为实际名 |
-| `pack-meta.lock.json` | §0.2 合规要求每个包都有 | 目前仅 `packs/core` 与 `packs/theory/secarch-isolation` 有；检查器在 lock 存在时做 P0.5 签名比对（`#dump_sig`），无 lock 的包跳过该步；**缺 lock 是发布前 TODO，不是 P0–P2 失败项** |
+| `pack-meta.lock.json` | §0.2 合规要求每个包都有 | 2026-12-06 起全部 19 包均已提交 lock；检查器在 lock 存在时做 P0.5 签名比对（`#dump_sig`），无 lock 的包跳过该步；新包未补齐前不作为 P0–P2 失败项，但发布前必须补齐 |
 | `Entry.requires` | §3.7 写「P4 校验能力在 Compat.lean 存在」 | 截至 2026-12-04，多数包留空，`secarch-adapter-httpproxy` 与 `secarch-scenario-parser-differential` 已为部分条目填 `uri.*`/`nginx.*`/`servlet.*`/`go.*` 等能力 id（指向版本矩阵 §13 verified 行）；检查器只做 `^[a-z0-9]+(?:[.-][a-z0-9]+)+$` 形状校验，不做 Lean `#check`、也不做跨包解析。能力对应关系记在 `Compat.lean`/README，由消费方 P4 人工核对 |
 | `reviews/<entry-id>.md` | §8 要求每个 modelChecked 条目一份 | `packs/` 内尚无 `reviews/` 目录；属 P3 发布前门禁，检查器不强制 |
 | `Entry.layer` | §9/SPEC 枚举不含 `proxy`、`core` | 实际使用 `proxy`（canonicalization/httpproxy）与 `core`；以 [theorem-taxonomy.md](theorem-taxonomy.md) §3.1 受控词表为准 |
@@ -826,10 +826,10 @@ python3 packs/scripts/gen_pack_lock.py packs/theory/secarch-isolation --check
 
 lock 文件进版本库（作为发布产物），与 `Pack.lean`、`Audit.lean` 同一次提交；不把 `.lake/` 构建产物提交。包发布 tag 必须与 lock 中 `pack.version` 一致。
 
-**当前覆盖（2026-12）**：`packs/` 内只有 `packs/core` 与 `packs/theory/secarch-isolation` 提交了
-`pack-meta.lock.json`；其余包为发布前 TODO。检查器在 lock 存在时跑 P0.5 签名比对
-（`#check` + `#dump_sig` 对比定理类型与公理依赖），无 lock 的包跳过该步但仍跑 P0/P1/P2。
-发布 tag / 对外引用前，每个包都必须补齐 lock 并通过 `gen_pack_lock.py --check`。
+**当前覆盖（2026-12-06）**：`packs/` 内全部 19 个包均已提交 `pack-meta.lock.json` 并通过
+`gen_pack_lock.py --check`。检查器在 lock 存在时跑 P0.5 签名比对
+（`#check` + `#dump_sig` 对比定理类型与公理依赖），无 lock 的新包跳过该步但仍跑 P0/P1/P2，
+发布 tag / 对外引用前必须补齐。
 
 ---
 

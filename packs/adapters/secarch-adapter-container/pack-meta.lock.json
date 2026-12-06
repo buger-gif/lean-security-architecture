@@ -1,0 +1,522 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-adapter-container",
+    "title": "Secarch Adapter — Container Runtime (OCI / runc / Linux namespaces)",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "adapter.container-config-matches",
+      "theoremName": "SecarchAdapterContainer.container_strict_config_matches",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "严格基线配置快照与机制投影匹配：strictIsoConfigMatches 证明 strictBaseline.iso 的 \n         租户/归属/共享面/读写策略/资源域与 isoMechanism 满足 SecarchIsolation.ConfigMatches；\n         strictCapConfigMatches 证明 strictBaseline.cap 的初始能力（空）/允许域/环境能力（空）/\n         最大能力数与 capMechanism 满足 SecarchCapability.ConfigMatches。",
+      "assumptions": [
+        "A-CFG-container"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictBaseline"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_lax_config_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-no-cross-read",
+      "theoremName": "SecarchAdapterContainer.container_no_cross_read_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "容器读隔离实例化：在前提 hMech（A-MECH-isolation）与 hCover（A-TM-container）下，\n         strictBaseline 配置的容器中，对威胁模型内全部攻击向量，任何被放行的读事件都必须满足 \n         「同租户或显式共享面」——攻击闭包不变量 SecarchIsolation.NoCrossRead 成立。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-VER-runc",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictIsoConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_iso_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-no-cross-write",
+      "theoremName": "SecarchAdapterContainer.container_no_cross_write_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "容器写隔离实例化：在前提 hMech（A-MECH-isolation）与 hCover（A-TM-container）下，\n         strictBaseline 配置下任何被放行的写事件都必须满足「同租户且非共享面」——攻击闭包不变量 \n         SecarchIsolation.NoCrossWrite 成立。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-VER-runc",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictIsoConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_iso_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-noninterference-trace",
+      "theoremName": "SecarchAdapterContainer.container_noninterference_trace_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "容器非干扰实例化：在前提 hMech（A-MECH-isolation）与 hCover（A-TM-container）下，\n         strictBaseline 下跨租户主体的攻击向量不改变其它租户的观察（ObsEq）——攻击闭包不变量 \n         SecarchIsolation.NoninterferenceTrace 成立。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-VER-runc",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictIsoConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_iso_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-shared-surface-controlled",
+      "theoremName": "SecarchAdapterContainer.container_shared_surface_controlled_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "共享面受控实例化：在前提 hMech 与 hCover 下，strictBaseline 的共享资源（资源 4：\n         共享数据集）读访问必须经共享面显式放行、写访问一律禁止——攻击闭包不变量 \n         SecarchIsolation.SharedSurfaceControlled 成立。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-VER-runc",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictIsoConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_iso_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-resource-bounded",
+      "theoremName": "SecarchAdapterContainer.container_resource_bounded_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "资源域有界实例化：在前提 hMech 与 hCover 下，strictBaseline 中任何被放行的读/写都落在 \n         该主体声明的资源域内——攻击闭包不变量 SecarchIsolation.ResourceBounded 成立。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-VER-runc",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictIsoConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_iso_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_iso_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-access-subset-granted",
+      "theoremName": "SecarchAdapterContainer.container_access_subset_granted_instantiated",
+      "layer": "adapter",
+      "category": "capability",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "能力使用受限实例化：在前提 hMech（A-MECH-capability）与 hCover（A-TM-container）下，\n         strictBaseline 中任何事件使用的能力都必须是该主体已显式授予的能力（环境能力为空）——\n         攻击闭包不变量 SecarchCapability.AccessSubsetGranted 成立。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictCapConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_cap_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_cap_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.container-no-ambient-authority",
+      "theoremName": "SecarchAdapterContainer.container_no_ambient_authority_instantiated",
+      "layer": "adapter",
+      "category": "capability",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无环境权限实例化：在前提 hMech 与 hCover 下，strictBaseline 中主体被认可（honored）的\n         能力恒等于其显式能力（恰好体现了 capabilities.drop=[ALL] 且无 ambient 的配置）——\n         攻击闭包不变量 SecarchCapability.NoAmbientAuthority 成立。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-container",
+        "A-TM-container",
+        "A-VER-linux-",
+        "A-TCB-kernel"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-container",
+          "binder": "strictCapConfigMatches"
+        },
+        {
+          "premiseId": "A-TM-container",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterContainer.container_cap_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterContainer.container_cap_mechanism_necessity"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterContainer/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchAdapterContainer.container_access_subset_granted_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.capMechanism.State SecarchAdapterContainer.capMechanism.Event)), SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.capMechanism.init (SecarchCapability.AccessSubsetGranted SecarchAdapterContainer.capMechanism)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_all_premises_bookkept": {
+      "type": "(SecarchAdapterContainer.premises.all fun p => !p.owner.isEmpty && !p.evidence.isEmpty && !p.validUntil.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.container_all_premises_have_ifFalse": {
+      "type": "(SecarchAdapterContainer.premises.all fun p => !p.ifFalse.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.container_cap_lax_not_matches": {
+      "type": "¬SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.laxLegacy.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_cap_mechanism_necessity": {
+      "type": "¬SecarchCapability.MechanismCorrect SecarchAdapterContainer.badCapMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_cap_premises_satisfiable": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory ∧ SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_compat_all_applicable": {
+      "type": "(SecarchCore.overall SecarchAdapterContainer.capabilities fun x => true) = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_compat_bpf_lsm_applicable": {
+      "type": "(SecarchCore.overall [SecarchAdapterContainer.linuxBpfLsm] fun x => true) = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_compat_bpf_lsm_no_go": {
+      "type": "(SecarchCore.overall [SecarchAdapterContainer.linuxBpfLsm] fun x => false) = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_compat_landlock_degraded": {
+      "type": "(SecarchCore.overall [SecarchAdapterContainer.linuxLandlock] fun x => false) = SecarchCore.Verdict.degraded",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_compat_no_go_absorbs_degraded": {
+      "type": "(SecarchCore.overall [SecarchAdapterContainer.linuxLandlock, SecarchAdapterContainer.linuxBpfLsm] fun x => false) = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_compat_table_has_seven": {
+      "type": "SecarchAdapterContainer.capabilities.length = 7",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.container_emptyThreatModelCovers": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step [] ∧ SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_entries_count": {
+      "type": "SecarchAdapterContainer.entries.length = 8",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.container_iso_lax_not_matches": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.laxLegacy.iso.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_iso_mechanism_necessity": {
+      "type": "¬SecarchIsolation.MechanismCorrect SecarchAdapterContainer.badIsoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_iso_nonvacuity": {
+      "type": "∃ s, SecarchAdapterContainer.isoMechanism.init s ∧ SecarchIsolation.NoCrossRead SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_iso_premises_satisfiable": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory ∧ SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_lax_config_not_matches": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.laxLegacy.iso.toTheory ∧ ¬SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.laxLegacy.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_no_ambient_authority_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.capMechanism.State SecarchAdapterContainer.capMechanism.Event)), SecarchCapability.MechanismCorrect SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.capMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.capMechanism.init (SecarchCapability.NoAmbientAuthority SecarchAdapterContainer.capMechanism)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_no_cross_read_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.isoMechanism.State SecarchAdapterContainer.isoMechanism.Event)), SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.NoCrossRead SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_no_cross_write_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.isoMechanism.State SecarchAdapterContainer.isoMechanism.Event)), SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.NoCrossWrite SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_noninterference_trace_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.isoMechanism.State SecarchAdapterContainer.isoMechanism.Event)), SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.NoninterferenceTrace SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory tm)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_premises_registered": {
+      "type": "SecarchAdapterContainer.premises.length = 7 ∧ SecarchAdapterContainer.premiseIds.length = 7",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.container_premises_satisfiable": {
+      "type": "(∃ s, SecarchAdapterContainer.isoMechanism.init s ∧ SecarchAdapterContainer.capMechanism.init s) ∧ SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory ∧ SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_resource_bounded_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.isoMechanism.State SecarchAdapterContainer.isoMechanism.Event)), SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.ResourceBounded SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_shared_surface_controlled_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterContainer.isoMechanism.State SecarchAdapterContainer.isoMechanism.Event)), SecarchIsolation.MechanismCorrect SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory → SecarchCore.ThreatModelCovers SecarchAdapterContainer.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterContainer.isoMechanism.init (SecarchIsolation.SharedSurfaceControlled SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.container_strict_config_matches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory ∧ SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.emptyState_init": {
+      "type": "SecarchAdapterContainer.initState SecarchAdapterContainer.emptyState",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.initializedState_init": {
+      "type": "SecarchAdapterContainer.initState SecarchAdapterContainer.initializedState",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.mem_defaultCapUniverse": {
+      "type": "∀ {c : SecarchAdapterContainer.Cap}, c ∈ SecarchAdapterContainer.defaultCapUniverse ↔ SecarchCapability.Capability.resource c = 1",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.strictBaseline_cap_initialCaps": {
+      "type": "SecarchAdapterContainer.strictBaseline.cap.toTheory.initialCaps = SecarchAdapterContainer.strictInitialCaps",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.strictBaseline_iso_toTheory": {
+      "type": "SecarchAdapterContainer.strictBaseline.iso.toTheory = { tenantOf := SecarchAdapterContainer.tenantOfPrincipal, ownerOf := SecarchAdapterContainer.ownerOfResource, shared := SecarchAdapterContainer.resourceShared, shareAllow := SecarchAdapterContainer.shareAllowed, allowRead := SecarchAdapterContainer.readAllowed, allowWrite := SecarchAdapterContainer.writeAllowed, domain := SecarchAdapterContainer.principalDomain }",
+      "axioms": []
+    },
+    "SecarchAdapterContainer.strictCapConfigMatches": {
+      "type": "SecarchCapability.ConfigMatches SecarchAdapterContainer.capMechanism SecarchAdapterContainer.strictBaseline.cap.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterContainer.strictIsoConfigMatches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchAdapterContainer.isoMechanism SecarchAdapterContainer.strictBaseline.iso.toTheory",
+      "axioms": [
+        "propext"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:116b6d9a531a768f1beab66734ec49deb8bf18797b362226c0e99ccb14010ae1",
+    "README.md": "sha256:821e21bbe58c953ff8d7ef9d6457ac89fb6ba6656a46d049fab41f6a22d35c9a",
+    "SecarchAdapterContainer.lean": "sha256:5f4cb7559a846af2a21dd87fbc375472d3adabcd5013effd7b9d7310da0e8575",
+    "SecarchAdapterContainer/Assumptions.lean": "sha256:48872f8771afc0022c65b82c14acf65794d355bd619c8263875d03be8841cbc0",
+    "SecarchAdapterContainer/Compat.lean": "sha256:7ee0ff423daf40f4118ba58de4335397ac930a3a87fa01bfaa14b5eff060af22",
+    "SecarchAdapterContainer/ConfigMatches.lean": "sha256:9167f817c1aa3061400f7ff03dec58b8d6c009e5c4a3b080c50f28be99c3a4a9",
+    "SecarchAdapterContainer/Model.lean": "sha256:0f6e684285f50c032143200d61065c15d11f2b3cbc06d4d06a7d6f1e15f255b9",
+    "SecarchAdapterContainer/Pack.lean": "sha256:147f4c795ccecbd7e72e050bd8d1df6b99de84d1cd2049ae15664293d6f005e4",
+    "SecarchAdapterContainer/Snapshot.lean": "sha256:a43fe6d831f8d2ad1b4ecc84fa4170b48be265570f389060af5f68fe24d59bfd",
+    "SecarchAdapterContainer/Standard.lean": "sha256:202d667a6c4b48dc62af9e591c3f170f77ca617001d8e9f7165d1155b0535de1",
+    "SecarchAdapterContainer/Theorems.lean": "sha256:21b6b73bd8af3546e26a78c5c88c716fc4a3de80a73a69102ecaac1c784b4dcc",
+    "lake-manifest.json": "sha256:80e296b659494af730df4901e285aa06aa38e6dc2324a1e46ae1f38bb6b90596",
+    "lakefile.toml": "sha256:b2b3397f7bf5f57cf2662276d732aafd5bb357e35f908c057a972383ae5c5276",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-06T20:41:33+08:00"
+}

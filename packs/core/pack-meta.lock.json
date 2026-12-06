@@ -205,7 +205,7 @@
   "sources": {
     ".gitignore": "sha256:7442625664b4dc0627e9e9ac8bf056564034b7b6ecc57c50f418cb46d6081737",
     "Audit.lean": "sha256:1f1f117d0d716484df417d52951a75a3424e8c386163ddb851cbe3b23920a384",
-    "README.md": "sha256:22e01e77990a5ad63c4cdb9616d51e8c6ed70fbb1a30d31b748f7a7626953607",
+    "README.md": "sha256:a954ac8d5fc40e307fd5e6da2dae719310a598a091bea0a41937a31833bc7e64",
     "SecarchCore.lean": "sha256:f99ba6b6f2999719831380f3d180488ba88e14a6d70e49ec15734657e6a85c48",
     "SecarchCore/Basic.lean": "sha256:137274ca0150b8251b506c6870e5e993f245d475e5b66447d057c2d6c51d48be",
     "SecarchCore/Companions.lean": "sha256:8c68d878abcf141f4264caf583415fa9f569840bf32c02d150bd156b0cdd69be",
@@ -217,5 +217,5 @@
     "lakefile.toml": "sha256:18fed89f4eee2ccb41f3f2592906c6a0c63f5e83677bc5df39a246568a3b0957",
     "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
   },
-  "generatedAt": "2026-12-04T15:06:58+08:00"
+  "generatedAt": "2026-12-06T20:43:50+08:00"
 }

@@ -53,7 +53,7 @@ cases/<case-id>/
 └── lean/                      # only with --lean: lakefile.toml, lean-toolchain, Contract.lean, Proof.lean
 ```
 
-Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [SKILL.md](SKILL.md) and [assets/templates/case/](assets/templates/case/).
+Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [references/workflows.md](references/workflows.md) §6, [references/meta-schema.md](references/meta-schema.md), and [assets/templates/case/](assets/templates/case/); [SKILL.md](SKILL.md) is the entry index.
 
 ## Install
 
@@ -95,11 +95,11 @@ cp -R lean-security-architecture .claude/skills/
 Archive install (no git history in the skill directory):
 
 ```bash
-# Download lean-security-architecture-0.5.0.zip and SHA256SUMS from the releases page,
+# Download lean-security-architecture-0.6.0.zip and SHA256SUMS from the releases page,
 # verify the checksum, then unpack it into your host's skills directory.
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.5.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.6.0.zip -d ~/.dsh/skills/
 ```
 
 Upgrade: re-run the install command for the new version (remove the old directory
@@ -173,7 +173,7 @@ Without Lean: skip the `lake build` line. A case can still cite an existing mach
 
 Six stages, five gates: W0 intake → W1 options → W2 verification → W3 convergence → W4 decision and proof → W5 change review. Failing a gate returns to the previous stage.
 
-- **Criteria and outputs**: the single source of truth for stage outputs and G0–G4 gate criteria is [references/workflows.md](references/workflows.md) §2 (G4 includes the S1–S9 upgrades and the net-benefit gate); see the W0–W5 table in [SKILL.md](SKILL.md) for a one-page overview.
+- **Criteria and outputs**: the single source of truth for stage outputs and G0–G4 gate criteria is [references/workflows.md](references/workflows.md) §2 (G4 includes the S1–S9 upgrades and the net-benefit gate); see the one-page execution spine in [SKILL.md](SKILL.md).
 - **Five verification lanes inside W2**: V1 logic (Lean), V2 attack (counterexamples), V3 evidence (configuration, telemetry, third party), V4 delivery, V5 governance. The execution mode is recorded in `meta.json` as `lane_mode`: `solo`, `team`, or `independent`. A single agent does not run five independent parallel lanes; implementation-level verification requires non-author verification (I>=I2); the theoretical level has no independent-review threshold but must disclose independence honestly.
 
 ## Theorem packs (out-of-the-box Lean facts)
@@ -211,6 +211,11 @@ lean-security-architecture/
 ├── examples/tenant-isolation/     # complete case with a compiling Lean proof
 ├── examples/workbuddy-edition-security/  # desktop-agent editions review with compiling Lean
 ├── examples/qwenwork-desktop-agent-security/  # desktop-agent three-edition review with compiling Lean
+├── examples/mcp-delegation-grant/       # MCP delegation-boundary demo (pilot/B, re-runnable Lean)
+├── examples/browser-agent-session/      # browser-agent session boundary demo (go-with-controls/A)
+├── examples/nonhuman-identity-oidc/     # non-human-identity CI/CD OIDC demo (go-with-controls/A)
+├── examples/coding-agent-merge/         # coding-agent merge/deploy demo (pilot/B)
+├── examples/agent-memory-boundary/      # agent memory boundary demo (go-with-controls/A)
 ├── tests/negative/                # cheat.lean, empty proof, fake theorem
 ├── docs/hosts.md, docs/release-checklist.md
 ├── evals/description-queries.jsonl   # trigger/no-trigger queries for the skill description
@@ -227,7 +232,7 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 | [references/lanes.md](references/lanes.md) | Verification lanes V1–V5, independence levels, verdicts, merge and arbitration |
 | [references/method.md](references/method.md) | Modeling, the five proof obligations, evidence levels, model boundary, reporting standard (§12: every count needs a technical phrase; §13: six security questions), when not to use Lean |
 | [references/certificate-template.md](references/certificate-template.md) | The 14-section proof certificate, diagram rules, and attention budget |
-| [references/review-checklist.md](references/review-checklist.md) | Reviewer checklist for gates and certificates |
+| [references/review-checklist.md](references/review-checklist.md) | Reviewer checklist for gates and certificates; §0 first-principles question card (16 gate questions with default actions when unanswered) |
 | [references/decision-matrix-template.md](references/decision-matrix-template.md) | Hard constraints first, weighted scores second |
 | [references/business-constraints.md](references/business-constraints.md) | Business-constraint track (EB0–EB3); not a security proof |
 | [references/lean-patterns.md](references/lean-patterns.md) | Reusable Lean modeling patterns for architectural invariants |
@@ -235,11 +240,13 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 | [references/links.md](references/links.md) | Public Lean/security project and specification links (Cedar, LNSym, seLe4n, Cilium, NIST, etc.) |
 | [references/theorem-pack-format.md](references/theorem-pack-format.md) | Theorem pack format v1.3 (Lean-native: structs, statuses, version constraints, citation strings, extension rules) |
 | [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) | Theorem pack correctness semantics and gates (three premises, P0–P4, parsing-difference modeling) |
-| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 17 landed packs: overview, dependency graph, and citation strings |
+| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 19 landed packs: overview, dependency graph, and citation strings |
 | [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | Open-source baseline/version-threshold matrix (§0 counts, §5.1 capability ids, §13 parsing differences) |
 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | How to consume, author, maintain, and cite theorem packs, including review checklists |
 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | Architecture categories, reusable theorem families, and the pack index |
-| [references/examples.md](references/examples.md) | Worked examples A–F, including the desktop-agent cases |
+| [references/examples.md](references/examples.md) | Worked examples A–K, including the desktop-agent cases plus MCP-delegation, browser-session, non-human-identity OIDC, coding-agent-merge and memory-boundary demos |
+| [references/threat-scenarios.md](references/threat-scenarios.md) | Threat-scenario library: 12 scenarios (MCP delegation, browser/computer-use agents, non-human identity OIDC, coding-agent merge, agent memory) with must-test bypasses, telemetry floors and bounded acceptance |
+| [references/computer-use-agents.md](references/computer-use-agents.md) | Agents operating computers directly: 12 products / 7 frameworks / 7 cloud-isolation options, nine attack surfaces, control matrix, red-team bypasses and procurement questions |
 | [references/glossary.md](references/glossary.md) | Terms and a mapping to standards concepts (positioning only, not compliance) |
 | [references/meta-schema.md](references/meta-schema.md) | Field-by-field `meta.json` reference and schema pointer |
 | [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions; covers the `SecurityArch` scenario package (6 theorem-bearing modules, 68 theorems) and 141 theorems across `assets/lean` |
@@ -297,6 +304,17 @@ python3 scripts/coverage.py --case examples/qwenwork-desktop-agent-security   # 
 ```
 
 Coverage is 14/18 (4 out of scope: sensitive detection, policy integrity, MCP/GUI, audit reconstruction). QXC confines writes outside the workspace but leaves workspace reads and outbound network open by default; ultimate custom rules can change the decision, yet Hooks/review fail open, the profile is unsigned, and AI logs are metadata-only. See [examples/qwenwork-desktop-agent-security/README.md](examples/qwenwork-desktop-agent-security/README.md).
+
+### Five new demos: MCP delegation, browser session, non-human identity OIDC, coding-agent merge, memory boundary (re-runnable)
+
+`examples/` also ships five authorization/delegation demos, each with a compiling Lean project, adaptive claims, a coverage-vector inventory and a decision page: MCP delegation (`pilot`, grade B, 4/10), browser-agent session (`go-with-controls`, A, 9/20), non-human identity OIDC (`go-with-controls`, A, 4/11), coding-agent merge/deploy (`pilot`, B, 13/18), and agent memory boundary (`go-with-controls`, A, 2/10). See [references/examples.md](references/examples.md) examples G–K, threat sources in [references/threat-scenarios.md](references/threat-scenarios.md) §8–§12, and the computer-use taxonomy in [references/computer-use-agents.md](references/computer-use-agents.md).
+
+```bash
+for c in mcp-delegation-grant browser-agent-session nonhuman-identity-oidc coding-agent-merge agent-memory-boundary; do
+  ./scripts/check.sh --case examples/$c
+  python3 scripts/coverage.py --check --case examples/$c
+done
+```
 
 ## Model boundary and non-goals
 

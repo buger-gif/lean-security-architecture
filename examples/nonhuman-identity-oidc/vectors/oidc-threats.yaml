@@ -1,0 +1,71 @@
+# CASE 3 威胁向量清单：CI/CD 非人身份 / OIDC 工作负载信任。
+#
+# 本清单是 `examples/nonhuman-identity-oidc/meta.json` 中 `coverage.vectors` 指向的
+# 覆盖清单，也是证书 §9 的分母。`modeled: true` 表示该威胁在 Lean 模型中有对应的
+# 判定逻辑或反例定理；`modeled: false` 表示未建模，必须进入 meta.coverage.out_of_scope
+# 并在 proof-certificate.md §9 写明 reason 与 owner。
+#
+# 选样方法（红队 R6）：本清单不是 CMDB/IAM 全量导出，而是按五类旁路面对
+# （token 流转 / 信任配置 / 凭证失效 / 换取作用域 / CI 执行面）各取可审计条目的人工子集，
+# 属于 curated-subset，已在证书 §6 G4 与 review.md 披露；全量分母需 D-01 用云侧
+# IAM 策略导出与 CI 清单回读后重建。登记字段只含 id/name/modeled/source/reason，
+# owner 与 due 见证书 §9（由 D-01..D-05 承接）。
+
+version: "0.1.0"
+
+vectors:
+  - id: V1-fork-pr-prod
+    name: fork PR 冒用生产角色（旧仓库通配 sub）
+    modeled: true
+    source: threat-model.md V1
+    reason: 旧宽策略 repo:ORG/REPO:* 接受 pull_request sub（反例 PO-09/PO-13）；收紧后 prodPolicy 拒绝（PO-01）
+  - id: V2-token-forward-leak
+    name: 短期 token 经日志/artifact/PR 评论外泄后转发
+    modeled: false
+    source: threat-model.md V2
+    reason: 传输通道控制（日志脱敏、artifact 扫描、出站 DLP）不在身份判定模型内，由 D-02 承接
+  - id: V3-aud-issuer-misconfig
+    name: audience 通配 / issuer 未校验导致仿冒 token 被接受
+    modeled: true
+    source: threat-model.md V3
+    reason: 反例定理 PO-07（audience=*）与 PO-08（issuer 空）证明放宽分支会放行仿冒 claims
+  - id: V4-revocation-not-effective
+    name: 吊销后旧 token 仍能换发或离线路径绕过台账
+    modeled: true
+    source: threat-model.md V4
+    reason: 台账语义 PO-15/PO-16/PO-17；离线路径反例 PO-18 说明吊销依赖“全部换发路径查台账”的部署条件
+  - id: V5-self-hosted-runner
+    name: 自托管 runner 被占用或 action 供应链投毒
+    modeled: false
+    source: threat-model.md V5
+    reason: runner 隔离与 action 供应链完整性不在身份判定模型内，由 D-03 承接
+  - id: V6-cross-resource-exchange
+    name: 用生产凭证换取白名单外资源
+    modeled: true
+    source: threat-model.md V6
+    reason: 云侧资源白名单语义 PO-19/PO-20；白名单本身的正确性由 D-01 回读审计
+  - id: V7-oidc-provider-cache-clock
+    name: OIDC provider 缓存或时钟偏移导致过期/吊销 token 仍被接受
+    modeled: false
+    source: threat-model.md V7
+    reason: provider 运行期缓存与时钟不在静态配置模型内；复审触发器见证书 §14
+  - id: V8-trust-policy-drift
+    name: 云侧信任策略漂移（手工改回通配）且未审计
+    modeled: false
+    source: threat-model.md V8
+    reason: 需要 IaC 漂移检测与定期回读（D-01/D-02），静态模型只能证明“给定策略”下的判定
+  - id: V9-job-level-binding
+    name: job 级绑定缺失（job_workflow_ref / reusable workflow 未绑定）
+    modeled: false
+    source: threat-model.md V9
+    reason: 真实 sub 不含调用方 workflow 元组；本模型不引入 job_workflow_ref 字段，属模型外条件 A-04
+  - id: V10-pull-request-target-injection
+    name: pull_request_target 注入导致特权 job 被可控代码驱动
+    modeled: false
+    source: threat-model.md V10
+    reason: 工作流触发条件与代码检出语义不在身份判定模型内；属 CI 执行面，由 D-03 承接
+  - id: V11-workflow-approval-bypass
+    name: environment 审批人或分支保护弱化导致审批门失效
+    modeled: false
+    source: threat-model.md V11
+    reason: 审批门与分支保护是治理配置，不在身份判定模型内；由 D-04 演练与 D-05 签字承接

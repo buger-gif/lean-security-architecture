@@ -1,10 +1,10 @@
-# 示例 A–F
+# 示例 A–K
 
 结论先行：示例用于教你**怎么问问题、怎么读结论、模型边界在哪**，不是安全背书。
 
 使用前必读：
 
-- **可复跑**：示例 A 的模型与示例 B 的覆盖数字可在仓库复跑（`lake build`、`scripts/coverage.py`）；定理名均来自 `assets/lean/`，不是示意。
+- **可复跑**：示例 A 的模型与示例 B 的覆盖数字可在仓库复跑（`lake build`、`scripts/coverage.py`）；示例 E/F 与新增 G–K 五个示例同样可复跑（各自 `lean/` 的 `lake build`、`./scripts/check.sh --case` 与 `coverage.py --check --case`）；定理名均来自对应 `lean/Proof.lean` 或 `assets/lean/`，不是示意。
 - **仅示意**：示例 C 是建模练习（仓库暂无对应 Lean 资产）；示例 D 是轻量模式模板（无 Lean、无覆盖）。
 - **不得用于证明真实系统安全**：示例的结论只在示例模型与假设内成立；不得把示例结论搬到真实系统。
 - 示例不含内部代号、组织名、真实配置或个人日期；覆盖数字只用仓库可复算的清单与版本。
@@ -17,8 +17,13 @@
 | D 轻量工具选型 | 否（模板） | 否 | B（有可复用定理/证据可 A） |
 | E WorkBuddy 双版本 | 是 | 是 | A（理论最高档；覆盖 13/19） |
 | F QwenWork 三版本 | 是 | 是 | A（理论最高档；覆盖 14/18） |
+| G MCP 委托授权 | 是 | 是 | B（pilot；覆盖 4/10 封顶） |
+| H 浏览器 Agent 会话 | 是 | 是 | A（理论最高档；覆盖 9/20） |
+| I 非人身份 OIDC | 是 | 是 | A（理论最高档；覆盖 4/11） |
+| J 编码 Agent 合并/部署 | 是 | 是 | B（pilot；覆盖 13/18） |
+| K Agent 记忆边界 | 是 | 是 | A（理论最高档；覆盖 2/10） |
 
-建议阅读顺序：先看 [示例 B](#示例-bk8s-准入与容器逃逸覆盖) 的"问题问对了没有"，再看 [示例 A](#示例-a多租户对象存储前缀隔离可复跑) 的模型与定理，最后看 C/D 的边界写法；E/F 是当前决策页格式的对照样例。
+建议阅读顺序：先看 [示例 B](#示例-bk8s-准入与容器逃逸覆盖) 的"问题问对了没有"，再看 [示例 A](#示例-a多租户对象存储前缀隔离可复跑) 的模型与定理，最后看 C/D 的边界写法；E/F 是当前决策页格式的对照样例；G–K 是委托/会话/身份/合并/记忆五个新场景的对照。
 
 ## 示例 A：多租户对象存储前缀隔离（可复跑）
 
@@ -212,6 +217,120 @@ python3 scripts/new_case.py --id svc-mesh-pilot --title "服务网格选型" --o
 
 **教学点**：三版共用一个客户端时，企业版买到的是治理与归因，不是新的执行边界；"标准版配了规则"与"规则执行了"必须分开证；Hooks/审查/审计的失败语义默认放行时，不能当阻断。
 
+## 示例 G：MCP 委托授权边界（可复跑）
+
+**问题问对了没有**：不是"MCP 安不安全"，而是：委托凭据在「主体=委托所有者、audience=接收方、禁止转发、深度/能力受限」四道判定位上是否恒被强制，以及第三方 Server、stdio 直连、审批代理这些委托边界有没有进模型。
+
+**模型**：[examples/mcp-delegation-grant/](../examples/mcp-delegation-grant/)。`Request{subject,grantOwner,audience,receiver,effect,delegated,depth}` 与 `Policy{grantOf,maxDepth}`，判定函数 `check` 逐门检查四道门 + `permitted` 能力白名单；15 定理，公理仅 `propext`。模型边界：能区分四门任一失配；不能区分 Server 自身权限与真实转发、token 来源、参数↔effect 映射、Hub 被攻破、供应链与 stdio。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `subject_binding` | subject ≠ grantOwner ⇒ `check` 恒 deny（用户绑定） | 不证明凭据在传输中不被冒用 |
+| `audience_bound` | `check = allow` ⇒ audience = receiver | 不证明接收方实现校验无误、不证明 audience 配置正确 |
+| `passthrough_denied` | delegated=true ⇒ deny（禁转发），`not_delegated_of_allow` 给 allow 侧同义结论 | 不拦 Server 自身权限的模型外代行 |
+| `effect_bounded` | allow ⇒ grant 允许该 effect（无能力放大） | 不证明 grant 目录不被越权篡改 |
+| `delegation_depth` | depth > maxDepth ⇒ deny | 不证明真实调用链可观测、不覆盖多跳组合 |
+| `no_ambient` | grant 不允许该能力 ⇒ deny（无环境权限继承） | 不覆盖第三方 Server 供应链、stdio 直连、工具描述注入 |
+
+**覆盖**：`4/10`（V1–V4 建模；未覆盖 V5 third-party-server-supply-chain、V6 server-version-drift、V7 tool-description-injection、V8 approval-proxy-fatigue、V9 direct-stdio-bypass、V10 malicious-server-param-exfil）。`claim_status=conditional`、`decision=pilot`、`decision_grade=B`：模型内四门成立，但净收益未测量（measured=false）、独立评审未做，B 档只能 pilot。条件要点：audience 逐家核查（非抽样）、grant 目录四眼、工具目录快照 diff、代批检测；门禁到期未关即自动降 defer。
+
+**复跑**：`(cd examples/mcp-delegation-grant/lean && lake build)`；`./scripts/check.sh --case examples/mcp-delegation-grant`；`python3 scripts/coverage.py --check --case examples/mcp-delegation-grant`。
+
+**教学点**：委托授权 ≠ 能力继承——主体、audience、禁转发、深度四道门是四个独立的拒绝位，缺一条就退回环境权限；B 档示例只能写"可 pilot"，不能写"已可生产"。
+
+## 示例 H：浏览器 Agent 会话边界（可复跑）
+
+**问题问对了没有**：不是"浏览器 Agent 安全吗"，而是：高风险动作在判定函数里是否**必然**过带外批准，授权域/会话/actor 是否三者绑定，失败是否一律关闭；以及模型没有页面输入位时，哪些断言根本不能做。
+
+**模型**：[examples/browser-agent-session/](../examples/browser-agent-session/)。`authorize` 只吃 `Grant`（actor 绑定的站点/账号/操作类）+ `Session`（user、ttlOk）+ `OobPolicy` + `OobSignal`（outcome、签名有效、设备独立）+ `Action`——**没有页面输入位**（`PageInputs` 只出现在现状基线 `legacyDecide`）；`riskOf` 给 6 类操作分档，高风险要求四元组齐备，其余（timeout/error/denied/未认证）一律 deny。35 定理，公理仅 `propext`。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `high_requires_oob` | allow 且高风险 ⇒ 带外启用 ∧ 签名有效 ∧ 设备独立 ∧ 已批准 | 不证明 OOB 通道没被静默关闭、不证明用户真实意图 |
+| `fail_closed` | 高风险且未批准 ⇒ deny（超时/错误/拒绝同路） | 不证明实现层没有绕过 `authorize` 的直调 |
+| `domain_subset` | allow ⇒ site/account/op 均落授权域 | 不证明授权域配置本身最小化 |
+| `session_binding`、`grant_actor_bound` | allow ⇒ actor=s.user ∧ ttlOk，且 g.actor=actor | 不证明会话劫持不可行（属模型外） |
+| `forged_approval_denied` | 签名无效的高风险批准 ⇒ deny | 不证明签名密钥/PKI 未被攻陷 |
+| `authorize_depends_on_attestation` | 同请求换伪造 signal，结果翻转（有区分力） | 不证明真实浏览器扩展上报可信 |
+| `legacy_allows_high_without_oob` | 现状基线对高风险动作放行且 risk=high（缺口 witness） | 不证明真实基线只有这一个缺口 |
+| `oob_disabled_denies_high` | 带外通道被关闭（enabled=false）⇒ 高风险 deny（通道关闭的具名定理） | 不证明实现层不会绕过 `authorize` 直调 |
+
+**覆盖**：`9/20`；未覆盖 V05 2FA/验证码代填（模型无页面输入位）、V11 登录页钓鱼、V12 本地 cookie/profile、V13 恶意扩展、V14 视觉误判、V15 版本漂移、V16 iframe/跨域、V17 多步组合、V18 TOCTOU、V19 OOB 信号缺 actionDigest/nonce（可跨动作重放）、V20 持久化动作（heartbeat/定时任务/hooks/配置写），其中 V16–V20 是试点前必测旁路。`claim_status=conditional`、`decision=go-with-controls`、`decision_grade=A`：A 的前提是条件可验证——签名验签与设备独立性可验、grant actor 绑定、fail-closed 有具名定理与 mutant witness；覆盖 9/20 未实测，不得外推成"该场景已覆盖"。
+
+**复跑**：`(cd examples/browser-agent-session/lean && lake build)`；`./scripts/check.sh --case examples/browser-agent-session`；`python3 scripts/coverage.py --check --case examples/browser-agent-session`。
+
+**教学点**：模型没有"页面输入位"，就不能声称能识别伪造的页面确认——伪造确认只能靠"签名验签失败"这一路拒绝；"失败关闭"要落成具名定理 + 反例 witness，否则只是一句承诺。
+
+## 示例 I：非人身份 OIDC 工作负载信任（可复跑）
+
+**问题问对了没有**：不是"OIDC 可信吗"，而是：在真实 sub 三编码（分支 job 只有 ref、environment job 只有 environment、PR 是 pull_request）下，收紧后的生产策略到底拒绝谁、放行谁；旧仓库通配策略的反例是否真实存在；吊销与离线验签是否同一真值。
+
+**模型**：[examples/nonhuman-identity-oidc/](../examples/nonhuman-identity-oidc/)。`Sub{repo,ref,env,pullRequest}` + `Claims{issuer,audience,sub}` + `gate`（issuer+audience）+ `subOk` 三编码 + `exchange`，以及 `wideRepoWildcardPolicy`/`widePrefixPolicy`/`prodPolicy` 三套对照策略与 `Ledger`（issue/redeem/revoke/redeemOffline）。22 theorem/lemma，公理仅 `propext`/`Classical.choice`/`Quot.sound`。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `fork_cannot_get_prod` | fork PR 的 claims 换生产凭证 ⇒ deny | 不证明 fork 代码不执行（CI 执行面未建模） |
+| `main_can_get_prod` | 真实分支 job sub 只有 ref，收紧策略仍放行 main | 不证明 main 上的代码可信 |
+| `foreign_audience_denies` | audience 不符 ⇒ deny（issuer 不符同理 `foreign_issuer_denies`） | 不证明 provider 配置与缓存/时钟正确 |
+| `legacy_wildcard_accepts_pr` | 旧仓库通配策略放行 fork PR（带见证的反例） | 不证明存量规模（128 条中 96 条通配是 E0 估计） |
+| `tightening_changes_decision` | 同一 claims：旧策略 allow、新策略 deny（有区分力） | 不证明其它旧策略都已收口 |
+| `revoke_then_deny` | 已吊销 token 不再换发 | 不证明吊销传播时延达标 |
+| `offline_path_ignores_revocation` | 离线验签不查台账，已吊销 token 仍可用（反例） | 不证明离线路径已关 |
+| `no_cross_exchange` | 生产凭证不能换白名单外资源 | 不证明白名单本身最小化 |
+
+**覆盖**：`4/11`（V1、V3、V4、V6 建模；未覆盖 V2 token 转发外泄、V5 自托管 runner、V7 provider 缓存/时钟、V8 信任策略漂移、V9 job 级绑定、V10 pull_request_target 注入、V11 workflow 审批弱化）。`claim_status=conditional`、`decision=go-with-controls`、`decision_grade=A`：条件为 sub 精确绑定 + 15 分钟 TTL + 吊销台账作为签发/换发共同真值；策略回读（D-01）与 runner 隔离（D-03）仍是缺口，4/11 是人工选样子集比例，不是全量覆盖率。
+
+**复跑**：`(cd examples/nonhuman-identity-oidc/lean && lake build)`；`./scripts/check.sh --case examples/nonhuman-identity-oidc`；`python3 scripts/coverage.py --check --case examples/nonhuman-identity-oidc`。
+
+**教学点**：把 PR 从生产排除靠的是 sub 精确绑定，不是仓库通配；"策略已收紧"必须给出同一 claims 上 old-vs-new 的区分力定理，否则只是同义反复；离线验签是吊销的旁路，必须在条件里关掉。
+
+## 示例 J：编码 Agent 合并/部署权限（可复跑）
+
+**问题问对了没有**：不是"编码 Agent 能不能用"，而是：Agent 拿到哪些执行权会打破"生成内容/执行权分离"；自合并、改 CI、改锁文件、直连生产凭据、绕过部署门这些动作在判定结构里是否恒被拒，被拒之外还剩哪些旁路。
+
+**模型**：[examples/coding-agent-merge/](../examples/coding-agent-merge/)。`Principal`/`Change`/`Review`/`Policy`/`MergeReq`/`DeployCtx`；`mergeAllowed`（保护分支 + 检查 + 独立人审〔审批人 ≠ 作者〕+ 内容门）、`pushAllowed`、`deployAllowed`（合并记录门 + 人类审批 + 审批人分离 + 时间窗 + 回滚计划）、`credVisible`/`noCredOverlap`、`pathReachable`；正例/负例成对，排除空型证明。30 定理。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `selfapprove_denied` | actor = 作者 ⇒ ¬mergeAllowed | 不证明"独立评审"真的读了 diff |
+| `merge_requires_config_review` | 改 CI 配置且无 configReview ⇒ deny | 不证明 workflow 语义（secrets/触发器）安全 |
+| `lockfile_change_requires_lock_review` | 锁文件变更且无 lockReview ⇒ deny | 不证明锁文件内包内容可信 |
+| `machine_accounts_cannot_push` | 非人类主体 + 保护分支 + 分支保护 ⇒ ¬pushAllowed | 不证明服务端规则真的生效（A-02 假设） |
+| `deploy_requires_merge_gate` | deployAllowed ⇒ 存在同变更的 MergeReq 且 mergeAllowed | 不证明部署后不出事故 |
+| `deploy_approver_separation` | 部署审批人 ∈ 合并评审人 ⇒ deny | 不证明多 Agent 串通环 |
+| `sandbox_no_prod_creds` | 凭据集不相交 ⇒ 沙箱看不见生产凭据 | 不证明 runner 实现强制挂载策略 |
+| `actor_self_review_denied` | 所有复核人都与作者同一 actor ⇒ ¬mergeAllowed（独立人审含审批人 ≠ 作者） | 不证明真实评审读了 diff |
+| `lock_review_requires_human` | 锁文件变更的复核人必须是人（且 lockReview） | 不证明锁文件内包内容可信 |
+
+**覆盖**：`13/18`；未覆盖 V07 多 Agent 串通环、V08 盲批、V09 pull_request_target 注入、V11 锁文件内恶意包、V12 复用人类 SCM 会话。`claim_status=conditional`、`decision=pilot`、`decision_grade=B`：证据多为自报（E1，回滚记录为自报、全量回滚未演练，A-07 E0），只能 3 仓库 12 周试点；退出条件为 1 次自合并、1 次未授权部署或盲批连续 2 周 >10% → 回退只读 CI。
+
+**复跑**：`(cd examples/coding-agent-merge/lean && lake build)`；`./scripts/check.sh --case examples/coding-agent-merge`；`python3 scripts/coverage.py --check --case examples/coding-agent-merge`。
+
+**教学点**："生成内容与执行权分离"不是身份隔离，而是判定结构：Agent 只开 PR，合并/部署必须人 + 门禁；B 档只能 pilot，把退出条件写死在决策页里。
+
+## 示例 K：Agent 记忆边界与删除传播（可复跑）
+
+**问题问对了没有**：不是"记忆会不会泄露"，而是：召回是否强制 owner 过滤、删除传播完成后是否不可召回、外部来源能否进长期层；以及"终态函数"证明不了哪些东西（异步时延、缓存/索引/备份/多模态）。
+
+**模型**：[examples/agent-memory-boundary/](../examples/agent-memory-boundary/)。`Store{items,tombstones}`、`recallFrom`（owner 过滤 + 未删 + 墓碑）、`write`（来源策略）、`delete`/`markDeleted`/`purge`；模型只描述**传播完成后的终态**，不含时间。12 定理。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `no_cross_owner` | 召回结果 owner = 请求方（跨租户不可见） | 不证明所有实现路径都走该过滤点 |
+| `witness_own_recall` | 同租户未删条目确实可召回（非空虚） | — |
+| `deleted_not_recalled` | purge 后召回不含该 id | 不证明异步传播时延与缓存/索引长尾 |
+| `write_rejected_after_delete` | 删除后同 id 写入被拒（防复活） | 不证明三路副本都实现了墓碑检查 |
+| `tombstone_necessity` | 反例：写入不查墓碑则已删条目被复活 | 不证明真实实现无旁路写入 |
+| `untrusted_not_promoted` | source=external 不能写长期层 | 不证明摘要器保留来源标签 |
+| `scratch_not_recalled` | 草稿层条目不进长期召回（外部来源不能越级晋升） | 不证明摘要器来源标签完整 |
+| `others_survive_delete` | 删除不误伤其它 id | — |
+
+**覆盖**：`2/10`（M1 共享向量库身份错位、M3 外部内容直写建模）；终态抽象 3 条 M2/M4/M10（缓存残留、索引残留、只删元数据）；模型外 5 条 M5 embedding 近似召回、M6 备份快照/导出、M7 影子记忆、M8 多模态截图、M9 第三方同步。`claim_status=conditional`、`decision=go-with-controls`、`decision_grade=A`：A 是"模型内 3 条不变量 + 受控证据"的档位，实现等价性未证（PO-05 未完成）；条件为删除分路 SLO（召回层 ≤1h、主库 ≤10min、缓存 ≤1h、索引终态 ≤7 天）、越权召回 0 容忍、kill switch 演练作为上线门禁。
+
+**复跑**：`(cd examples/agent-memory-boundary/lean && lake build)`；`./scripts/check.sh --case examples/agent-memory-boundary`；`python3 scripts/coverage.py --check --case examples/agent-memory-boundary`。
+
+**教学点**：记忆删除要分路 SLO，不能承诺统一 24 小时；"终态不可召回"不等于"已经删干净"——缓存、索引、备份、多模态都在模型外，必须各自登记承接。
+
 ## 索引
 
 - 模型与定理：[assets/lean/Contract.lean](../assets/lean/Contract.lean)、[assets/lean/Scenarios/K8sAdmission.lean](../assets/lean/Scenarios/K8sAdmission.lean)
@@ -220,3 +339,5 @@ python3 scripts/new_case.py --id svc-mesh-pilot --title "服务网格选型" --o
 - 模式库：[lean-patterns.md](lean-patterns.md)
 - 方法：[method.md](method.md)
 - 轻量矩阵：[decision-matrix-template.md](decision-matrix-template.md)
+- 威胁场景（G–K 的威胁来源）：[threat-scenarios.md](threat-scenarios.md) §8–§12
+- Computer-use 方案谱系与必测旁路：[computer-use-agents.md](computer-use-agents.md)

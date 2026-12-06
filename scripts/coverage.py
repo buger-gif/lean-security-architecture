@@ -529,7 +529,7 @@ def check_case(case_dir: Path, data: VectorData) -> tuple[list[str], bool]:
             f"{case_dir}: 存在 out_of_scope 但 decision_grade={decision_grade!r}，"
             "需要显式降为 A/B/C"
         )
-    return errors, True
+    return errors, measured
 
 
 def print_report(case_dir: Path | None, data: VectorData) -> None:

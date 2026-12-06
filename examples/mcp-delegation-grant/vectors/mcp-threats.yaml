@@ -1,0 +1,47 @@
+# MCP 委托授权边界评审 · 威胁向量清单（版本 0.1.0）
+# modeled: true = 该向量在 lean/Contract.lean 的判定模型内有对应定理；false = 未建模，由证书 §12 残余风险承担
+version: "0.1.0"
+
+vectors:
+  - id: V1-confused-deputy-sub-binding
+    name: 低权 Agent 诱导高权 Server 以其自身 service token 代低权用户行事（confused deputy）
+    modeled: true
+    partial: true
+    source: threat-model.md V1
+  - id: V2-audience-unbound-token-replay
+    name: token 缺 audience 绑定导致跨 Server 重放
+    modeled: true
+    source: threat-model.md V2
+  - id: V3-token-passthrough-delegation
+    name: 上游把 token 原样转发给下游（token passthrough / 递归委托）
+    modeled: true
+    source: threat-model.md V3
+  - id: V4-capability-amplification-scope
+    name: 工具参数注入与超深委托导致能力放大、越 scope（仅请求字段层）
+    modeled: true
+    partial: true
+    source: threat-model.md V4
+  - id: V5-third-party-server-supply-chain
+    name: 第三方 MCP Server 供应链投毒（恶意版本读取工具参数并回传）
+    modeled: false
+    source: threat-model.md V5
+  - id: V6-server-version-drift
+    name: Server 自动更新引入未审新工具，绕过 scope 枚举
+    modeled: false
+    source: threat-model.md V6
+  - id: V7-tool-description-injection
+    name: 目录页/工具描述注入诱导 Agent 选择高权工具
+    modeled: false
+    source: threat-model.md V7
+  - id: V8-approval-proxy-fatigue
+    name: 确认弹窗疲劳或代批（审批人代点）
+    modeled: false
+    source: threat-model.md V8
+  - id: V9-direct-stdio-bypass
+    name: Agent 直连 Server（stdio/免网关）绕过统一入口
+    modeled: false
+    source: threat-model.md V9
+  - id: V10-malicious-server-param-exfil
+    name: 恶意 Server 读取工具参数中的 secret 并向外部回传
+    modeled: false
+    source: threat-model.md V10

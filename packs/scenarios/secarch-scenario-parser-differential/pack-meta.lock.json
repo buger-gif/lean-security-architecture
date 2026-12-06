@@ -1,0 +1,1797 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-scenario-parser-differential",
+    "title": "Secarch Scenario — Parser Differential (nginx reverse proxy + Java / Python / Go backends)",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "scenario.parser-differential-coverage",
+      "theoremName": "SecarchScenarioParserDifferential.coverage",
+      "layer": "scenario",
+      "category": "threat-coverage",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "威胁模型覆盖：TM.lean 的 7 条解析差异威胁向量（PD-TV-01..07）逐条被组合场景迁移 `ScenarioStep` 捕获，故 `ThreatModelCovers (ScenarioStep tl) (tm tl)` 成立。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "http.rfc9110",
+        "http.rfc9112",
+        "nginx.uri-normalization",
+        "servlet.path-processing",
+        "pep3333.path-info",
+        "go.servemux-1.22"
+      ],
+      "source": "SecarchScenarioParserDifferential/Coverage.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-authz-bypass",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd01",
+      "layer": "scenario",
+      "category": "authorization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-01 AUTHZ-BYPASS 被捕获：`%61dmin` 在 Java 槽位被代理判为不受保护、Tomcat 解码后落到 `/admin`，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "servlet.path-processing"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-double-decode",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd02",
+      "layer": "scenario",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-02 DOUBLE-DECODE 被捕获：`%252e%252e` 经一次解码成为 `%2e%2e`，后端二次规范化后穿越到受保护前缀，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "go.url-path",
+        "go.path-clean"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-route-confusion",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd03",
+      "layer": "scenario",
+      "category": "routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-03 ROUTE-CONFUSION 被捕获：`/admin;jsessionid=abc/secret` 在 Servlet 侧剥掉路径参数、在 WSGI 侧保留，路由视图与鉴权视图错配，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "servlet.path-processing",
+        "pep3333.path-info",
+        "werkzeug.merge-slashes"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-cache-poison",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd04",
+      "layer": "scenario",
+      "category": "cache",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-04 CACHE-POISON 被捕获：`//` 变体在缓存键按代理规范化视图取值时映射到后端同一落点，同一资源多键可导致跨用户缓存，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "nginx.merge-slashes",
+        "nginx.uri-normalization",
+        "go.url-path"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-smuggling",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd05",
+      "layer": "scenario",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-05 SMUGGLING 被捕获：CL+TE 冲突请求若被代理接受并转发、后端按另一语义分帧，即形成请求走私，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity"
+      ],
+      "requires": [
+        "http.rfc9110",
+        "http.rfc9112"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-case-fold",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd06",
+      "layer": "scenario",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-06 CASE-FOLD 被捕获：`/ADMIN/%ef%bc%a1` 依赖大小写/Unicode 折叠差异，代理鉴权视图与后端路由视图可能指向不同资源，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-vs-request-uri",
+        "nginx.uri-normalization"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-captured-merged-slash",
+      "theoremName": "SecarchScenarioParserDifferential.captured_pd07",
+      "layer": "scenario",
+      "category": "routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PD-TV-07 MERGED-SLASH 被捕获：`//admin` 在 nginx `merge_slashes on` 下合并、在关闭合并的后端上保留，代理保护判断与后端路由落点不一致，该攻击步是组合场景的一步迁移。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "tl"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "nginx.merge-slashes",
+        "nginx.proxy-pass-uri",
+        "servlet.path-processing"
+      ],
+      "source": "SecarchScenarioParserDifferential/TM.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-no-differential-bypass",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_no_differential_bypass",
+      "layer": "scenario",
+      "category": "authorization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "端到端（组合场景）：在严格三后端（nginx+Tomat/WSGI/net/http 对齐）部署上，任何可达状态下若某转发请求在后端视图受保护，则其在代理视图也受保护且资源 id 一致——跨后端解析差异不可能造成鉴权绕过。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat",
+        "A-VER-cpython",
+        "A-VER-go"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictJavaConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator",
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "nginx.proxy-pass-uri",
+        "servlet.path-processing",
+        "pep3333.path-info",
+        "go.servemux-1.22"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-no-route-confusion",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_no_route_confusion",
+      "layer": "scenario",
+      "category": "routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "端到端（组合场景）：严格三后端部署上，任何已记录路由的 `view` 与代理视图资源 id 一致——代理 location 匹配与后端路由不会因解码/合并差异错配。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat",
+        "A-VER-cpython",
+        "A-VER-go"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictGoConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "nginx.uri-vs-request-uri",
+        "nginx.merge-slashes",
+        "servlet.path-processing",
+        "pep3333.path-info",
+        "go.servemux-1.22"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-no-cache-confusion",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_no_cache_confusion",
+      "layer": "scenario",
+      "category": "cache",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "端到端（组合场景）：严格三后端部署上，若两个缓存操作在后端视图落到同一资源 id，则其缓存键相同——`$request_uri` 与解码路径差异不会造成同一资源多键/跨用户缓存。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "nginx.merge-slashes",
+        "nginx.uri-normalization",
+        "go.url-path"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-no-smuggling",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_no_smuggling",
+      "layer": "scenario",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "端到端（组合场景）：严格三后端部署上，任何已转发请求都不满足 `FramingConflict`（CL+TE 冲突）——代理与后端分帧语义一致，请求走私不可能。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy",
+        "A-TCB-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity"
+      ],
+      "requires": [
+        "http.rfc9110",
+        "http.rfc9112"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-normalize-idempotent",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_normalize_idempotent",
+      "layer": "scenario",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "端到端（组合场景）：严格三后端部署上，三个部署实例的代理视图对规范化都是幂等的——重复规范化不会产生第二解读。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "go.path-clean"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-canonical-agreement",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_canonical_agreement",
+      "layer": "scenario",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "端到端（组合场景）：严格三后端部署上，受保护代理视图与后端视图资源 id 一致——代理鉴权与后端路由看到同一规范化资源。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.uri-normalization",
+        "servlet.path-processing",
+        "pep3333.path-info"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-strict-java",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_java",
+      "layer": "scenario",
+      "category": "authorization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "Java(Tomcat) 后端专属：严格部署下 Java 槽位同时满足 `NoDifferentialBypass` 与 `NoRouteConfusion`——`%61dmin`/`;jsessionid` 类差异不能造成绕过或路由错配。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictJavaConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_backends_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "servlet.path-processing",
+        "tomcat.encoded-solidus",
+        "nginx.uri-normalization"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-strict-python",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_python",
+      "layer": "scenario",
+      "category": "routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "Python(WSGI) 后端专属：严格部署下 Python 槽位同时满足 `CanonicalAgreement` 与 `NoRouteConfusion`——WSGI 单次解码与合并斜杠语义与代理一致。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-VER-cpython"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictPythonConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_backends_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "pep3333.path-info",
+        "werkzeug.merge-slashes",
+        "nginx.uri-normalization"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-strict-go",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_go",
+      "layer": "scenario",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "Go(net/http) 后端专属：严格部署下 Go 槽位同时满足 `NormalizeIdempotent` 与 `NoDifferentialBypass`——`%252e%252e` 类双解码差异无法穿越。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-VER-go"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictGoConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_backends_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "go.servemux-1.22",
+        "go.url-path",
+        "go.path-clean"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-all-properties",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_all_properties",
+      "layer": "scenario",
+      "category": "threat-coverage",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "聚合端到端结论：严格三后端部署上，六类性质（鉴权绕过/路由混淆/缓存投毒/走私/幂等/视图一致）在三个后端上同时成立。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-MECH-canonicalization",
+        "A-CFG-http-proxy",
+        "A-VER-nginx",
+        "A-VER-tomcat",
+        "A-VER-cpython",
+        "A-VER-go",
+        "A-TCB-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechJ"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechP"
+        },
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMechG"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "http.rfc9110",
+        "http.rfc9112",
+        "nginx.uri-normalization",
+        "nginx.proxy-pass-uri",
+        "servlet.path-processing",
+        "pep3333.path-info",
+        "go.servemux-1.22"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-lax-bypass-witness",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness",
+      "layer": "scenario",
+      "category": "authorization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "反例（配置必要性）：`laxBackendDecodes`（nginx 原样转发 + Go 双层解码）下存在可达状态违反 `NoDifferentialBypass`——证明「严格配置」前提不可省。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "laxBackendDecodes"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.proxy-pass-uri",
+        "go.url-path"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-strict-bypass-unreachable",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_bypass_unreachable",
+      "layer": "scenario",
+      "category": "authorization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "可达性反例（负结论）：严格三后端实例下，不存在可达状态违反 Java 侧 `NoDifferentialBypass`——与 `lax_bypass_witness` 对照，说明结论依赖配置对齐。",
+      "assumptions": [
+        "A-THRESHOLD",
+        "A-DEPLOY-parser-differential",
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "strictJavaMechanismCorrect"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "strictJavaConfigMatches"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "coverage"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_bypass_unreachable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "nginx.uri-normalization",
+        "servlet.path-processing",
+        "go.path-clean"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-strict-smuggling-blocked",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_smuggling_blocked",
+      "layer": "scenario",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "可达性反例（负结论）：严格三后端实例下，CL+TE 冲突请求 `rawSmuggle` 永远不会出现在 Java 槽位已转发集合中——走私被机制契约拒绝。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-TCB-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "strictJavaMechanismCorrect"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_strict_smuggling_blocked",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity"
+      ],
+      "requires": [
+        "http.rfc9110",
+        "http.rfc9112"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-mechanism-necessity",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity",
+      "layer": "scenario",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "机制必要性（P2）：`looseFraming` 机制满足 `ConfigMatches` 但不满足 `MechanismCorrect`，且存在可达状态违反 `NoSmuggling`——证明 `hMech` 前提不可由配置对齐替代。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-TCB-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "looseFraming"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity"
+      ],
+      "requires": [
+        "http.rfc9110",
+        "http.rfc9112",
+        "nginx.uri-normalization"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-config-discriminator",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator",
+      "layer": "scenario",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "配置必要性（P2）：`laxBackendDecodes` 满足 `MechanismCorrect` 但不满足 `ConfigMatches`，且存在可达状态违反 `NoDifferentialBypass`——证明 `A-CFG-http-proxy` 前提不可省。",
+      "assumptions": [
+        "A-CFG-http-proxy",
+        "A-MECH-http-proxy"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "laxBackendDecodes"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "nginx.proxy-pass-uri",
+        "go.url-path",
+        "go.path-clean"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-premises-satisfiable",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "layer": "scenario",
+      "category": "threat-coverage",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "前提可满足性：存在机制/配置满足 `MechanismCorrect ∧ ConfigMatches`（适配器严格实例已证），且威胁模型覆盖组合场景迁移——排除前提空洞。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-THRESHOLD"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-THRESHOLD",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator"
+      ],
+      "requires": [
+        "uri.rfc3986",
+        "http.rfc9110",
+        "http.rfc9112"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "scenario.parser-differential-backends-satisfiable",
+      "theoremName": "SecarchScenarioParserDifferential.scenario_parser_differential_backends_satisfiable",
+      "layer": "scenario",
+      "category": "threat-coverage",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "三后端可满足性：Java/Python/Go 三个严格部署实例各自存在「机制正确 + 配置匹配」见证——端到端定理的前提在三个后端上均非空洞。",
+      "assumptions": [
+        "A-MECH-http-proxy",
+        "A-CFG-http-proxy",
+        "A-VER-tomcat",
+        "A-VER-cpython",
+        "A-VER-go"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-http-proxy",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-http-proxy",
+          "binder": "hCfg"
+        }
+      ],
+      "satisfiableBy": "SecarchScenarioParserDifferential.scenario_parser_differential_backends_satisfiable",
+      "discriminates": [
+        "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness"
+      ],
+      "requires": [
+        "servlet.path-processing",
+        "pep3333.path-info",
+        "go.servemux-1.22"
+      ],
+      "source": "SecarchScenarioParserDifferential/Scenario.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchScenarioParserDifferential.attack_closure_le_scenario_step": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.tm tl) → ∀ (s : SecarchScenarioParserDifferential.ScenarioState) (e : SecarchScenarioParserDifferential.ScenarioEvent) (s' : SecarchScenarioParserDifferential.ScenarioState), SecarchScenarioParserDifferential.AttackClosure tl s e s' → SecarchScenarioParserDifferential.ScenarioStep tl s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.attack_closure_nonempty": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.attack_closure_subset_step": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (e : SecarchScenarioParserDifferential.ScenarioEvent) (s' : SecarchScenarioParserDifferential.ScenarioState), SecarchScenarioParserDifferential.AttackClosure tl s e s' → SecarchScenarioParserDifferential.ScenarioStep tl s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.tm tl)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd01": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd01 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd02": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd02 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd03": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd03 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd04": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd04 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd05": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd05 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd06": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd06 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.captured_pd07": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd07 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_canonical_agreement": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCore.Invariant (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init (SecarchCanonicalization.CanonicalAgreement (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_config_matches_go": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_config_matches_java": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_config_matches_python": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_mechanism_correct_go": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_mechanism_correct_java": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_mechanism_correct_python": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_no_cache_confusion": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCore.Invariant (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init (SecarchCanonicalization.NoCacheConfusion (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_no_differential_bypass": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCore.Invariant (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init (SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_no_route_confusion": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCore.Invariant (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init (SecarchCanonicalization.NoRouteConfusion (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_no_smuggling": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCore.Invariant (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init (SecarchCanonicalization.NoSmuggling (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_normalize_idempotent": {
+      "type": "∀ (d : SecarchAdapterHttpProxy.Deployment), SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory → SecarchCore.Invariant (SecarchAdapterHttpProxy.deploymentMechanism d).step (SecarchAdapterHttpProxy.deploymentMechanism d).init (SecarchCanonicalization.NormalizeIdempotent (SecarchAdapterHttpProxy.deploymentMechanism d) d.toTheory)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_view_agreement_go": {
+      "type": "∀ (raw : SecarchCanonicalization.RawRequest), (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo).proxyView raw = (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo).backendView raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_view_agreement_java": {
+      "type": "∀ (raw : SecarchCanonicalization.RawRequest), (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).proxyView raw = (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava).backendView raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.component_view_agreement_python": {
+      "type": "∀ (raw : SecarchCanonicalization.RawRequest), (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython).proxyView raw = (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython).backendView raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.tm tl)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd01": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd01 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd02": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd02 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd03": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd03 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd04": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd04 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd05": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd05 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd06": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd06 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_pd07": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.specPd07 tl).toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_summary": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (spec : SecarchScenarioParserDifferential.ThreatSpec), spec ∈ SecarchScenarioParserDifferential.specs tl → SecarchCore.Captured (SecarchScenarioParserDifferential.ScenarioStep tl) spec.toVector",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_tm_length": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), (SecarchScenarioParserDifferential.tm tl).length = 7",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.coverage_tm_nonempty": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchScenarioParserDifferential.tm tl ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.entries_all_evidence_model": {
+      "type": "(SecarchScenarioParserDifferential.entries.all fun e => e.evidenceSubject == some SecarchCore.EvidenceSubject.model) = true",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.entries_all_modelChecked": {
+      "type": "(SecarchScenarioParserDifferential.entries.all fun e => match e.status with | SecarchCore.Status.modelChecked => true | x => false) = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioParserDifferential.entries_all_premises_nonempty": {
+      "type": "(SecarchScenarioParserDifferential.entries.all fun e => !e.premises.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.entries_all_reviewedAt": {
+      "type": "(SecarchScenarioParserDifferential.entries.all fun e => e.reviewedAt == \"2026-12-04\") = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.entries_all_satisfiableBy": {
+      "type": "(SecarchScenarioParserDifferential.entries.all fun e => e.satisfiableBy.isSome) = true",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.entries_length": {
+      "type": "SecarchScenarioParserDifferential.entries.length = 25",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.initialScenarioState_reachable": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.scenarioInit tl) SecarchScenarioParserDifferential.initialScenarioState",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.initialState_init": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchScenarioParserDifferential.scenarioInit tl SecarchScenarioParserDifferential.initialScenarioState",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pack_id": {
+      "type": "SecarchScenarioParserDifferential.pack.id = \"secarch-scenario-parser-differential\"",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.pack_license": {
+      "type": "SecarchScenarioParserDifferential.pack.license = \"MIT\"",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.pack_reviewedAt": {
+      "type": "SecarchScenarioParserDifferential.pack.reviewedAt = \"2026-12-04\"",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.pack_version": {
+      "type": "SecarchScenarioParserDifferential.pack.version = \"0.1.0\"",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.pd_tv01_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pd_tv02_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pd_tv03_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pd_tv04_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pd_tv05_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.looseFramingTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.looseFramingTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.looseFramingTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pd_tv06_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.pd_tv07_reachable": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.premiseIds_eq": {
+      "type": "SecarchScenarioParserDifferential.premiseIds = [\"A-THRESHOLD\", \"A-DEPLOY-parser-differential\", \"A-MECH-http-proxy\", \"A-MECH-canonicalization\", \"A-CFG-http-proxy\", \"A-VER-nginx\", \"A-VER-tomcat\", \"A-VER-cpython\", \"A-VER-go\", \"A-TCB-http-proxy\"]",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.premise_ids_nodup": {
+      "type": "SecarchScenarioParserDifferential.premiseIds.Nodup",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.premises_complete": {
+      "type": "(SecarchScenarioParserDifferential.premises.all fun p => !p.owner.isEmpty && !p.evidence.isEmpty && !p.validUntil.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.premises_cover_required_ids": {
+      "type": "([\"A-THRESHOLD\", \"A-DEPLOY-parser-differential\", \"A-MECH-http-proxy\", \"A-MECH-canonicalization\", \"A-CFG-http-proxy\", \"A-TCB-http-proxy\"].all fun id => decide (id ∈ SecarchScenarioParserDifferential.premiseIds)) = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.premises_have_component": {
+      "type": "(SecarchScenarioParserDifferential.premises.all fun p => p.component.isSome) = true",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.premises_have_ifFalse": {
+      "type": "(SecarchScenarioParserDifferential.premises.all fun p => !p.ifFalse.isEmpty) = true",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.premises_length": {
+      "type": "SecarchScenarioParserDifferential.premises.length = 10",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.rawCaseFold_target": {
+      "type": "SecarchScenarioParserDifferential.rawCaseFold.target = \"/ADMIN/%ef%bc%a1\"",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.reachable_go": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) {s : SecarchScenarioParserDifferential.ScenarioState}, SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.scenarioInit tl) s → SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism tl.go).step (SecarchAdapterHttpProxy.deploymentMechanism tl.go).init s.go",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.reachable_java": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) {s : SecarchScenarioParserDifferential.ScenarioState}, SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.scenarioInit tl) s → SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism tl.java).step (SecarchAdapterHttpProxy.deploymentMechanism tl.java).init s.java",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.reachable_mono": {
+      "type": "∀ {S E : Type} {step₁ step₂ : S → E → S → Prop} {init : S → Prop}, (∀ (s : S) (e : E) (s' : S), step₂ s e s' → step₁ s e s') → ∀ {s : S}, SecarchCore.Reachable step₂ init s → SecarchCore.Reachable step₁ init s",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.reachable_of_attack_closure": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) {s : SecarchScenarioParserDifferential.ScenarioState}, SecarchCore.Reachable (SecarchScenarioParserDifferential.AttackClosure tl) (SecarchScenarioParserDifferential.scenarioInit tl) s → SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.scenarioInit tl) s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.reachable_python": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) {s : SecarchScenarioParserDifferential.ScenarioState}, SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep tl) (SecarchScenarioParserDifferential.scenarioInit tl) s → SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism tl.python).step (SecarchAdapterHttpProxy.deploymentMechanism tl.python).init s.python",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_cacheGet_go": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (key : String) (raw : SecarchCanonicalization.RawRequest), key = SecarchAdapterHttpProxy.deploymentCacheKey tl.go raw → SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.go (SecarchCanonicalization.HttpEvent.cacheGet key raw)) { java := s.java, python := s.python, go := have __src := s.go; { proj := have __src := s.go.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := __src.forwarded, routes := __src.routes, cacheOps := { key := key, raw := raw } :: s.go.proj.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := __src.upstream, landed := __src.landed } }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_check_java": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (raw : SecarchCanonicalization.RawRequest), SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.java (SecarchCanonicalization.HttpEvent.check raw)) { java := have __src := s.java; { proj := have __src := s.java.proj; { arrived := __src.arrived, checks := { raw := raw, view := SecarchCanonicalization.normalize tl.java.proxyPolicy raw, allowed := SecarchAdapterHttpProxy.proxyAuthz tl.java s.java (SecarchCanonicalization.normalize tl.java.proxyPolicy raw) } :: s.java.proj.checks, forwarded := __src.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := __src.upstream, landed := __src.landed }, python := s.python, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_forward_go": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.proxyAuthz tl.go s.go (SecarchCanonicalization.normalize tl.go.proxyPolicy raw) = true → SecarchAdapterHttpProxy.deploymentFraming tl.go raw = SecarchCanonicalization.FramingVerdict.accept → SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.go (SecarchCanonicalization.HttpEvent.forward raw)) { java := s.java, python := s.python, go := have __src := s.go; { proj := have __src := s.go.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := raw :: s.go.proj.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := SecarchAdapterHttpProxy.upstreamOf tl.go raw :: s.go.upstream, landed := SecarchAdapterHttpProxy.landedOf tl.go raw :: s.go.landed } }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_forward_java": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.proxyAuthz tl.java s.java (SecarchCanonicalization.normalize tl.java.proxyPolicy raw) = true → SecarchAdapterHttpProxy.deploymentFraming tl.java raw = SecarchCanonicalization.FramingVerdict.accept → SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.java (SecarchCanonicalization.HttpEvent.forward raw)) { java := have __src := s.java; { proj := have __src := s.java.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := raw :: s.java.proj.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := SecarchAdapterHttpProxy.upstreamOf tl.java raw :: s.java.upstream, landed := SecarchAdapterHttpProxy.landedOf tl.java raw :: s.java.landed }, python := s.python, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_forward_python": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (raw : SecarchCanonicalization.RawRequest), SecarchAdapterHttpProxy.proxyAuthz tl.python s.python (SecarchCanonicalization.normalize tl.python.proxyPolicy raw) = true → SecarchAdapterHttpProxy.deploymentFraming tl.python raw = SecarchCanonicalization.FramingVerdict.accept → SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.python (SecarchCanonicalization.HttpEvent.forward raw)) { java := s.java, python := have __src := s.python; { proj := have __src := s.python.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := raw :: s.python.proj.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := SecarchAdapterHttpProxy.upstreamOf tl.python raw :: s.python.upstream, landed := SecarchAdapterHttpProxy.landedOf tl.python raw :: s.python.landed }, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_login_go": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState), SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.go SecarchCanonicalization.HttpEvent.login) { java := s.java, python := s.python, go := have __src := s.go; { proj := have __src := s.go.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := __src.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := true }, upstream := __src.upstream, landed := __src.landed } }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_login_java": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState), SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.java SecarchCanonicalization.HttpEvent.login) { java := have __src := s.java; { proj := have __src := s.java.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := __src.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := true }, upstream := __src.upstream, landed := __src.landed }, python := s.python, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_login_python": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState), SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.python SecarchCanonicalization.HttpEvent.login) { java := s.java, python := have __src := s.python; { proj := have __src := s.python.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := __src.forwarded, routes := __src.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := true }, upstream := __src.upstream, landed := __src.landed }, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_route_java": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (raw : SecarchCanonicalization.RawRequest), raw ∈ s.java.proj.forwarded → SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.java (SecarchCanonicalization.HttpEvent.route raw)) { java := have __src := s.java; { proj := have __src := s.java.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := __src.forwarded, routes := { raw := raw, view := SecarchCanonicalization.normalize tl.java.backendPolicy raw } :: s.java.proj.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := __src.upstream, landed := __src.landed }, python := s.python, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenarioStep_route_python": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple) (s : SecarchScenarioParserDifferential.ScenarioState) (raw : SecarchCanonicalization.RawRequest), raw ∈ s.python.proj.forwarded → SecarchScenarioParserDifferential.ScenarioStep tl s (SecarchScenarioParserDifferential.ScenarioEvent.python (SecarchCanonicalization.HttpEvent.route raw)) { java := s.java, python := have __src := s.python; { proj := have __src := s.python.proj; { arrived := __src.arrived, checks := __src.checks, forwarded := __src.forwarded, routes := { raw := raw, view := SecarchCanonicalization.normalize tl.python.backendPolicy raw } :: s.python.proj.routes, cacheOps := __src.cacheOps, framings := __src.framings, authed := __src.authed }, upstream := __src.upstream, landed := __src.landed }, go := s.go }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_all_properties": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) fun s => SecarchScenarioParserDifferential.noDifferentialBypassAll SecarchScenarioParserDifferential.strictTriple s ∧ SecarchScenarioParserDifferential.noRouteConfusionAll SecarchScenarioParserDifferential.strictTriple s ∧ SecarchScenarioParserDifferential.noCacheConfusionAll SecarchScenarioParserDifferential.strictTriple s ∧ SecarchScenarioParserDifferential.noSmugglingAll SecarchScenarioParserDifferential.strictTriple s ∧ SecarchScenarioParserDifferential.normalizeIdempotentAll SecarchScenarioParserDifferential.strictTriple s ∧ SecarchScenarioParserDifferential.canonicalAgreementAll SecarchScenarioParserDifferential.strictTriple s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_attack_closure_nonempty": {
+      "type": "∃ s e s', SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_backends_satisfiable": {
+      "type": "(∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg) ∧ (∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_canonical_agreement": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.canonicalAgreementAll SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_config_discriminator": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes) SecarchAdapterHttpProxy.laxBackendDecodes.toTheory ∧ ¬SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes) SecarchAdapterHttpProxy.laxBackendDecodes.toTheory ∧ ∃ s, SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes).step (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes).init s ∧ ¬SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes) SecarchAdapterHttpProxy.laxBackendDecodes.toTheory s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_initial_state_nonempty": {
+      "type": "∃ s, SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_lax_bypass_witness": {
+      "type": "∃ s, SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.laxTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.laxTriple) s ∧ ¬SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.laxBackendDecodes) SecarchAdapterHttpProxy.laxBackendDecodes.toTheory s.java",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_mechanism_necessity": {
+      "type": "(∃ cfg, SecarchCanonicalization.ConfigMatches (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming) cfg) ∧ ¬SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming) SecarchAdapterHttpProxy.looseFraming.toTheory ∧ ∃ s, SecarchCore.Reachable (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming).step (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming).init s ∧ ¬SecarchCanonicalization.NoSmuggling (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.looseFraming) SecarchAdapterHttpProxy.looseFraming.toTheory s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_no_cache_confusion": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.noCacheConfusionAll SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_no_differential_bypass": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.noDifferentialBypassAll SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_no_route_confusion": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.noRouteConfusionAll SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_no_smuggling": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.noSmugglingAll SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_normalize_idempotent": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.normalizeIdempotentAll SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_premises_satisfiable": {
+      "type": "(∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg) ∧ SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_strict_bypass_unreachable": {
+      "type": "¬∃ s, SecarchCore.Reachable (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s ∧ ¬SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory s.java",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_strict_go": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) fun s => SecarchCanonicalization.NormalizeIdempotent (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory s.go ∧ SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory s.go",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_strict_java": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) fun s => SecarchCanonicalization.NoDifferentialBypass (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory s.java ∧ SecarchCanonicalization.NoRouteConfusion (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory s.java",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_strict_python": {
+      "type": "SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictJava) SecarchAdapterHttpProxy.strictJava.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory → SecarchCanonicalization.MechanismCorrect (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictGo) SecarchAdapterHttpProxy.strictGo.toTheory → SecarchCore.ThreatModelCovers (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.tm SecarchScenarioParserDifferential.strictTriple) → SecarchCore.Invariant (SecarchScenarioParserDifferential.AttackClosure SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) fun s => SecarchCanonicalization.CanonicalAgreement (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory s.python ∧ SecarchCanonicalization.NoRouteConfusion (SecarchAdapterHttpProxy.deploymentMechanism SecarchAdapterHttpProxy.strictPython) SecarchAdapterHttpProxy.strictPython.toTheory s.python",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.scenario_parser_differential_strict_smuggling_blocked": {
+      "type": "∀ (s : SecarchScenarioParserDifferential.ScenarioState), SecarchCore.Reachable (SecarchScenarioParserDifferential.ScenarioStep SecarchScenarioParserDifferential.strictTriple) (SecarchScenarioParserDifferential.scenarioInit SecarchScenarioParserDifferential.strictTriple) s → ¬SecarchAdapterHttpProxy.rawSmuggle ∈ s.java.proj.forwarded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.specs_length": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), (SecarchScenarioParserDifferential.specs tl).length = 7",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.tm_length": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), (SecarchScenarioParserDifferential.tm tl).length = 7",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.tm_nonempty": {
+      "type": "∀ (tl : SecarchScenarioParserDifferential.DeploymentTriple), SecarchScenarioParserDifferential.tm tl ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.universalClosure_eq": {
+      "type": "∀ {S E : Type} (step : S → E → S → Prop), (fun s e s' => ∃ tv, tv ∈ [SecarchScenarioParserDifferential.universalThreat step] ∧ tv.attack s e s') = step",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchScenarioParserDifferential.universalThreat_captured": {
+      "type": "∀ {S E : Type} (step : S → E → S → Prop), SecarchCore.Captured step (SecarchScenarioParserDifferential.universalThreat step)",
+      "axioms": []
+    },
+    "SecarchScenarioParserDifferential.universalThreat_covers": {
+      "type": "∀ {S E : Type} (step : S → E → S → Prop), SecarchCore.ThreatModelCovers step [SecarchScenarioParserDifferential.universalThreat step]",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchScenarioParserDifferential.versionConstraints_length": {
+      "type": "SecarchScenarioParserDifferential.versionConstraints.length = 5",
+      "axioms": []
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:291b570f0be282ba4c9691c5c586d27630e5c506bded4f62c8e410120fd04b12",
+    "README.md": "sha256:db582c943d38c3b8cc5f54b19c6ec1e7ee74722470f28cd1099983c16c7acafc",
+    "SecarchScenarioParserDifferential.lean": "sha256:3a700e6a1a2e1d6013c3659cfbb8a300ed91e7a0c23b77f98021d69a4f9254c0",
+    "SecarchScenarioParserDifferential/Assumptions.lean": "sha256:baf780629c265dde79809f776004e88136aaf5fe64185f0f61cee741185310d7",
+    "SecarchScenarioParserDifferential/Coverage.lean": "sha256:74593f8f41a9ca8960e63eb8766ced63ca3d52653d806e6dc81c0541edbb949c",
+    "SecarchScenarioParserDifferential/Pack.lean": "sha256:3193309175ba73459b554be019f215b81fc682155fba6e46deb99ca6739b627d",
+    "SecarchScenarioParserDifferential/Scenario.lean": "sha256:d7b92bb81d4defd4af55e727d50d561187c742cd36d68ecac373ad25a452801c",
+    "SecarchScenarioParserDifferential/Standard.lean": "sha256:509d131f3ee6e3ff318d2e02c145d7c9c6cff61fa19c2ef4d22dad5687d88fd4",
+    "SecarchScenarioParserDifferential/TM.lean": "sha256:22a26f4b440fa62acd6f2e1224fefe194c3e260f5e7deb6979eba86de42e8a74",
+    "lake-manifest.json": "sha256:cc493f6f6a8277a7c0ee3b10c73f2c65e2c9fdb919e50edeeac0c4147085c408",
+    "lakefile.toml": "sha256:9cd76f0aa3954ead8c247aa9a728b65fc745c9be711766327a360eb894ef390e",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-06T20:42:53+08:00"
+}

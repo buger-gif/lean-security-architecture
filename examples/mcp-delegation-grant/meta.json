@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "case_id": "mcp-delegation-grant",
+  "title": "MCP 委托授权边界评审",
+  "owner": "security-architecture",
+  "created_at": "2026-12-06",
+  "updated_at": "2026-12-06",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "pilot",
+  "decision_grade": "B",
+  "deficit": [
+    {
+      "gap": "A-01：Hub 按 sub 签发 token 且 aud 绑定真实接收方的证据缺失（设计走读，无配置 hash/代码路径/评审记录）",
+      "owner": "AI 平台负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "token 签发配置 hash、代码路径与架构评审记录"
+    },
+    {
+      "gap": "A-02：各 Server 是否校验 aud 并拒绝不匹配，仅抽样阅读参考实现，未逐家核查",
+      "owner": "各 Server Owner",
+      "due": "2027-03-31",
+      "closing_evidence": "逐家配置 hash + 抽样测试记录"
+    },
+    {
+      "gap": "A-03：grant 目录四眼变更与 subject→grant 可审计性未落地",
+      "owner": "安全运营负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "四眼变更记录 + 审计抽样报告"
+    },
+    {
+      "gap": "A-04：Server 是否拒绝 delegated = true 未逐家核查",
+      "owner": "各 Server Owner",
+      "due": "2027-03-31",
+      "closing_evidence": "逐家实现核查记录与拒绝转发测试"
+    },
+    {
+      "gap": "A-05：工具目录版本快照与 diff 机制未建立",
+      "owner": "平台团队负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "目录快照工件 + 变更 diff 流程"
+    },
+    {
+      "gap": "A-06：确认流程不可代批与抽检机制未落地",
+      "owner": "各业务线负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "代批检测规则 + 抽检报告"
+    },
+    {
+      "gap": "A-07：调用日志保留 ≥180 天与可回溯性仅部分核查",
+      "owner": "安全运营负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "日志保留策略截图 + 回溯演练记录"
+    },
+    {
+      "gap": "A-08：第三方 Server 上架评审政策未执行",
+      "owner": "采购负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "上架评审记录与供应商清单"
+    },
+    {
+      "gap": "D-09：净收益未测量（无真实流量下的拒绝率、误拦率与延迟数据）",
+      "owner": "安全架构负责人",
+      "due": "2027-03-31",
+      "closing_evidence": "试点流量统计、拒绝率/误拦率/延迟报告"
+    }
+  ],
+  "coverage": {
+    "modeled": 4,
+    "total": 10,
+    "vectors": "examples/mcp-delegation-grant/vectors/mcp-threats.yaml",
+    "out_of_scope": [
+      "V5-third-party-server-supply-chain",
+      "V6-server-version-drift",
+      "V7-tool-description-injection",
+      "V8-approval-proxy-fatigue",
+      "V9-direct-stdio-bypass",
+      "V10-malicious-server-param-exfil"
+    ],
+    "measured": false
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "decision.md",
+    "lean/Contract.lean",
+    "lean/Proof.lean",
+    "lean/lakefile.toml",
+    "lean/lean-toolchain",
+    "README.md",
+    "vectors/mcp-threats.yaml"
+  ],
+  "lean_proof": true,
+  "adaptive": {
+    "required": true,
+    "threat_scenarios": [
+      "mcp-delegation"
+    ],
+    "claims": [
+      {
+        "id": "claim-1",
+        "statement": "在 Mcp 判定模型内，check 返回 allow 蕴含 subject = grantOwner；subject ≠ grantOwner 时返回 deny。grant 归属由请求字段自报，目录绑定与 Server 自身权限不在模型。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "Mcp.grant_owner_bound",
+        "evidence": "lean/Proof.lean 定理 Mcp.grant_owner_bound、Mcp.subject_binding；lake build 通过（2026-12-06）；公理仅 propext",
+        "bypass_cost": {
+          "floor": "0.5 人日（设计估算；需先取得 grant 目录写权限）",
+          "slope": "每增加 1 个委托链节点约 +0.1 人日（设计估算）",
+          "half_life": "9 个月（目录每日变更，设计估算）",
+          "assumption_failure_cost": "A-01/A-03 失效时门①仅剩字段自检，claim-1 降为 asserted，decision 退回 defer",
+          "maintenance_cost": "2 人月/年（估算）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "AI 平台负责人"
+      },
+      {
+        "id": "claim-2",
+        "statement": "在 Mcp 判定模型内，check 返回 allow 蕴含 audience = receiver；audience ≠ receiver 时返回 deny。真实 token 的 aud 来源与 Server 逐家校验行为不在模型。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "Mcp.audience_bound",
+        "evidence": "lean/Proof.lean 定理 Mcp.audience_bound、Mcp.audience_binding；lake build 通过（2026-12-06）",
+        "bypass_cost": {
+          "floor": "0.3 人日（设计估算；需在 TTL 内完成重放）",
+          "slope": "每多 1 个可调用 Server 增加 1 个可复用 token 候选（设计估算）",
+          "half_life": "15 分钟（TTL 假设）",
+          "assumption_failure_cost": "A-02 失效时门②退化为字段自报，claim-2 降为 asserted",
+          "maintenance_cost": "1 人月/年（估算）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "各 Server Owner"
+      },
+      {
+        "id": "claim-3",
+        "statement": "在 Mcp 判定模型内，check 返回 allow 蕴含 delegated = false；delegated = true 时返回 deny。Hub/Server 是否真实拒绝转发不在模型。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "Mcp.not_delegated_of_allow",
+        "evidence": "lean/Proof.lean 定理 Mcp.not_delegated_of_allow、Mcp.passthrough_denied；lake build 通过（2026-12-06）",
+        "bypass_cost": {
+          "floor": "0.3 人日（设计估算）",
+          "slope": "每多一条转发链约 +0.1 人日（设计估算）",
+          "half_life": "6 个月（生态实现差异，设计估算）",
+          "assumption_failure_cost": "A-04 失效时门③失效，claim-3 降为 asserted",
+          "maintenance_cost": "1 人月/年（估算）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "各 Server Owner"
+      },
+      {
+        "id": "claim-4",
+        "statement": "在 Mcp 判定模型内，allow 蕴含 permitted (grantOf subject) effect = true 且 depth ≤ maxDepth；grant 目录内容、工具真实能力与参数到 effect 的映射不在模型。",
+        "control_class": "hybrid",
+        "assurance_state": "evidenced",
+        "theorem": "Mcp.effect_bounded",
+        "evidence": "lean/Proof.lean 定理 Mcp.effect_bounded、Mcp.no_ambient、Mcp.delegation_depth；依赖 A-03（E0）",
+        "bypass_cost": {
+          "floor": "1.5 人日（设计估算）",
+          "slope": "每新增 1 个工具面约 +0.2 人日（设计估算）",
+          "half_life": "6 个月（工具目录演进，设计估算）",
+          "assumption_failure_cost": "A-03 失效时 grant 目录不可信，门④无意义，claim-4 降为 asserted",
+          "maintenance_cost": "2 人月/年（估算）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "安全运营负责人"
+      },
+      {
+        "id": "claim-5",
+        "statement": "威胁向量清单 10 条中 4 条在 Lean 判定模型内有对应定理（V1–V4，其中 V1、V4 为部分建模），6 条未建模（V5–V10）由残余风险承担；本维度未实测，不得引用为拦截率。",
+        "control_class": "empirical",
+        "assurance_state": "evidenced",
+        "denominator": {
+          "scope_hash": "f6d78b562f05dc7159fd48df27edcec0e72a0ab51a3dae042dc149b55137585d",
+          "n": 10,
+          "k": 4
+        },
+        "evidence": "vectors/mcp-threats.yaml sha256=f6d78b562f05dc7159fd48df27edcec0e72a0ab51a3dae042dc149b55137585d；清单 10 条中 4 条 modeled（V1/V4 标 partial: true）；check_case PASS「meta.coverage modelled=4 total=10 is consistent」；coverage.py --check 因 measured=false 按「not measured (skipped)」处理，不引用拦截率；无真实流量实测。",
+        "bypass_cost": {
+          "floor": "1 人日（构造 1 条未建模向量的回放，设计估算）",
+          "slope": "每新增 1 条未建模向量约 +0.5 人日（设计估算）",
+          "half_life": "6 个月（向量清单与规范演进，设计估算）",
+          "assumption_failure_cost": "向量清单失准时分母失效，覆盖率不可复算，claim-5 降为 asserted",
+          "maintenance_cost": "0.5 人月/年（估算）"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "安全运营负责人"
+      }
+    ],
+    "response": {
+      "mttd_p90": "15 分钟（设计目标，未演练；SIEM 检测越权调用）",
+      "mttc_p90": "5 分钟（撤销授予/杀会话；设计目标，未演练）",
+      "rollback_p90": "5 分钟（撤销授予并回退策略版本）",
+      "kill_switch_tested_at": "未演练；计划 2027-03-31 前演练"
+    },
+    "acceptance": {
+      "owner": "AI 平台负责人（待签署）",
+      "limit": "仅限已纳管 3 个 Server 的 pilot；单起残余损失 ≤¥80 万、年累计 ≤¥200 万",
+      "expiry": "2027-03-31",
+      "compensating": "出口网关、SIEM、日志保留 180 天、季度复审、kill switch 演练"
+    }
+  },
+  "light": false,
+  "notes": "第 1 轮红队返工：decision 由 go-with-controls 改为 pilot（B 档合规）；净收益改未测量；claims 收紧为模型内陈述；覆盖分母改 4/10 并标 measured=false；§0 恢复标题并压入预算。 第 2 轮红队后补 meta.coverage.measured=false、threat_scenarios=mcp-delegation，按 10 向量（4 建模/2 部分建模/6 未建模）冻结 sha256=f6d78b562f05dc7159fd48df27edcec0e72a0ab51a3dae042dc149b55137585d。"
+}

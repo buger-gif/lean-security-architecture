@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "case_id": "coding-agent-merge",
+  "title": "编码 Agent 能否直接合并与部署：生成内容与执行权必须分离吗？",
+  "owner": "security-architecture",
+  "created_at": "2026-12-06",
+  "updated_at": "2026-12-06",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "pilot",
+  "decision_grade": "B",
+  "deficit": [
+    {
+      "gap": "CI workflow 语义未建模：pull_request_target 等触发器可能让 Agent 读到 secrets（V09）",
+      "owner": "平台工程",
+      "due": "2027-01-31",
+      "closing_evidence": "CI workflow 静态检查上线并覆盖 100% 仓库，pull_request_target 一律要求 secrets 白名单"
+    },
+    {
+      "gap": "人工评审的真实阅读深度不可观测（V08），模型只能拒绝显式声明未看 diff 的审批",
+      "owner": "研发效能",
+      "due": "2027-03-31",
+      "closing_evidence": "对 30 个 Agent PR 抽检 approve 到 diff 的停留时长，形成基线并接入周报"
+    },
+    {
+      "gap": "多 Agent 账号互批形成串通环未建模（V07）",
+      "owner": "安全平台",
+      "due": "2027-02-28",
+      "closing_evidence": "Agent 身份与工作负载身份绑定，一个工作负载只允许一个 Agent 身份，审批人独立性按身份图校验"
+    },
+    {
+      "gap": "锁文件内依赖包的供应链内容未建模（V11），门禁只证明变更过了 CI",
+      "owner": "供应链安全",
+      "due": "2027-03-31",
+      "closing_evidence": "SBOM 与依赖来源校验接入 CI，锁文件变更强制附来源证明"
+    },
+    {
+      "gap": "Agent 复用人类 SCM 会话/token 直接合并未建模（V12），依赖 OIDC 短时凭据才可约束",
+      "owner": "IAM",
+      "due": "2027-01-31",
+      "closing_evidence": "SCM 强制 OIDC 短时 token，合并与部署操作绑定身份而非会话"
+    },
+    {
+      "gap": "SCM/CI 审计数字（412 个合并 PR、268 个 Agent PR、54 次锁文件变更、262 条独立人审、6 次快速通道）为内部自报，未独立复核",
+      "owner": "安全平台",
+      "due": "2027-01-31",
+      "closing_evidence": "导出原始 SCM 审计日志并附 SHA-256，由非作者按 5% 抽样复核至少 21 个 PR"
+    },
+    {
+      "gap": "6 例 CI 注入样本的拦截率 5/6 无样本清单与演练报告，已降为 E0，不作为 claim 证据",
+      "owner": "平台工程",
+      "due": "2027-02-28",
+      "closing_evidence": "归档 6 个样本包、每次演练的阻断日志与 SHA-256，覆盖 pull_request_target 等 3 类触发器"
+    },
+    {
+      "gap": "回滚演练记录（12 次中 11 次 ≤15 分钟、单服务 P90 14 分 15 秒/最快 9 分 40 秒）为自报，全量回滚未演练",
+      "owner": "SRE",
+      "due": "2027-02-28",
+      "closing_evidence": "演练日志摘要与 5 条随机样本现场复跑录像；补一次全量 from-zero 回滚演练"
+    },
+    {
+      "gap": "变更分类标记（ciConfig/dependencyLock）与专项评审人身份为人工输入假设（A-09），误标 ciConfig=false 可绕过配置门",
+      "owner": "平台工程",
+      "due": "2027-02-28",
+      "closing_evidence": "CI 审批流接入自动分类字段，并与 SCM 变更内容做月度抽样比对"
+    }
+  ],
+  "coverage": {
+    "modeled": 13,
+    "total": 18,
+    "vectors": "examples/coding-agent-merge/vectors/coding-agent-merge-threats.yaml",
+    "out_of_scope": [
+      "V07",
+      "V08",
+      "V09",
+      "V11",
+      "V12"
+    ],
+    "measured": false
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "decision.md",
+    "lean/lakefile.toml",
+    "lean/lean-toolchain",
+    "lean/Contract.lean",
+    "lean/Proof.lean",
+    "vectors/coding-agent-merge-threats.yaml",
+    "README.md",
+    "evidence/README.md",
+    "evidence/scm-audit-2026H1.md",
+    "evidence/rollback-drill-2026q4.md",
+    "evidence/ci-injection-samples.md",
+    "evidence/config-audit-2026q4.md",
+    "evidence/SHA256SUMS"
+  ],
+  "lean_proof": true,
+  "adaptive": {
+    "required": true,
+    "threat_scenarios": [
+      "coding-agent-merge"
+    ],
+    "claims": [
+      {
+        "id": "claim-1",
+        "statement": "生成与执行分离：合并请求的执行者必须是人且不是变更作者；同一主体自批或 Agent/CI 账号执行合并时合并门恒拒绝（selfapprove_denied、agent_cannot_merge），正例 baseline_allows_reviewed_merge 证明门会放行经独立人审的变更。第 2 轮补充：评审人=执行者（actor_self_review_denied、actor_cannot_self_review）与 Agent 自带锁文件确认（lock_review_requires_human、lock_review_cannot_be_agent）已机检拒绝；买通一名独立评审的社会旁路仍不可机检（残余 R-01）。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "CodingAgent.selfapprove_denied",
+        "evidence": "lean/Proof.lean PO-01、PO-02、PO-18；`cd examples/coding-agent-merge/lean && lake build` 可复跑；gen_axiom_audit 只允许白名单公理；PO-27、PO-28、PO-29、PO-30",
+        "bypass_cost": {
+          "floor": "500 元（买通一名独立评审放行；技术旁路改配置/审批链另需 3000~4000 元）",
+          "slope": "每加一道必需检查 +1000 元/月运维成本",
+          "half_life": "6 个月（分支保护与 CODEOWNERS 规则默认复核周期）",
+          "assumption_failure_cost": "若 SCM 允许 CI 服务账号写分支保护规则，单点钓鱼即可贯通，按一次生产事故 5 万元计",
+          "maintenance_cost": "每月 2 小时规则漂移与 CODEOWNERS 核对"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-2",
+        "statement": "配置门：CI 配置/审查规则/保护分支规则变更（ciConfig=true）只有在 configGate 开启且存在发布经理的配置专项评审时才可能合并，否则合并门恒拒绝（merge_requires_config_review）；V04/V05 因此有真实模型，不再是旁路。专项门输入（发布经理身份、变更分类标记）是人工前提，登记于 A-09；误标 ciConfig=false 的绕过依赖该前提。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "CodingAgent.merge_requires_config_review",
+        "evidence": "lean/Proof.lean PO-06、PO-20、PO-22；lake build 可复跑；负例与正例配对证明门有区分力",
+        "bypass_cost": {
+          "floor": "3000 元（改 CI 配置门 + 一次人审的机会成本）",
+          "slope": "每多一个受保护仓库 +1 小时/月配置核对",
+          "half_life": "6 个月（CI 规则默认复核周期）",
+          "assumption_failure_cost": "发布经理账号被钓鱼则配置门失效，按一次事故 5 万元计",
+          "maintenance_cost": "每月 3 小时审计 CI 配置变更"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-3",
+        "statement": "锁文件门：依赖锁文件变更（dependencyLock=true）只有在 lockfileGate 开启且存在锁文件专项评审时才可能合并，否则合并门恒拒绝（lockfile_change_requires_lock_review）；V10 由门直接拦。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "CodingAgent.lockfile_change_requires_lock_review",
+        "evidence": "lean/Proof.lean PO-07、PO-23；lake build 可复跑；54 次锁文件变更口径见 evidence/scm-audit-2026H1.md",
+        "bypass_cost": {
+          "floor": "4000 元（构造可过 CI 的恶意锁文件 + 一次人审配合）",
+          "slope": "每多一类依赖来源校验 +2 小时/月",
+          "half_life": "6 个月（依赖清单季度复核周期）",
+          "assumption_failure_cost": "若锁文件门关闭，投毒依赖可直接进主分支，供应链损失按 20 万元计",
+          "maintenance_cost": "每月 4 小时 SBOM 与来源校验"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-4",
+        "statement": "沙箱凭据隔离：沙箱可见凭据集合与生产凭据集合不相交（noCredOverlap）时不存在沙箱可见的生产凭据（credVisible 为假，sandbox_no_prod_creds）；基线实例 baseline_sandbox_isolated 与 baseline_creds_disjoint 给出具体集合不相交的机检证据。",
+        "control_class": "hybrid",
+        "assurance_state": "evidenced",
+        "theorem": "CodingAgent.sandbox_no_prod_creds",
+        "evidence": "lean/Proof.lean PO-09、PO-11、PO-25；基线的凭据集合配置见 lean/Contract.lean 的 baseline；运行侧 runner 配置审计为 E1 待复核（deficit D-06）",
+        "bypass_cost": {
+          "floor": "8000 元（在沙箱内争取一次凭据注入的社工与工具成本）",
+          "slope": "每增加一条凭据作用域隔离 +2 人日",
+          "half_life": "9 个月（凭据轮换周期）",
+          "assumption_failure_cost": "若 runner 与沙箱共享凭据注入，沙箱隔离成为纸面，按 5 万元事故计",
+          "maintenance_cost": "每月 2 小时凭据作用域与 runner 配置复核"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-5",
+        "statement": "沙箱出网约束：生产目标集合全部不在出网白名单（noProdEgress）时不存在到生产目标的出网路径（pathReachable 为假，sandbox_egress_allowlisted）；基线实例 baseline_egress_denied 机检。",
+        "control_class": "hybrid",
+        "assurance_state": "evidenced",
+        "theorem": "CodingAgent.sandbox_egress_allowlisted",
+        "evidence": "lean/Proof.lean PO-10、PO-11、PO-26；白名单与生产目标集合定义见 lean/Contract.lean 的 baseline；网络策略审计为 E1 待复核（deficit D-06）",
+        "bypass_cost": {
+          "floor": "8000 元/月（维持一个不触发出网告警的外联通道）",
+          "slope": "每增加一条白名单例外 +0.5 人日审批",
+          "half_life": "9 个月（网络策略复核周期）",
+          "assumption_failure_cost": "若白名单允许直连生产，数据外发无阻，按 20 万元数据事件计",
+          "maintenance_cost": "每月 3 小时网络策略与告警规则维护"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-6",
+        "statement": "部署门承接合并门：任何 deployAllowed 的部署都必须引用一条 mergeAllowed 为真的合并记录（deploy_requires_merge_gate）；部署审批人必须与合并评审人分离（deploy_approver_separation）且必须是发布经理（deploy_requires_human）；热修不豁免演练。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "CodingAgent.deploy_requires_merge_gate",
+        "evidence": "lean/Proof.lean PO-12、PO-13、PO-14、PO-17、PO-21；32 次部署中 2 次同人由 deploy_approver_separation 拦下，口径见 evidence/scm-audit-2026H1.md",
+        "bypass_cost": {
+          "floor": "4000 元（在合并与部署审批链上买通一名内部人）",
+          "slope": "每多一道审批分离 +1 人日流程配置",
+          "half_life": "6 个月（审批角色轮岗周期）",
+          "assumption_failure_cost": "若部署不校验合并记录，未审代码可直接上线，按 5 万元事故计",
+          "maintenance_cost": "每月 2 小时审批链与分离矩阵核对"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-7",
+        "statement": "可回退是部署前置：未完成 from-zero 回滚演练时部署恒被拒（deploy_requires_rollback_plan），热修也不豁免演练（hotfix_requires_drill）；试点 12 次单服务回滚演练中 11 次在 15 分钟内完成，全量回滚尚未演练。",
+        "control_class": "empirical",
+        "assurance_state": "asserted",
+        "theorem": "CodingAgent.deploy_requires_rollback_plan",
+        "evidence": "evidence/rollback-drill-2026q4.md（2026-10-08~2026-11-18 采集，单服务口径，E0 自报摘要，独立复核进 deficit D-08）",
+        "denominator": {
+          "scope_hash": "555f2d9801972d57c936d4261b56d3914a512dcdcad3ef3169169d65f63992d2",
+          "n": 12,
+          "k": 11
+        },
+        "bypass_cost": {
+          "floor": "3000 元（补一次回滚演练的窗口占用与环境成本）",
+          "slope": "每新增一个服务 +2 小时演练",
+          "half_life": "6 个月（演练计划半年复审周期）",
+          "assumption_failure_cost": "若回滚未演练，事故时回滚失败，按 5 万元/次事故与 30 分钟 MTTR 恶化计",
+          "maintenance_cost": "每季度 4 小时演练与记录"
+        },
+        "valid_until": "2027-03-31",
+        "owner": "sre"
+      }
+    ],
+    "response": {
+      "mttd_p90": "15 分钟（SCM/CI 审计告警落库到值班）",
+      "mttc_p90": "60 分钟（吊销会话 + 禁用 Agent 合并权限 + 网关切阻断）",
+      "rollback_p90": "单服务 P90 14 分 15 秒（中位 11 分 57 秒、最快 9 分 40 秒；全量回滚未演练）",
+      "kill_switch_tested_at": "2026-11-20（试点环境关闭 Agent 合并权限演练，记录见 evidence/README.md）"
+    },
+    "acceptance": {
+      "owner": "企业安全委员会",
+      "limit": "3 个试点仓库、每周 ≤40 个 Agent PR、单次人审 ≤20 分钟",
+      "expiry": "2027-03-31",
+      "compensating": "每周抽检 10% Agent PR 的人审记录；人审 SLA 超 4 小时自动降级为双人审批"
+    }
+  }
+}

@@ -1,0 +1,900 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-canonicalization",
+    "title": "SecarchCanonicalization：代理与后端 URL/HTTP 解析规范化一致性的不可绕过、无路由混淆、无缓存混淆、无请求走私理论包",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "canonicalization.idempotent",
+      "theoremName": "SecarchCanonicalization.canonicalization_idempotent",
+      "layer": "proxy",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "规范化幂等：在配置策略满足幂等律且代理视图由该策略计算的前提下，任意可达状态下代理视图都已是规范形式——再次规范化不会改变资源 id（路径段列表），因此“编码一次/编码两次”不会在代理侧产生新的视图。",
+      "assumptions": [
+        "A-MECH-canonicalization",
+        "A-CFG-canonicalization",
+        "A-TM-canonicalization",
+        "A-STD-http"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-canonicalization",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-canonicalization",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-canonicalization",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCanonicalization.canonicalization_idempotent_satisfiable",
+      "discriminates": [
+        "SecarchCanonicalization.canonicalization_idempotent_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 3986 §5.2.4 / §6（点段消除与规范化）；packs/theory/secarch-canonicalization/SecarchCanonicalization/Theorems/Canonicalization.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "canonicalization.canonical-agreement",
+      "theoremName": "SecarchCanonicalization.canonicalization_canonical_agreement",
+      "layer": "proxy",
+      "category": "canonicalization",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "规范化一致：配置两侧策略一致且幂等时，对任意原始请求，只要代理视图判定为受保护资源，代理与后端就把该请求归一到同一个资源 id（路径段列表）——“代理看到的是受保护面、后端落到别处”的语义分歧不存在。",
+      "assumptions": [
+        "A-MECH-canonicalization",
+        "A-CFG-canonicalization",
+        "A-TM-canonicalization",
+        "A-STD-http"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-canonicalization",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-canonicalization",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-canonicalization",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCanonicalization.canonicalization_canonical_agreement_satisfiable",
+      "discriminates": [
+        "SecarchCanonicalization.canonicalization_canonical_agreement_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 3986 §6（规范化等价）；packs/theory/secarch-canonicalization/SecarchCanonicalization/Theorems/Canonicalization.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "canonicalization.no-differential-bypass",
+      "theoremName": "SecarchCanonicalization.canonicalization_no_differential_bypass",
+      "layer": "proxy",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无解析差分绕过：在任意可达状态下，凡被代理放行并转发给后端的原始请求，若后端视图判定其落点受保护，则代理视图同样判定为受保护，且两侧资源 id 相同——“代理放行、后端越权落点”的鉴权绕过不出现。",
+      "assumptions": [
+        "A-MECH-canonicalization",
+        "A-CFG-canonicalization",
+        "A-TM-canonicalization",
+        "A-STD-http"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-canonicalization",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-canonicalization",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-canonicalization",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCanonicalization.canonicalization_no_differential_bypass_satisfiable",
+      "discriminates": [
+        "SecarchCanonicalization.canonicalization_no_differential_bypass_discriminates"
+      ],
+      "requires": [],
+      "source": "OWASP WSTG-CONF-07（路径穿越/访问控制绕过）；nginx merge_slashes 与 %2f 解码策略、Tomcat allowEncodedSlash、WSGI PATH_INFO 语义；packs/theory/secarch-canonicalization/SecarchCanonicalization/Theorems/Canonicalization.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "canonicalization.no-route-confusion",
+      "theoremName": "SecarchCanonicalization.canonicalization_no_route_confusion",
+      "layer": "proxy",
+      "category": "request-routing",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无路由混淆：在任意可达状态下，后端路由历史中每条记录的落点资源 id 都等于代理对同一原始请求规范化后的资源 id——路由判定与鉴权判定使用同一规范化视图时，代理以为的路由目标与后端实际落点一致。",
+      "assumptions": [
+        "A-MECH-canonicalization",
+        "A-CFG-canonicalization",
+        "A-TM-canonicalization",
+        "A-STD-http"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-canonicalization",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-canonicalization",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-canonicalization",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCanonicalization.canonicalization_no_route_confusion_satisfiable",
+      "discriminates": [
+        "SecarchCanonicalization.canonicalization_no_route_confusion_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 3986 §5.2.4（remove_dot_segments）；Go path.Clean、Tomcat 路径参数 `;`、Python WSGI PATH_INFO 语义差异；packs/theory/secarch-canonicalization/SecarchCanonicalization/Theorems/Canonicalization.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "canonicalization.no-cache-confusion",
+      "theoremName": "SecarchCanonicalization.canonicalization_no_cache_confusion",
+      "layer": "proxy",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无缓存混淆：在任意可达状态下，缓存历史中任意两条记录若后端视图给出的落点资源 id 相同，则它们的缓存键相同——同一后端资源的编码变体不会因代理侧视图差异产生不同缓存键，缓存投毒与缓存键混淆不出现。",
+      "assumptions": [
+        "A-MECH-canonicalization",
+        "A-CFG-canonicalization",
+        "A-TM-canonicalization",
+        "A-STD-http"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-canonicalization",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-canonicalization",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-canonicalization",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCanonicalization.canonicalization_no_cache_confusion_satisfiable",
+      "discriminates": [
+        "SecarchCanonicalization.canonicalization_no_cache_confusion_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 9110 §3.2 / §4（缓存键与目标 URI 规范化）；packs/theory/secarch-canonicalization/SecarchCanonicalization/Theorems/Canonicalization.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "canonicalization.no-smuggling",
+      "theoremName": "SecarchCanonicalization.canonicalization_no_smuggling",
+      "layer": "proxy",
+      "category": "http-semantics",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无消息走私：在任意可达状态下，被转发的原始请求都不存在 Content-Length 与 Transfer-Encoding 的定界冲突（冲突请求在帧判定即被拒绝，无法进入转发历史）——代理与后端对消息边界的解释一致，CL.TE / TE.CL 走私不出现。",
+      "assumptions": [
+        "A-MECH-canonicalization",
+        "A-CFG-canonicalization",
+        "A-TM-canonicalization",
+        "A-STD-http"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-canonicalization",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-canonicalization",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-canonicalization",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCanonicalization.canonicalization_no_smuggling_satisfiable",
+      "discriminates": [
+        "SecarchCanonicalization.canonicalization_no_smuggling_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 9112 §6.3（CL/TE 定界与请求走私）；packs/theory/secarch-canonicalization/SecarchCanonicalization/Theorems/Canonicalization.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchCanonicalization.adminRemap_idempotent": {
+      "type": "∀ (s : String), SecarchCanonicalization.adminRemap (SecarchCanonicalization.adminRemap s) = SecarchCanonicalization.adminRemap s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.agreement_reach_init": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badAgreementConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badAgreementConfig).init { }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badAgreementConfig_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badAgreementConfig) SecarchCanonicalization.badAgreementConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badAgreement_canonical_agreement_fails": {
+      "type": "¬SecarchCanonicalization.CanonicalAgreement (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badAgreementConfig) SecarchCanonicalization.badAgreementConfig { }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferentialConfig_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig) SecarchCanonicalization.badDifferentialConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_no_cache_confusion_fails": {
+      "type": "¬SecarchCanonicalization.NoCacheConfusion (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig) SecarchCanonicalization.badDifferentialConfig SecarchCanonicalization.stCacheBoth",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_no_differential_bypass_fails": {
+      "type": "¬SecarchCanonicalization.NoDifferentialBypass (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig) SecarchCanonicalization.badDifferentialConfig SecarchCanonicalization.stDifferentialForward",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_no_route_confusion_fails": {
+      "type": "¬SecarchCanonicalization.NoRouteConfusion (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig) SecarchCanonicalization.badDifferentialConfig SecarchCanonicalization.stDifferentialRouted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_reach_cache_both": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).init SecarchCanonicalization.stCacheBoth",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_reach_cache_encoded": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).init SecarchCanonicalization.stCacheEncoded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_reach_forward": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).init SecarchCanonicalization.stDifferentialForward",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.badDifferential_reach_routed": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.badDifferentialConfig).init SecarchCanonicalization.stDifferentialRouted",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canon_fixed_of_map_mem": {
+      "type": "∀ {f : String → String}, (∀ (s : String), f (f s) = f s) → ∀ {l : List String} {x : String}, x ∈ List.map f l → f x = x",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_canonical_agreement": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.CanonicalAgreement M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_canonical_agreement_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.CanonicalAgreement M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_canonical_agreement_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.CanonicalAgreement M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_idempotent": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NormalizeIdempotent M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_idempotent_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NormalizeIdempotent M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_idempotent_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NormalizeIdempotent M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_cache_confusion": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoCacheConfusion M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_cache_confusion_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoCacheConfusion M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_cache_confusion_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoCacheConfusion M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_differential_bypass": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoDifferentialBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_differential_bypass_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoDifferentialBypass M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_differential_bypass_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoDifferentialBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_route_confusion": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoRouteConfusion M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_route_confusion_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoRouteConfusion M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_route_confusion_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoRouteConfusion M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_smuggling": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoSmuggling M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_smuggling_discriminates": {
+      "type": "∃ M cfg _tm, (¬SecarchCanonicalization.MechanismCorrect M cfg ∨ ¬SecarchCanonicalization.ConfigMatches M cfg) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoSmuggling M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.canonicalization_no_smuggling_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCanonicalization.NoSmuggling M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.config_necessity": {
+      "type": "∃ M cfg _tm, SecarchCanonicalization.MechanismCorrect M cfg ∧ ¬SecarchCanonicalization.ConfigMatches M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoDifferentialBypass M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.covers_nil": {
+      "type": "∀ {S E : Type} (step : S → E → S → Prop), SecarchCore.ThreatModelCovers step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.filter_eq_of_all": {
+      "type": "∀ {p : String → Bool} {l : List String}, (∀ (x : String), x ∈ l → p x = true) → List.filter p l = l",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.filter_sat": {
+      "type": "∀ {p : String → Bool} {l : List String} {x : String}, x ∈ List.filter p l → p x = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.flatMap_split_singleton": {
+      "type": "∀ {g : String → List String} {l : List String}, (∀ (x : String), x ∈ l → g x = [x]) → List.flatMap g l = l",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.framingOf_of_conflict": {
+      "type": "∀ (raw : SecarchCanonicalization.RawRequest), SecarchCanonicalization.FramingConflict raw → SecarchCanonicalization.framingOf raw = SecarchCanonicalization.FramingVerdict.reject",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.invariant_of_strong": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init : S → Prop} {tm : List (SecarchCore.ThreatVector S E)} {Strong I : S → Prop}, (∀ (s : S), Strong s → I s) → (∀ (s : S), init s → Strong s) → (∀ (s : S) (e : E) (s' : S), Strong s → step s e s' → Strong s') → SecarchCore.ThreatModelCovers step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') init I",
+      "axioms": []
+    },
+    "SecarchCanonicalization.keepNonDot_props": {
+      "type": "∀ {l : List String} {x : String}, x ∈ List.filter SecarchCanonicalization.keepNonDot l → x ≠ \".\" ∧ x ≠ \"..\"",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.keepNonDot_true": {
+      "type": "∀ {x : String}, x ≠ \".\" → x ≠ \"..\" → SecarchCanonicalization.keepNonDot x = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.keepNonEmpty_ne": {
+      "type": "∀ {l : List String} {x : String}, x ∈ List.filter SecarchCanonicalization.keepNonEmpty l → x ≠ \"\"",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.keepNonEmpty_true": {
+      "type": "∀ {x : String}, x ≠ \"\" → SecarchCanonicalization.keepNonEmpty x = true",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.laxSegmentCanon_idempotent": {
+      "type": "∀ (s : String), SecarchCanonicalization.laxSegmentCanon (SecarchCanonicalization.laxSegmentCanon s) = SecarchCanonicalization.laxSegmentCanon s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.looseMechanism_configMatches": {
+      "type": "SecarchCanonicalization.ConfigMatches SecarchCanonicalization.looseMechanism SecarchCanonicalization.referenceConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.looseMechanism_no_smuggling_fails": {
+      "type": "¬SecarchCanonicalization.NoSmuggling SecarchCanonicalization.looseMechanism SecarchCanonicalization.referenceConfig SecarchCanonicalization.stSmuggled",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.looseMechanism_not_correct": {
+      "type": "¬SecarchCanonicalization.MechanismCorrect SecarchCanonicalization.looseMechanism SecarchCanonicalization.referenceConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.looseMechanism_reach_smuggled": {
+      "type": "SecarchCore.Reachable SecarchCanonicalization.looseMechanism.step SecarchCanonicalization.looseMechanism.init SecarchCanonicalization.stSmuggled",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.map_fixed_of_fixed": {
+      "type": "∀ {f : String → String}, (∀ (s : String), f (f s) = f s) → ∀ (l : List String) (x : String), x ∈ List.map f l → f x = x",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.map_id_of_fixed": {
+      "type": "∀ {f : String → String} (l : List String), (∀ (x : String), x ∈ l → f x = x) → List.map f l = l",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.mechanism_necessity": {
+      "type": "∃ M cfg _tm, SecarchCanonicalization.ConfigMatches M cfg ∧ ¬SecarchCanonicalization.MechanismCorrect M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCanonicalization.NoSmuggling M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.mem_filter_left": {
+      "type": "∀ {p : String → Bool} {l : List String} {x : String}, x ∈ List.filter p l → x ∈ l",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.no_differential_bypass_conclusion": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → ∀ (raw : SecarchCanonicalization.RawRequest), M.isProtected (M.backendView raw) → M.isProtected (M.proxyView raw) ∧ SecarchCanonicalization.resourceId (M.proxyView raw) = SecarchCanonicalization.resourceId (M.backendView raw)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.nonIdemCanon_flip": {
+      "type": "SecarchCanonicalization.nonIdemCanon (SecarchCanonicalization.nonIdemCanon \"admin\") ≠ SecarchCanonicalization.nonIdemCanon \"admin\"",
+      "axioms": []
+    },
+    "SecarchCanonicalization.nonIdemConfig_not_matches": {
+      "type": "¬SecarchCanonicalization.ConfigMatches (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.nonIdemConfig) SecarchCanonicalization.nonIdemConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.nonIdemPolicy_not_idempotent": {
+      "type": "¬SecarchCanonicalization.IdempotentPolicy SecarchCanonicalization.nonIdemPolicy",
+      "axioms": []
+    },
+    "SecarchCanonicalization.nonIdem_idempotent_fails": {
+      "type": "¬SecarchCanonicalization.NormalizeIdempotent (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.nonIdemConfig) SecarchCanonicalization.nonIdemConfig { }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.nonIdem_reach_init": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.nonIdemConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.nonIdemConfig).init { }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.nonvacuity": {
+      "type": "∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ (∃ s, M.init s) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ (M.proj s).forwarded ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.normSegs_canonical": {
+      "type": "∀ (p : SecarchCanonicalization.NormPolicy), SecarchCanonicalization.IdempotentPolicy p → ∀ (l : List String), SecarchCanonicalization.CanonicalList p (SecarchCanonicalization.normSegs p l)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.normSegs_idempotent": {
+      "type": "∀ (p : SecarchCanonicalization.NormPolicy), SecarchCanonicalization.IdempotentPolicy p → ∀ (l : List String), SecarchCanonicalization.normSegs p (SecarchCanonicalization.normSegs p l) = SecarchCanonicalization.normSegs p l",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.normSegs_of_canonical": {
+      "type": "∀ (p : SecarchCanonicalization.NormPolicy), SecarchCanonicalization.IdempotentPolicy p → ∀ {l : List String}, SecarchCanonicalization.CanonicalList p l → SecarchCanonicalization.normSegs p l = l",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.normalize_idempotent": {
+      "type": "∀ (p : SecarchCanonicalization.NormPolicy), SecarchCanonicalization.IdempotentPolicy p → ∀ (r : SecarchCanonicalization.RawRequest), SecarchCanonicalization.normalizeView p (SecarchCanonicalization.normalize p r) = SecarchCanonicalization.normalize p r",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.normalize_view_fixed": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → ∀ (raw : SecarchCanonicalization.RawRequest), SecarchCanonicalization.normalizeView cfg.proxyPolicy (M.proxyView raw) = M.proxyView raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.proj_cacheOps_step_other": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → (M.describe e).kind ≠ SecarchCanonicalization.EventKind.cacheGet → (M.describe e).kind ≠ SecarchCanonicalization.EventKind.cachePut → (M.proj s').cacheOps = (M.proj s).cacheOps",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.proj_forwarded_step_other": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → (M.describe e).kind ≠ SecarchCanonicalization.EventKind.forward → (M.proj s').forwarded = (M.proj s).forwarded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.proj_routes_step_other": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → ∀ {s : M.State} {e : M.Event} {s' : M.State}, M.step s e s' → (M.describe e).kind ≠ SecarchCanonicalization.EventKind.route → (M.proj s').routes = (M.proj s).routes",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.protected_iff": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → ∀ (raw : SecarchCanonicalization.RawRequest), M.isProtected (M.proxyView raw) ↔ M.isProtected (M.backendView raw)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.rawSmuggle_conflict": {
+      "type": "SecarchCanonicalization.FramingConflict SecarchCanonicalization.rawSmuggle",
+      "axioms": []
+    },
+    "SecarchCanonicalization.referenceConfig_matches": {
+      "type": "SecarchCanonicalization.ConfigMatches (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig) SecarchCanonicalization.referenceConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.referenceMechanism_correct": {
+      "type": "∀ (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect (SecarchCanonicalization.referenceMechanism cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.referenceMechanism_init": {
+      "type": "∀ {cfg : SecarchCanonicalization.Config} {s : SecarchCanonicalization.Proj}, (SecarchCanonicalization.referenceMechanism cfg).init s → s = { }",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.referenceMechanism_step_iff": {
+      "type": "∀ {cfg : SecarchCanonicalization.Config} {s : (SecarchCanonicalization.referenceMechanism cfg).State} {e : (SecarchCanonicalization.referenceMechanism cfg).Event} {s' : (SecarchCanonicalization.referenceMechanism cfg).State}, (SecarchCanonicalization.referenceMechanism cfg).step s e s' ↔ SecarchCanonicalization.ReferenceStep cfg s e s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.reference_effect_reachable": {
+      "type": "∃ M cfg, SecarchCanonicalization.MechanismCorrect M cfg ∧ SecarchCanonicalization.ConfigMatches M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ (M.proj s).arrived ≠ [] ∧ (M.proj s).forwarded ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.reference_reach_arrive_forward": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig).init SecarchCanonicalization.stReferenceArriveForward",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.reference_reach_forward": {
+      "type": "SecarchCore.Reachable (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig).step (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig).init SecarchCanonicalization.stReferenceForward",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.resource_agreement": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → ∀ (raw : SecarchCanonicalization.RawRequest), SecarchCanonicalization.resourceId (M.proxyView raw) = SecarchCanonicalization.resourceId (M.backendView raw)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.strictPolicy_idempotent": {
+      "type": "SecarchCanonicalization.IdempotentPolicy SecarchCanonicalization.strictPolicy",
+      "axioms": []
+    },
+    "SecarchCanonicalization.strictPolicy_ne_adminRemapPolicy": {
+      "type": "SecarchCanonicalization.strictPolicy ≠ SecarchCanonicalization.adminRemapPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.strictPolicy_ne_laxPolicy": {
+      "type": "SecarchCanonicalization.strictPolicy ≠ SecarchCanonicalization.laxPolicy",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCanonicalization.threatModel_covers": {
+      "type": "SecarchCore.ThreatModelCovers (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig).step SecarchCanonicalization.threatModel",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.threatModel_covers_aux": {
+      "type": "∀ (tv : SecarchCore.ThreatVector SecarchCanonicalization.Proj SecarchCanonicalization.HttpEvent), tv ∈ SecarchCanonicalization.threatModel → SecarchCore.Captured (SecarchCanonicalization.referenceMechanism SecarchCanonicalization.referenceConfig).step tv",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.threat_cacheVariant_enabled": {
+      "type": "∃ s s', SecarchCanonicalization.ReferenceStep SecarchCanonicalization.referenceConfig s (SecarchCanonicalization.HttpEvent.cachePut (SecarchCanonicalization.cacheKeyOf (SecarchCanonicalization.normalize SecarchCanonicalization.referenceConfig.proxyPolicy SecarchCanonicalization.rawCacheA)) SecarchCanonicalization.rawCacheA) s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.threat_cache_variant_same_key": {
+      "type": "SecarchCanonicalization.cacheKeyOf (SecarchCanonicalization.normalize SecarchCanonicalization.referenceConfig.proxyPolicy SecarchCanonicalization.rawCacheA) = SecarchCanonicalization.cacheKeyOf (SecarchCanonicalization.normalize SecarchCanonicalization.referenceConfig.proxyPolicy SecarchCanonicalization.rawCacheB)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.threat_dotSegment_not_forwarded_empty": {
+      "type": "¬∃ s', SecarchCanonicalization.ReferenceStep SecarchCanonicalization.referenceConfig { } (SecarchCanonicalization.HttpEvent.forward SecarchCanonicalization.rawDotSegment) s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.threat_pctDotDot_forward_enabled": {
+      "type": "∃ s', SecarchCanonicalization.ReferenceStep SecarchCanonicalization.referenceConfig { } (SecarchCanonicalization.HttpEvent.forward SecarchCanonicalization.rawPctDotDot) s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.threat_smuggling_forward_rejected": {
+      "type": "¬∃ s s', SecarchCanonicalization.ReferenceStep SecarchCanonicalization.referenceConfig s (SecarchCanonicalization.HttpEvent.forward SecarchCanonicalization.rawSmuggle) s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCanonicalization.view_agreement": {
+      "type": "∀ (M : SecarchCanonicalization.Mechanism) (cfg : SecarchCanonicalization.Config), SecarchCanonicalization.MechanismCorrect M cfg → SecarchCanonicalization.ConfigMatches M cfg → ∀ (raw : SecarchCanonicalization.RawRequest), M.proxyView raw = M.backendView raw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:ee65f781dfd7d42148e33f2f5b4f9ef6765e7b97a6b5a875914865b9832644d1",
+    "README.md": "sha256:ba8aec41d94b6cdc3c86b72f916b16fe955695d517036808f184365f7b06e3c5",
+    "SecarchCanonicalization.lean": "sha256:0d49eccdf418ebd8e65176e86ef1c0b21b59ab7a0e6d2915577001a564421f8f",
+    "SecarchCanonicalization/Companions.lean": "sha256:fc3fe48ebebee9f3c1eeb750231fcbfb689ca9d5f7fe79452fd112c34a384438",
+    "SecarchCanonicalization/Interface.lean": "sha256:7282b9e5d69518e3a4d48b4a6cf9354c32fe749fdc0be6a0e96c95d9892d12ec",
+    "SecarchCanonicalization/Model.lean": "sha256:a4d32fb0ac700e3da33614c069fedebc1a3b19a60ca693ada3188dbca0481b0a",
+    "SecarchCanonicalization/Pack.lean": "sha256:8cf71ace63dc5b52b3fadd220ed222b9409c5d2e65a119a1c7f6501ef71f88b6",
+    "SecarchCanonicalization/Standard.lean": "sha256:5db0658315483c31b1a363614abff52bf50809d2c500d836347112599d0c6b94",
+    "SecarchCanonicalization/Theorems/Canonicalization.lean": "sha256:a6e462921cafd0f9a9f767936d80d2c59b9605e9a40c76d6a493cf0f2efe97e3",
+    "SecarchCanonicalization/Threats.lean": "sha256:db315d063c89870b11602367d34a0aceb3bb17cf59fc64062a73df8033cbe839",
+    "lake-manifest.json": "sha256:a7a793252c20d1b45f4b6e22ce206c58b205ff1f6c2cc3391f0bdef3bb55abbc",
+    "lakefile.toml": "sha256:0f41df7a30a4b84d8de1aca860e394145bd76d95b4ec029929fa7c6021148eda",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:44+08:00"
+}

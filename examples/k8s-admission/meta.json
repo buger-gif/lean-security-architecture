@@ -4,7 +4,7 @@
   "title": "Which container escapes does the admission PEP block?",
   "owner": "platform-security",
   "created_at": "2026-12-04",
-  "updated_at": "2026-12-04",
+  "updated_at": "2026-12-06",
   "type": "security",
   "reversibility": "type2",
   "entry": "I2",
@@ -36,6 +36,7 @@
   "coverage": {
     "modeled": 6,
     "total": 18,
+    "measured": false,
     "vectors": "assets/vectors/k8s-escape.yaml",
     "out_of_scope": [
       "k8s-007",

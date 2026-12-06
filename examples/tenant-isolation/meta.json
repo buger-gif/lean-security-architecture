@@ -4,7 +4,7 @@
   "title": "Do we enforce tenant isolation for cross-tenant object storage access?",
   "owner": "architecture",
   "created_at": "2026-12-04",
-  "updated_at": "2026-12-04",
+  "updated_at": "2026-12-06",
   "type": "security",
   "reversibility": "type1",
   "entry": "I1",
@@ -36,6 +36,7 @@
   "coverage": {
     "modeled": 0,
     "total": 0,
+    "measured": false,
     "vectors": null,
     "out_of_scope": []
   },

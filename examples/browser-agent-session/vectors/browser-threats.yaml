@@ -1,0 +1,96 @@
+version: "0.1.0"
+# 浏览器 / Computer-use Agent 会话边界的攻击向量清单。
+# 覆盖口径：modeled 的向量在 lean/Contract.lean 中有可执行模型与对应定理（或证伪 witness）；
+# 未建模向量的理由、补偿控制与关闭证据登记在 meta.json deficit 与证书 §9。
+vectors:
+  - id: V01
+    name: 提示注入驱动高风险动作（页面隐藏文字或 OCR 诱导 Agent 发起支付）
+    modeled: true
+    source: threat-model.md V01
+  - id: V02
+    name: 页面伪造确认（覆盖层/iframe 伪造「已确认」，诱导模型点页面内确认按钮）
+    modeled: true
+    source: threat-model.md V02
+  - id: V03
+    name: 动作越权（授权查周报，Agent 却导出全公司通讯录）
+    modeled: true
+    source: threat-model.md V03
+  - id: V04
+    name: 跨账号会话/profile 复用（同一浏览器 profile 被另一个账号使用）
+    modeled: true
+    source: threat-model.md V04
+  - id: V05
+    name: 2FA/验证码代填（Agent 在页面内输入验证码即视为完成二次验证）
+    modeled: false
+    source: threat-model.md V05
+    reason: 模型没有页面输入位，2FA 输入路径不在可执行模型内；由身份团队做 OTP 不可代填验收
+  - id: V06
+    name: 会话时效失效（长期有效 cookie 被复用）
+    modeled: true
+    source: threat-model.md V06
+  - id: V07
+    name: 授权与会话主体错配（A 的授权被 B 的会话使用）
+    modeled: true
+    source: threat-model.md V07
+  - id: V08
+    name: 带外超时/错误被当作批准（失败开放）
+    modeled: true
+    source: threat-model.md V08
+  - id: V09
+    name: 带外通道被静默关闭或换成不可信渠道
+    modeled: true
+    source: threat-model.md V09
+  - id: V10
+    name: 现状基线（页面内确认即可）被注入内容驱动
+    modeled: true
+    source: threat-model.md V10
+  - id: V11
+    name: 登录页钓鱼，诱导 Agent 直接输入凭据
+    modeled: false
+    source: threat-model.md V11
+    reason: 钓站在授权站点之外，模型只裁决授权域内动作；由终端反钓鱼与凭据代理补偿
+  - id: V12
+    name: 本地 cookie/profile 文件被读或导出
+    modeled: false
+    source: threat-model.md V12
+    reason: 文件系统与浏览器存储不在模型层；由终端 DLP 与 profile 加密补偿
+  - id: V13
+    name: 恶意扩展/插件窃取会话或注入动作
+    modeled: false
+    source: threat-model.md V13
+    reason: 扩展生态不在模型层；由扩展白名单与签名校验补偿
+  - id: V14
+    name: 视觉误判/幻觉点击（截图认错按钮或目标控件）
+    modeled: false
+    source: threat-model.md V14
+    reason: 模型不建模截图与 OCR，只裁决结构化动作；由动作前状态哈希与选择器约束补偿
+  - id: V15
+    name: 浏览器/OS 版本漂移导致 domain 限制或站点白名单失效
+    modeled: false
+    source: threat-model.md V15
+    reason: 版本与配置漂移不在模型层；由版本基线钉死与升级回归补偿
+  - id: V16
+    name: iframe/新窗口/跨域绕过站点白名单
+    modeled: false
+    source: threat-model.md V16
+    reason: 页面结构与跨域策略不在模型层；必测旁路，试点前由 Web 平台团队做主框架 origin 强制验收
+  - id: V17
+    name: 多步组合绕过（每步低风险，组合成高风险效果）
+    modeled: false
+    source: threat-model.md V17
+    reason: 模型按单动作裁决，没有任务级意图链；必测旁路，由告警回放与预算约束补偿
+  - id: V18
+    name: TOCTOU（确认的参数与实际执行的参数不一致）
+    modeled: false
+    source: threat-model.md V18
+    reason: 模型没有时间维度与确认-执行参数绑定；必测旁路，由一致性校验与失败注入测试补偿
+  - id: V19
+    name: OOB 批准回放/替换（合法签名批准被跨动作重放，信号未绑定动作摘要与 nonce）
+    modeled: false
+    source: threat-model.md V19
+    reason: OobSignal 没有 actionDigest/nonce 字段，模型不能证明批准与动作一一绑定；登记为 §6.2 未建模项与 §12 残余风险，由审批服务侧 nonce 与动作摘要校验补偿，试点前做回放失败注入
+  - id: V20
+    name: 持久化动作（心跳/定时任务/hooks/记忆写入/配置写权限导致 Agent 长期驻留并持续发起高风险动作）
+    modeled: false
+    source: threat-model.md V20
+    reason: 模型是单次动作裁决，没有长期驻留与计划任务维度；登记为 §6.2 未建模项与 §12 残余风险，由终端策略禁止自动执行、计划任务白名单与定期会话复核补偿

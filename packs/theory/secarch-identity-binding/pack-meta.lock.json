@@ -1,0 +1,496 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-identity-binding",
+    "title": "SecarchIdentityBinding：静态因素、设备、请求与一次性口令的观测极限理论包",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "identity.static-factor-not-identity",
+      "theoremName": "SecarchIdentityBinding.static_admits_impostor",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "静态凭据不能证明身份：若验证器只读取凭据/设备/通道/时间视图，且放行了某个世界的请求，则同一视图下换一个实际发起者（冒名者）仍被放行。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.static_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.static_bound_rejects_impostor"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-63B (2017), Authenticator Assurance Levels；W3C WebAuthn Level 2 (2021), 凭据与用户绑定；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.device-not-identity",
+      "theoremName": "SecarchIdentityBinding.device_admits_impostor",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "设备绑定不能证明身份：设备标识与凭据都可被搬运或盗用；若验证器只读取凭据/设备/时间视图，同一视图下换一个实际发起者仍被放行。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.device_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.device_bound_rejects_impostor"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-207 (2020), 设备态势与零信任；NIST SP 800-63B (2017), 设备绑定不是用户认证；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.attestation-not-intent",
+      "theoremName": "SecarchIdentityBinding.attestation_admits_any_intent",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "设备证明不能证明用户意图：证明只说明设备状态（attested = true）；同一证明下换一个意图（intent）仍被放行。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.attest_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.attest_intent_rejects_impostor"
+      ],
+      "requires": [],
+      "source": "TCG TPM 2.0 Library (2019), 平台证明的语义边界；NIST SP 800-155 (2011), BIOS 完整性；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.intent-channel-separates",
+      "theoremName": "SecarchIdentityBinding.intent_mismatch_rejected",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "请求摘要与通道绑定能区分意图：若放行要求凭据、通道、意图三者都等于请求字段，则意图不匹配（或通道不匹配）的请求被拒绝。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.intent_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.intent_static_admits_wrong_action"
+      ],
+      "requires": [],
+      "source": "RFC 6749 OAuth 2.0 (2012) §10.12, CSRF 与请求绑定；RFC 6750 Bearer Token (2012) §3, 受众/范围绑定；OWASP ASVS v4.0.3 (2021) V3, 会话与请求绑定；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.connection-level-not-per-request",
+      "theoremName": "SecarchIdentityBinding.connection_level_admits_distinct",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "连接建立不等于逐请求授权：会话级检查（connected = true）对任意动作的请求都放行；只有逐请求绑定才能区分不同动作。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.connection_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.connection_per_request_discriminates"
+      ],
+      "requires": [],
+      "source": "Saltzer & Schroeder (1975), complete mediation / least privilege；CWE-384 Session Fixation；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.ttl-window-replay",
+      "theoremName": "SecarchIdentityBinding.ttl_window_replay",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "短效凭据是时间窗内的 bearer：同一凭据可在有效期内被两个不同发起者在不同时间使用；TTL 只压缩重放窗口，不把凭据变成逐请求证明。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.ttl_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.ttl_zero_closes_window"
+      ],
+      "requires": [],
+      "source": "RFC 6749 OAuth 2.0 (2012) §1.4, access token 生命周期；NIST SP 800-63B (2017), reauthentication 与时间窗；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.ttl-monotone",
+      "theoremName": "SecarchIdentityBinding.ttl_shorter_admits_subset",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "缩短 TTL 只会缩小放行集合：更短 TTL 放行的请求集合是更长 TTL 的子集；因此“短效”是可量化的风险收敛，而不是逐请求绑定。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.ttl_monotone_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.ttl_longer_adds_request"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-63B (2017), 认证器生命周期与重认证；RFC 6749 (2012) §1.4；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.otp-single-use-rejects-replay",
+      "theoremName": "SecarchIdentityBinding.otp_replay_rejected",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "一次性口令关闭重放：口令被标记为已消费后，再次出示同一口令的请求被拒绝。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.otp_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.otp_reuse_when_flag_ignored"
+      ],
+      "requires": [],
+      "source": "RFC 4226 HOTP (2005) §7.4, 重放防护；RFC 6238 TOTP (2011) §5.2, 一次性使用；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "identity.otp-relay-open",
+      "theoremName": "SecarchIdentityBinding.otp_relay_admits",
+      "layer": "identity-binding",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "一次性口令不关闭实时中继：只校验口令值与未消费时，同一口令可从不同通道被中继放行；“一次一密”约等于单次持有证明，不等于用户在场或用户意图。",
+      "assumptions": [
+        "A-OBS-identity",
+        "A-CFG-identity",
+        "A-TM-identity"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-OBS-identity",
+          "binder": "view"
+        },
+        {
+          "premiseId": "A-CFG-identity",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-TM-identity",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchIdentityBinding.otp_relay_satisfiable",
+      "discriminates": [
+        "SecarchIdentityBinding.otp_request_binding_rejects_relay"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-63B (2017) §5.1.3.1, verifier impersonation resistance；W3C WebAuthn Level 2 (2021), 源绑定与用户在场；packs/theory/secarch-identity-binding/SecarchIdentityBinding/Model.lean",
+      "reviewedAt": "2026-12-05"
+    }
+  ],
+  "theorems": {
+    "SecarchIdentityBinding.attest_intent_rejects_impostor": {
+      "type": "∃ w r, ¬SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView { actor := w.actor, subject := w.subject, credential := w.credential, device := w.device, channel := w.channel, now := w.now, intent := r.action + 1, otp := w.otp, otpUsed := w.otpUsed, mintedAt := w.mintedAt, ttl := w.ttl, attested := w.attested }) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.attest_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsAttest (SecarchIdentityBinding.attestView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.attestation_admits_any_intent": {
+      "type": "∀ (w : SecarchIdentityBinding.World) (r : SecarchIdentityBinding.Request), SecarchIdentityBinding.admitsAttest (SecarchIdentityBinding.attestView w) r → ∃ w', w'.intent ≠ w.intent ∧ SecarchIdentityBinding.attestView w' = SecarchIdentityBinding.attestView w ∧ SecarchIdentityBinding.admitsAttest (SecarchIdentityBinding.attestView w') r",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIdentityBinding.channel_mismatch_rejected": {
+      "type": "∀ (v : SecarchIdentityBinding.BoundView) (r : SecarchIdentityBinding.Request), v.channel ≠ r.channel → ¬SecarchIdentityBinding.admitsBound v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.connection_level_admits_distinct": {
+      "type": "∃ r r', r.action ≠ r'.action ∧ SecarchIdentityBinding.admitsSession true r ∧ SecarchIdentityBinding.admitsSession true r'",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.connection_per_request_discriminates": {
+      "type": "∃ w r r', r.action ≠ r'.action ∧ ¬(SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView w) r ∧ SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView w) r')",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.connection_satisfiable": {
+      "type": "∃ r, SecarchIdentityBinding.admitsSession true r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.device_admits_impostor": {
+      "type": "∀ (w : SecarchIdentityBinding.World) (r : SecarchIdentityBinding.Request), SecarchIdentityBinding.admitsDevice (SecarchIdentityBinding.deviceView w) r → ∃ w', w'.actor ≠ w.actor ∧ SecarchIdentityBinding.deviceView w' = SecarchIdentityBinding.deviceView w ∧ SecarchIdentityBinding.admitsDevice (SecarchIdentityBinding.deviceView w') r",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIdentityBinding.device_bound_rejects_impostor": {
+      "type": "∃ w r, ¬SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView { actor := w.actor, subject := w.subject, credential := w.credential, device := w.device, channel := w.channel, now := w.now, intent := r.action + 1, otp := w.otp, otpUsed := w.otpUsed, mintedAt := w.mintedAt, ttl := w.ttl, attested := w.attested }) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.device_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsDevice (SecarchIdentityBinding.deviceView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.identity_config_necessity": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsOtp (SecarchIdentityBinding.otpView w) r ∧ w.intent ≠ r.action",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.identity_mechanism_necessity": {
+      "type": "∃ w r r', r.action ≠ r'.action ∧ SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w) r ∧ SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w) r'",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.identity_nonvacuity": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.intent_mismatch_rejected": {
+      "type": "∀ (v : SecarchIdentityBinding.BoundView) (r : SecarchIdentityBinding.Request), v.intent ≠ r.action → ¬SecarchIdentityBinding.admitsBound v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.intent_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.intent_static_admits_wrong_action": {
+      "type": "∃ w r r', r.action ≠ r'.action ∧ SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w) r ∧ SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w) r'",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.otp_relay_admits": {
+      "type": "∃ w w', w.channel ≠ w'.channel ∧ w.otp = w'.otp ∧ SecarchIdentityBinding.admitsOtp (SecarchIdentityBinding.otpView w) { subject := 0, action := 0, channel := 1, device := 1, credential := 0, otp := 7 } ∧ SecarchIdentityBinding.admitsOtp (SecarchIdentityBinding.otpView w') { subject := 0, action := 0, channel := 2, device := 1, credential := 0, otp := 7 }",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.otp_relay_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsOtp (SecarchIdentityBinding.otpView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.otp_replay_rejected": {
+      "type": "∀ (v : SecarchIdentityBinding.OtpView) (r : SecarchIdentityBinding.Request), v.otpUsed = true → ¬SecarchIdentityBinding.admitsOtp v r",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIdentityBinding.otp_request_binding_rejects_other_request": {
+      "type": "∀ (v : SecarchIdentityBinding.OtpView) (r : SecarchIdentityBinding.Request), v.intent ≠ r.action → ¬SecarchIdentityBinding.admitsOtpBound v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.otp_request_binding_rejects_relay": {
+      "type": "∃ v r, v.intent ≠ r.action ∧ ¬SecarchIdentityBinding.admitsOtpBound v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.otp_reuse_when_flag_ignored": {
+      "type": "∃ v r, v.otpUsed = true ∧ SecarchIdentityBinding.admitsOtp { otp := v.otp, otpUsed := false, channel := v.channel, intent := v.intent } r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.otp_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsOtp (SecarchIdentityBinding.otpView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.static_admits_impostor": {
+      "type": "∀ (w : SecarchIdentityBinding.World) (r : SecarchIdentityBinding.Request), SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w) r → ∃ w', w'.actor ≠ w.actor ∧ SecarchIdentityBinding.staticView w' = SecarchIdentityBinding.staticView w ∧ SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w') r",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchIdentityBinding.static_bound_rejects_impostor": {
+      "type": "∃ w r, ¬SecarchIdentityBinding.admitsBound (SecarchIdentityBinding.boundView { actor := w.actor, subject := w.subject, credential := w.credential, device := w.device, channel := w.channel, now := w.now, intent := r.action + 1, otp := w.otp, otpUsed := w.otpUsed, mintedAt := w.mintedAt, ttl := w.ttl, attested := w.attested }) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.static_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsStatic (SecarchIdentityBinding.staticView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_admits_within_window": {
+      "type": "∀ (v : SecarchIdentityBinding.TtlView) (r : SecarchIdentityBinding.Request), v.credential = r.credential → v.mintedAt ≤ v.now → v.now < v.mintedAt + v.ttl → SecarchIdentityBinding.admitsTtl v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_longer_adds_request": {
+      "type": "∃ v r, SecarchIdentityBinding.admitsTtl { credential := v.credential, now := v.now, mintedAt := v.mintedAt, ttl := v.ttl + 1 } r ∧ ¬SecarchIdentityBinding.admitsTtl v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_monotone_satisfiable": {
+      "type": "∃ v r, SecarchIdentityBinding.admitsTtl { credential := v.credential, now := v.now, mintedAt := v.mintedAt, ttl := 1 } r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_satisfiable": {
+      "type": "∃ w r, SecarchIdentityBinding.admitsTtl (SecarchIdentityBinding.ttlView w) r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_shorter_admits_subset": {
+      "type": "∀ (v : SecarchIdentityBinding.TtlView) (r : SecarchIdentityBinding.Request) (ttl' : Nat), ttl' ≤ v.ttl → SecarchIdentityBinding.admitsTtl { credential := v.credential, now := v.now, mintedAt := v.mintedAt, ttl := ttl' } r → SecarchIdentityBinding.admitsTtl v r",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_window_replay": {
+      "type": "∃ w w', w.actor ≠ w'.actor ∧ w.credential = w'.credential ∧ w.now ≠ w'.now ∧ SecarchIdentityBinding.admitsTtl (SecarchIdentityBinding.ttlView w) { subject := 0, action := 0, channel := 0, device := 0, credential := 42, otp := 0 } ∧ SecarchIdentityBinding.admitsTtl (SecarchIdentityBinding.ttlView w') { subject := 0, action := 0, channel := 0, device := 0, credential := 42, otp := 0 }",
+      "axioms": []
+    },
+    "SecarchIdentityBinding.ttl_zero_closes_window": {
+      "type": "∀ (v : SecarchIdentityBinding.TtlView) (r : SecarchIdentityBinding.Request), v.ttl = 0 → ¬SecarchIdentityBinding.admitsTtl v r",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:0f37465f64d20cb53a886297a2a6e4bcbb55b1568eef0d93cca01132a22c1597",
+    "README.md": "sha256:c4861b96f1aae159d148d08cf0be7dfdb441e799d898ccd0e2ad91f7d0935cb4",
+    "SecarchIdentityBinding.lean": "sha256:259a3d6f9bc5eb1ca0541e9c441f6318319174dfc086e60fe49da6739dbb0a6f",
+    "SecarchIdentityBinding/Companions.lean": "sha256:ca7de3a593d64c9ab3386779a3366246b4ab3bd8703f886c2be3e67441dc6d34",
+    "SecarchIdentityBinding/Model.lean": "sha256:73963615a6f1a72f84869276626e8c75fcfeae578aeeba3db05bd10172100966",
+    "SecarchIdentityBinding/Pack.lean": "sha256:345f95369302b5b33945130a10c24c5fb8ce2e0eb8655733a9c5885bfd0e13c5",
+    "SecarchIdentityBinding/Standard.lean": "sha256:41d1dc143f1235c01b8e5e2937f627ade25e95093643f1255aa56c00e93cbeb0",
+    "lake-manifest.json": "sha256:9d4551014b0ad821a9f82f06351ce416d000eeb5f0f23d9cf44eba264aeb2cb0",
+    "lakefile.toml": "sha256:cf640e9efc77ffe0aed473011cba403f4e07692a82c18c3d5e3db05c55baa3b5",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:47+08:00"
+}

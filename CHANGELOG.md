@@ -7,7 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
 ### Added
+
+- **Gate question card: methodology made reviewable** (`references/review-checklist.md` §0).
+  Adds 16 first-principles questions (G0-Q1 … G4-Q4), each bound to an existing
+  obligation/gate/field and to a default action when the reviewer cannot answer
+  (stop / roll back / downgrade / record as deficit — reusing the §5 stop rules,
+  no new state vocabulary). `review.md` gains a §3.0 answer table with evidence
+  pointers, so "could not answer" is recorded rather than silently passed.
+  `workflows.md` §2 gate exits, `method.md` §4.1 and the README/SKILL navigation
+  now point at the card; it does not add new criteria or a second human-readable
+  card. Light cases (no `review.md`) answer the same questions through the
+  decision-page conclusion and the six screen questions.
+
+- **Type1-no-model profile** (`references/workflows.md` §1.3.1): Type1 paths whose
+  controls live in third-party platforms get a legal landing with an explicit
+  model gap instead of skipped/faked modeling — unchanged 18-file contract,
+  V1 recorded as `inconclusive`, `claim_status ≤ conditional`, `decision_grade ≤ B`,
+  `decision ≤ pilot`, and a machine-enforced ceiling (no-Lean full case graded A/S
+  is rejected by `check_case.py`).
+
+- **Non-code anchors and S-grade spot checks**: first-party code still anchors on
+  `commit SHA · path:lines · line hash`; third-party/platform controls anchor on a
+  versioned config export / API object ID / contract clause / ticket with export
+  date and SHA-256 (screenshots without version/date do not count, and such
+  evidence tops out at E1). S-grade reviewers must re-run or re-export at least
+  10% of evidence pointers and record the spot check in `review.md`
+  (`references/review-checklist.md` §0 and independence rules; `method.md` §15.5.1 hard rule 1).
+
+- **Question-card backfill and soft check**: the five new demos' `review.md` gain a
+  §3.0 first-principles answer table; `scripts/check_case.py` prints a
+  non-blocking WARN for legacy review records that predate the card.
+
+- **Explicit `coverage.measured` on legacy examples** (`examples/qwenwork-desktop-agent-security`,
+  `examples/workbuddy-edition-security`, `examples/k8s-admission`, `examples/tenant-isolation`).
+  Formalizes the already-implied "not measured" state (no behavioral change), so repo-wide
+  `coverage.py --check` no longer logs a missing-field INFO.
+
+- **Evidence integrity refresh** (`examples/coding-agent-merge`, `examples/agent-memory-boundary`).
+  Regenerated the merge evidence manifest (`sha256sum -c` passes) and re-froze the
+  memory certificate §11 EV1–EV4 hashes + review freeze table after round-2 text
+  edits; the old manifests no longer matched the shipped files.
 
 - **Public example: WorkBuddy editions review** (`examples/workbuddy-edition-security/`).
   Model-level review of WorkBuddy desktop agent 5.12.3: the standard edition
@@ -34,11 +76,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "ultimate is safer". Provenance and scope are stated in the example README;
   it is a design review, not a penetration test or certification.
 
+- **Public examples: five new authorization/delegation cases**
+  (`examples/mcp-delegation-grant/`, `examples/browser-agent-session/`,
+  `examples/nonhuman-identity-oidc/`, `examples/coding-agent-merge/`,
+  `examples/agent-memory-boundary/`). Each ships a compiling Lean project, an
+  adaptive claim set with evidence ladders and bypass costs, a coverage vector
+  list, and a v2 decision page; all are honest about uncovered vectors and
+  self-reported evidence. Outcomes: browser-session, OIDC and memory-boundary
+  are `go-with-controls` grade A; MCP-delegation and coding-agent-merge are
+  `pilot` grade B (B never authorizes a `go`). The cases are reviews, not
+  penetration tests or certifications.
+
+- **Threat-scenario library expanded to twelve scenarios**
+  (`references/threat-scenarios.md`): adds MCP delegation, browser /
+  computer-use agent sessions, non-human identity (CI/CD OIDC), coding-agent
+  merge/deploy, and agent-memory boundary, each with proven vs adversarial
+  controls, bypass classes, telemetry floor, response targets and bounded
+  acceptance.
+
+- **Computer-use security research** (`references/computer-use-agents.md`):
+  taxonomy of 12 products, 7 frameworks and 7 cloud-isolation/RBI offerings;
+  the control-plane/execution-plane trust-boundary shift; nine attack surfaces
+  with real incidents/CVEs; credential tiers and isolation-depth comparison;
+  control matrix, red-team bypass list, telemetry/response/acceptance, three
+  gates and procurement questions; evidence appendix A and unconfirmed appendix
+  B with source URLs and dates.
+
+- **Signed pack metadata**: every theorem pack under `packs/` now ships a
+  machine-readable `pack-meta.lock.json` generated by
+  `packs/scripts/gen_pack_lock.py` (19/19 packs, `--check` clean), closing the
+  pre-release TODO in the theorem-pack docs. `secarch-scenario-parser-differential`'s
+  `Pack.lean` now uses the same record-literal form as the other packs so the
+  lock generator can read it.
+
 ### Changed
+
+- `SKILL.md` is now a progressive-disclosure index (98 lines / 10.6 KB, down
+  from 260 lines / 30 KB): a router table covering every reference, template,
+  example and asset; the 30-second quick start; non-use cases; and a one-page
+  execution spine. File contracts, lane modes, the W0–W5 walk-through and the
+  nine decision-page hard rules moved to their existing sources
+  (`workflows.md` §2/§6, `lanes.md`, `method.md` §15.5), with the hard rules
+  consolidated in `method.md` §15.5.1 so the page loaded on every request stays
+  an index rather than duplicated prose.
+
+- `references/examples.md` now covers examples A–K (was A–F); README,
+  README.en and SKILL.md links updated accordingly.
 
 - CI now builds every `examples/*/lean` project, not only
   `examples/tenant-isolation`; the Lean job runs `check_case.py --lean` and the
   axiom audit for each shipped example, so non-compiling example proofs fail CI.
+
+- `meta.coverage` now carries an explicit `measured` flag (schema and
+  `coverage.py`); a missing flag counts as unmeasured, and grade `S` still
+  requires measured 100% coverage with an empty `out_of_scope` list.
+- `check_case.py` now rejects a `decision_grade` / `decision` combination that
+  the method forbids (`S`→`go`; `A`→`go-with-controls`/`pilot`;
+  `B`→`pilot`/`defer`; `C`→`no-go`) instead of only checking each dimension,
+  and no longer flags comparison strings such as `<90%` as template
+  placeholders.
+
+### Fixed
+
+- The case `proof-certificate.md` template linked to the glossary one
+  directory too high for `cases/<id>/` and `examples/<id>/`; the relative path
+  is now correct.
 
 ## [0.5.0] - 2026-12-06
 

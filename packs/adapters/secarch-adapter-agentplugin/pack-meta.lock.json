@@ -1,0 +1,471 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-adapter-agentplugin",
+    "title": "Secarch Adapter — Agent Plugin / Tool Runtime",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "adapter.plugin-config-matches",
+      "theoremName": "SecarchAdapterAgentPlugin.hookConfigMatches",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "严格基线配置快照与机制投影匹配：hookConfigMatches 证明 hook.surfaces / \n         plugin.allowlist / hook.unknown_decision=deny / plugin.fail_closed=true 与 \n         hookMechanism 满足 SecarchHook.ConfigMatches；capabilityConfigMatches 证明 \n         capability.grant_universe / capability.ambient_caps=[] / capability.max_caps 与 \n         capMechanism 满足 SecarchCapability.ConfigMatches。",
+      "assumptions": [
+        "A-CFG-agentplugin",
+        "A-TCB-runtime"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hookConfigMatches"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_initialState_nonempty",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_optionalWideHookConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.plugin-hook-completeness",
+      "theoremName": "SecarchAdapterAgentPlugin.plugin_hook_completeness_instantiated",
+      "layer": "adapter",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "hook 完整性实例化：在严格基线配置下，对威胁模型中的全部攻击向量，工具调用的 \n         效果面都被配置覆盖（SecarchHook.HookComplete 攻击闭包不变量）。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-agentplugin",
+        "A-TM-agentplugin",
+        "A-VER-linux-ebpf"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-agentplugin",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_hook_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_optionalWideHookConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.plugin-no-unmediated-effect",
+      "theoremName": "SecarchAdapterAgentPlugin.plugin_no_unmediated_effect_instantiated",
+      "layer": "adapter",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无未中介效果实例化：在严格基线配置下，对威胁模型中的全部攻击向量，任何改变状态的 \n         效果事件都必须在被 hook 且 hook 决策为 allow 时才可能发生 \n         （SecarchHook.NoUnmediatedEffect 攻击闭包不变量）。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-agentplugin",
+        "A-TM-agentplugin",
+        "A-VER-linux-ebpf"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-agentplugin",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_hook_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_optionalWideHookConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.plugin-escape-impossible",
+      "theoremName": "SecarchAdapterAgentPlugin.plugin_escape_impossible_instantiated",
+      "layer": "adapter",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "逃逸不可能实例化：在严格基线配置下，对威胁模型中的全部攻击向量，效果事件的 \n         效果面必须被配置覆盖且对应钩子点已注册（SecarchHook.NoEscape 攻击闭包不变量）。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-agentplugin",
+        "A-TM-agentplugin",
+        "A-VER-linux-ebpf"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-agentplugin",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_hook_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_optionalWideHookConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.plugin-effect-bounded",
+      "theoremName": "SecarchAdapterAgentPlugin.plugin_effect_bounded_instantiated",
+      "layer": "adapter",
+      "category": "runtime-hooks",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "效果受限实例化：在严格基线配置下，对威胁模型中的全部攻击向量，效果事件的效果面 \n         落在 plugin.allowlist 允许集合内且 hook 决策为 allow \n         （SecarchHook.EffectBounded 攻击闭包不变量）。",
+      "assumptions": [
+        "A-MECH-hook",
+        "A-CFG-agentplugin",
+        "A-TM-agentplugin",
+        "A-VER-linux-ebpf"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-hook",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-agentplugin",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_hook_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_optionalWideHookConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.plugin-access-subset-granted",
+      "theoremName": "SecarchAdapterAgentPlugin.plugin_access_subset_granted_instantiated",
+      "layer": "adapter",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "使用权限子集实例化：在最小权限 capability 快照下，对威胁模型中的全部攻击向量， \n         工具调用声明的使用权限是调用主体显式持有权限的子集 \n         （SecarchCapability.AccessSubsetGranted 攻击闭包不变量）。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-agentplugin",
+        "A-TM-agentplugin"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-agentplugin",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_capability_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_ambientCapabilityConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.plugin-no-ambient-authority",
+      "theoremName": "SecarchAdapterAgentPlugin.plugin_no_ambient_authority_instantiated",
+      "layer": "adapter",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无环境授权实例化：在最小权限 capability 快照（capability.ambient_caps=[]）下， \n         对威胁模型中的全部攻击向量，机制认可的权限都是主体显式持有的权限 \n         （SecarchCapability.NoAmbientAuthority 攻击闭包不变量）。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-agentplugin",
+        "A-TM-agentplugin"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-agentplugin",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-agentplugin",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterAgentPlugin.plugin_capability_premises_satisfiable",
+      "discriminates": [
+        "SecarchAdapterAgentPlugin.plugin_ambientCapabilityConfig_not_matches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterAgentPlugin/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchAdapterAgentPlugin.baselineVerdict": {
+      "type": "(SecarchCore.overall SecarchAdapterAgentPlugin.capabilities fun x => true) = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.blockedVerdict": {
+      "type": "(SecarchCore.overall SecarchAdapterAgentPlugin.capabilities fun id => decide (id ≠ \"wasm.wasi\")) = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.capMechanismCorrect": {
+      "type": "SecarchCapability.MechanismCorrect SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.minimalCapabilityConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.capabilityConfigMatches": {
+      "type": "SecarchCapability.ConfigMatches SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.minimalCapabilityConfig",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.capabilityInitialCaps_subset": {
+      "type": "SecarchAdapterAgentPlugin.capabilityInitialCaps ⊆ SecarchAdapterAgentPlugin.capabilityUniverseMinimal",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.degradedVerdict": {
+      "type": "(SecarchCore.overall SecarchAdapterAgentPlugin.capabilities fun id => decide (id ≠ \"linux.ebpf\")) = SecarchCore.Verdict.degraded",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.derivedReadOnlyConfigMatches": {
+      "type": "SecarchCapability.ConfigMatches SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.derivedReadOnlyConfig",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.derivedReadOnlyInitialCaps_subset": {
+      "type": "SecarchAdapterAgentPlugin.derivedReadOnlyInitialCaps ⊆ SecarchAdapterAgentPlugin.capabilityUniverseDerived",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.effectSurface_toEffect_mem_mediatedSurfaces": {
+      "type": "∀ (op : SecarchAdapterAgentPlugin.ToolOp), SecarchHook.effectSurface op.toEffect ∈ SecarchAdapterAgentPlugin.mediatedSurfaces",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.hookConfigMatches": {
+      "type": "SecarchHook.ConfigMatches SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.hookMechanismCorrect": {
+      "type": "SecarchHook.MechanismCorrect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.mem_capabilityUniverseDerived": {
+      "type": "∀ (c : SecarchCapability.Capability), c ∈ SecarchAdapterAgentPlugin.capabilityUniverseDerived ↔ (c.resource = 0 ∨ c.resource = 1 ∨ c.resource = 2) ∧ c.strength ≤ 2",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.mem_capabilityUniverseMinimal": {
+      "type": "∀ (c : SecarchCapability.Capability), c ∈ SecarchAdapterAgentPlugin.capabilityUniverseMinimal ↔ (c.resource = 0 ∨ c.resource = 1) ∧ c.strength ≤ 2",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.ofSurface_mem_mediatedHookPoints": {
+      "type": "∀ {p : SecarchHook.Surface}, p ∈ SecarchAdapterAgentPlugin.mediatedSurfaces → SecarchHook.HookPoint.ofSurface p ∈ SecarchAdapterAgentPlugin.mediatedHookPoints",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_access_subset_granted_derived_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchCapability.MechanismCorrect SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.derivedReadOnlyConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchCapability.AccessSubsetGranted SecarchAdapterAgentPlugin.capMechanism)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_access_subset_granted_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchCapability.MechanismCorrect SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.minimalCapabilityConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchCapability.AccessSubsetGranted SecarchAdapterAgentPlugin.capMechanism)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_ambientCapabilityConfig_not_matches": {
+      "type": "¬SecarchCapability.ConfigMatches SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.ambientCapabilityConfig",
+      "axioms": []
+    },
+    "SecarchAdapterAgentPlugin.plugin_capability_premises_satisfiable": {
+      "type": "∃ _hMech, SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_effect_bounded_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchHook.MechanismCorrect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchHook.EffectBounded SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_emptyThreatModelCovers": {
+      "type": "SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_escape_impossible_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchHook.MechanismCorrect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchHook.NoEscape SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_granted_read_allowed": {
+      "type": "SecarchAdapterAgentPlugin.Authorized SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.toolCall SecarchAdapterAgentPlugin.agentPrincipal SecarchAdapterAgentPlugin.ToolOp.readWorkspace)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_hook_completeness_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchHook.MechanismCorrect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchHook.HookComplete SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_hook_premises_satisfiable": {
+      "type": "∃ _hMech, SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step []",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_initialState_nonempty": {
+      "type": "SecarchAdapterAgentPlugin.init SecarchAdapterAgentPlugin.initialState",
+      "axioms": []
+    },
+    "SecarchAdapterAgentPlugin.plugin_noGo_of_blocked": {
+      "type": "∀ (c : SecarchCore.Capability) (ok : String → Bool), c ∈ SecarchAdapterAgentPlugin.capabilities → c.blocked = true → ok c.id = false → SecarchCore.overall SecarchAdapterAgentPlugin.capabilities ok = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_no_ambient_authority_derived_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchCapability.MechanismCorrect SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.derivedReadOnlyConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchCapability.NoAmbientAuthority SecarchAdapterAgentPlugin.capMechanism)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_no_ambient_authority_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchCapability.MechanismCorrect SecarchAdapterAgentPlugin.capMechanism SecarchAdapterAgentPlugin.minimalCapabilityConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchCapability.NoAmbientAuthority SecarchAdapterAgentPlugin.capMechanism)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_no_unmediated_effect_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterAgentPlugin.State SecarchAdapterAgentPlugin.Event)), SecarchHook.MechanismCorrect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig → SecarchCore.ThreatModelCovers SecarchAdapterAgentPlugin.Step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterAgentPlugin.init (SecarchHook.NoUnmediatedEffect SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.strictHookConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_optionalWideHookConfig_not_matches": {
+      "type": "¬SecarchHook.ConfigMatches SecarchAdapterAgentPlugin.hookMechanism SecarchAdapterAgentPlugin.optionalWideHookConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterAgentPlugin.plugin_ungranted_write_denied": {
+      "type": "¬SecarchAdapterAgentPlugin.Authorized SecarchAdapterAgentPlugin.initialState (SecarchAdapterAgentPlugin.Event.toolCall 0 SecarchAdapterAgentPlugin.ToolOp.writeWorkspace)",
+      "axioms": [
+        "propext"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:050e9fa23be3871dfb8c4e3a46f992ec37d1e0fd1a65e8bc9eea5bcd754bd12b",
+    "README.md": "sha256:afa02636a41b3dd3c7be7aae6a530e43956d842f295dc608cd8c6eaf31e75951",
+    "SecarchAdapterAgentPlugin.lean": "sha256:6b3ebf468e3aeff43f448a59850d266b3292095da15888a3d1075db75b5bc4f8",
+    "SecarchAdapterAgentPlugin/Assumptions.lean": "sha256:e7b63a01f899772a04002516ddbff985efcaab05630baabbcfbe677d1e79a16a",
+    "SecarchAdapterAgentPlugin/Companions.lean": "sha256:4ad6c0af7305947c8a684b76eb8d83e2ca055ef7aa64c87da4dac0f6d18cf500",
+    "SecarchAdapterAgentPlugin/Compat.lean": "sha256:4d12f24b3d058258811f3af0307b4c5d51ec89bd55c88c4b27f85aa01a3dcde5",
+    "SecarchAdapterAgentPlugin/ConfigMatches.lean": "sha256:40e540cbbed2dfc95cbe577b3bcb8581570400fef9d4e6c899123a33b1d42e19",
+    "SecarchAdapterAgentPlugin/Model.lean": "sha256:33209d885e93762a38380edf1e545f0f4adcd623b636b1cf91db54037a3f3d47",
+    "SecarchAdapterAgentPlugin/Pack.lean": "sha256:78f63db88422148bb33b2eabbf4f06aec2a44c5f2ab7d5d7c9f6d2dbcc1dccdc",
+    "SecarchAdapterAgentPlugin/Snapshot.lean": "sha256:73fb8904dbd400fc1ac6fe6dc62fcf333cd5c59b8dce6e4ff0aad4babd807ede",
+    "SecarchAdapterAgentPlugin/Standard.lean": "sha256:72b1d62b24f5b5b7aea2dc363bd3c5525338bb17c9ab0be6c73c97bdc28de537",
+    "SecarchAdapterAgentPlugin/Theorems.lean": "sha256:980238b6f8cf0b6c2ed5cf1fa8a3fb49960e1f34a9afaa0cb100ca152be6cf84",
+    "lake-manifest.json": "sha256:486c4734853db93288e1966b87a89eaf94e030de8c9635e1485a0e36a043995f",
+    "lakefile.toml": "sha256:2d5e6c8153edfa1490b10b0ddf590173fe7debba2bda3d20723f645341ec9302",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:31+08:00"
+}

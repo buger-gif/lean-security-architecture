@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "case_id": "browser-agent-session",
+  "title": "浏览器 Agent 会话边界评审",
+  "owner": "security-architecture",
+  "created_at": "2026-12-06",
+  "updated_at": "2026-12-06",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "go-with-controls",
+  "decision_grade": "A",
+  "deficit": [
+    {
+      "gap": "V05 2FA/验证码代填路径未建模：模型没有页面输入位，无法证明 OTP 不可代填",
+      "owner": "身份与访问团队",
+      "due": "2027-04-30",
+      "closing_evidence": "OTP 绑定与不可代填策略的配置审计报告，附试点站点回放记录"
+    },
+    {
+      "gap": "V11 登录页钓鱼诱导 Agent 输入凭据未建模：钓站在授权域之外",
+      "owner": "终端平台团队",
+      "due": "2027-04-30",
+      "closing_evidence": "反钓鱼演练报告与凭据代理上线验收（试点终端 50 台）"
+    },
+    {
+      "gap": "V12 本地 cookie/profile 文件被读取未建模：文件系统不在模型层",
+      "owner": "终端平台团队",
+      "due": "2027-04-30",
+      "closing_evidence": "profile 加密配置与 DLP 只读审计报告"
+    },
+    {
+      "gap": "V13 恶意扩展/插件窃取会话未建模：扩展生态不在模型层",
+      "owner": "浏览器安全团队",
+      "due": "2027-05-31",
+      "closing_evidence": "扩展白名单与签名校验的端到端测试记录"
+    },
+    {
+      "gap": "V14 视觉误判/幻觉点击未建模：模型不建模截图与 OCR",
+      "owner": "AI 应用团队",
+      "due": "2027-04-30",
+      "closing_evidence": "动作前状态哈希与结构化选择器覆盖率的试点报告"
+    },
+    {
+      "gap": "V15 浏览器/OS 版本漂移导致 domain 限制失效未建模",
+      "owner": "浏览器安全团队",
+      "due": "2027-05-31",
+      "closing_evidence": "版本基线钉死清单与升级回归用例通过记录"
+    },
+    {
+      "gap": "V16 iframe/新窗口/跨域绕过站点白名单未建模（必测旁路）",
+      "owner": "Web 平台团队",
+      "due": "2027-04-30",
+      "closing_evidence": "强制主框架 origin 的端到端验收与跨域绕过用例失败注入记录"
+    },
+    {
+      "gap": "V17 多步组合绕过未建模（必测旁路）：模型按单动作裁决，无任务级意图链",
+      "owner": "AI 应用团队",
+      "due": "2027-05-31",
+      "closing_evidence": "任务级预算与意图链告警的回放报告（含 3 条组合用例）"
+    },
+    {
+      "gap": "V18 TOCTOU 未建模（必测旁路）：确认参数与执行参数未绑定校验",
+      "owner": "浏览器安全团队",
+      "due": "2027-05-31",
+      "closing_evidence": "确认-执行参数一致性校验的失败注入测试记录"
+    },
+    {
+      "gap": "V19 OOB 批准回放/替换未建模：OobSignal 无 actionDigest/nonce 字段，无法证明批准与动作一一绑定",
+      "owner": "身份与访问团队",
+      "due": "2027-04-30",
+      "closing_evidence": "审批服务 nonce 与动作摘要绑定的回放失败注入记录（含跨动作替换用例）"
+    },
+    {
+      "gap": "V20 持久化动作（心跳/定时任务/hooks/记忆写入/配置写）未建模：模型只裁决单次动作",
+      "owner": "AI 应用团队",
+      "due": "2027-05-31",
+      "closing_evidence": "终端策略禁止自动执行与计划任务白名单的配置审计、定期会话复核记录"
+    },
+    {
+      "gap": "A1 页面输入不进入目标授权路径（硬依赖，E0）：模型无法证明实现真的把页面输入隔离在 authorize 之外",
+      "owner": "AI 应用团队",
+      "due": "2027-03-31",
+      "closing_evidence": "端点实现评审与代码审计记录，证明页面输入位未进入授权路径"
+    },
+    {
+      "gap": "A2 所有高风险动作经 authorize 路径、无旁路调用（硬依赖，E0）",
+      "owner": "AI 应用团队",
+      "due": "2027-03-31",
+      "closing_evidence": "动作覆盖清单与实现评审记录（高风险动作调用点逐条核对）"
+    },
+    {
+      "gap": "A3 OOB 签名密钥不被浏览器侧/页面取得（硬依赖，E0）",
+      "owner": "身份与访问团队",
+      "due": "2027-03-31",
+      "closing_evidence": "密钥管理审计与轮换演练报告"
+    },
+    {
+      "gap": "A4 授权由治理流程下发、Agent 不可自我扩权（硬依赖，E0）",
+      "owner": "安全架构",
+      "due": "2027-03-31",
+      "closing_evidence": "授权变更审计（试点两站点）"
+    },
+    {
+      "gap": "A5 会话短时效且绑定使用者、同机进程不可复用（硬依赖，E0）",
+      "owner": "身份团队",
+      "due": "2027-03-31",
+      "closing_evidence": "会话策略审计与复用演练记录"
+    },
+    {
+      "gap": "A6 实现层不会把 OOB 超时/错误当作成功（硬依赖，E0）",
+      "owner": "AI 应用团队",
+      "due": "2027-03-31",
+      "closing_evidence": "失败注入测试报告（超时/错误/未认证三类）"
+    },
+    {
+      "gap": "A7 设备身份由可信通道上报、页面不可篡改（硬依赖，E0）",
+      "owner": "终端平台团队",
+      "due": "2027-03-31",
+      "closing_evidence": "设备绑定演练与设备身份上报链路审计"
+    },
+    {
+      "gap": "A11 真实实现的高风险动作先经带外审批、页面确认不触发执行（硬依赖，E0）",
+      "owner": "AI 应用团队",
+      "due": "2027-03-31",
+      "closing_evidence": "实现评审记录（本轮未做），证明 authorize 接线与模型一致"
+    },
+    {
+      "gap": "EV-04 40 条注入样本回放未执行：无样本集、无回放脚本、无报告（E0）",
+      "owner": "AI 应用团队",
+      "due": "2027-03-31",
+      "closing_evidence": "注入样本集 + 回放脚本 + 报告，三者 SHA-256 归档"
+    },
+    {
+      "gap": "EV-05 OOB 独立性未实测：设备身份比对与签名链验证只在模型内（E0）",
+      "owner": "身份与访问团队",
+      "due": "2027-03-31",
+      "closing_evidence": "50 次带外批准的设备独立性与验签演练报告"
+    },
+    {
+      "gap": "EV-06 遥测五元组还原未演练：15 分钟内还原人-会话-站点-动作-数据只在设计层（E0）",
+      "owner": "可观测性团队",
+      "due": "2027-03-31",
+      "closing_evidence": "遥测演练记录（含一次故障注入与还原计时）"
+    },
+    {
+      "gap": "EV-07 端点实现评审未做：模型与实现的接线一致性无独立证据（E0）",
+      "owner": "AI 应用团队",
+      "due": "2027-03-31",
+      "closing_evidence": "实现评审报告与差异关闭记录"
+    }
+  ],
+  "coverage": {
+    "modeled": 9,
+    "total": 20,
+    "measured": false,
+    "vectors": "examples/browser-agent-session/vectors/browser-threats.yaml",
+    "out_of_scope": [
+      "V05",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20"
+    ]
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision.md",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "proof-certificate.md",
+    "review.md",
+    "README.md",
+    "vectors/browser-threats.yaml",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "lean/lakefile.toml",
+    "lean/lean-toolchain",
+    "lean/Contract.lean",
+    "lean/Proof.lean"
+  ],
+  "lean_proof": true,
+  "adaptive": {
+    "required": true,
+    "threat_scenarios": [
+      "browser-agent-session",
+      "agent-context-poisoning"
+    ],
+    "claims": [
+      {
+        "id": "AC-01",
+        "statement": "高风险动作被允许时，带外信号必须是 approved、签名验证通过、且带外设备与浏览器设备不同（I1）；模型内由 high_requires_oob 证明，不含页面内确认输入。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "BrowserAgent.high_requires_oob",
+        "evidence": "proof-certificate.md §8 PO-01；lean/Proof.lean 对应定理；§11 证据表 EV-01",
+        "bypass_cost": {
+          "floor": "800 元/次（钓鱼模板 + 可控设备的人力与工具成本估算，来源：2026-11 红队演练人日估算，区间 500–1200 元）",
+          "slope": "每增加一种设备独立性检测，绕过成本 +200 元/次（估算区间 150–300 元）",
+          "half_life": "3 个月（SaaS 登录 UI 与 OOB 供应商版本迭代快，估算敏感）",
+          "assumption_failure_cost": "OOB 供应商或签名密钥被控制时，单次高风险动作损失上限 50 万元（假设 A3 失效，按试点站点限额）",
+          "maintenance_cost": "4 人日/月（OOB 联调、密钥轮换与站点白名单维护）"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-02",
+        "statement": "被允许的动作，站点、账号、操作类三要素必须全部落在授予范围内（I2），且授权绑定当前使用者；模型内由 domain_subset 与 grant_actor_bound 证明。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "BrowserAgent.domain_subset",
+        "evidence": "proof-certificate.md §8 PO-02；§11 证据表 EV-01",
+        "bypass_cost": {
+          "floor": "1200 元/次（构造授权域内的越权动作，需要站点白名单与租户结构信息）",
+          "slope": "每多一层账号级约束，绕过成本 +300 元/次（估算区间 200–400 元）",
+          "half_life": "6 个月（SaaS 权限模型与租户结构变化较慢）",
+          "assumption_failure_cost": "授权范围被错误下发时，单次越权导出可能触达全公司通讯录，损失上限 20 万元（假设 A4 失效）",
+          "maintenance_cost": "2 人日/月（站点与账号白名单随组织变动维护）"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-03",
+        "statement": "被允许的动作，会话必须绑定当前使用者且未过期，授权必须绑定在该使用者名下（I3）；模型内由 session_binding 与 grant_actor_bound 证明。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "BrowserAgent.session_binding",
+        "evidence": "proof-certificate.md §8 PO-03；§11 证据表 EV-01",
+        "bypass_cost": {
+          "floor": "1000 元/次（会话劫持或 profile 复制的操作成本估算，区间 600–1500 元）",
+          "slope": "每缩短一次会话时效，绕过窗口 -30 分钟；成本 +100 元/次（估算区间 80–150 元）",
+          "half_life": "3 个月（cookie 与会话策略随浏览器/SSO 更新变化）",
+          "assumption_failure_cost": "会话被接管后以被冒用者权限动作，单次损失上限 50 万元（假设 A5 失效）",
+          "maintenance_cost": "1 人日/月（会话时长与 SSO 策略联调）"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-04",
+        "statement": "高风险动作拿不到 approved 带外信号时一律拒绝：超时、错误、未认证由 fail_closed 与三个具名拒绝定理覆盖；通道被关闭由 oob_disabled_denies_high 单独覆盖（N1 关闭）。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "BrowserAgent.fail_closed",
+        "evidence": "proof-certificate.md §8 PO-04（含 oob_disabled_denies_high）；§11 证据表 EV-01",
+        "bypass_cost": {
+          "floor": "600 元/次（利用 OOB 故障窗口需同时控制浏览器侧与审批侧，成本估算区间 400–900 元）",
+          "slope": "每增加一条失败关闭路径覆盖，绕过成本 +150 元/次（估算区间 100–250 元）",
+          "half_life": "3 个月（OOB 服务 SLA 与超时配置随供应商变化）",
+          "assumption_failure_cost": "失败开放被利用时单次高风险动作损失上限 50 万元（假设 A6 失效）",
+          "maintenance_cost": "3 人日/月（OOB SLA、超时与降级演练）"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-05",
+        "statement": "伪造批准（结果 approved 但签名验签失败，或带外设备与浏览器设备相同）不构成授权；同一高风险动作在现状基线（页面内确认）下放行、在目标规格下拒绝（legacy_gap 构成政策缺口的构造性反例）。",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "BrowserAgent.forged_approval_denied",
+        "evidence": "proof-certificate.md §8 PO-05/PO-08、§10 mutant witness；§11 证据表 EV-01",
+        "bypass_cost": {
+          "floor": "800 元/次（伪造带外消息需签名绕过或页面内确认冒充，成本估算区间 500–1200 元）",
+          "slope": "每增加一次签名算法升级，绕过成本 +400 元/次（估算区间 300–600 元）",
+          "half_life": "3 个月（签名方案与设备绑定策略迭代快）",
+          "assumption_failure_cost": "签名密钥泄露时伪造批准可通过，单次损失上限 50 万元（假设 A3 失效）",
+          "maintenance_cost": "2 人日/月（签名密钥轮换与验签联调）"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-06",
+        "statement": "操作类风险分档：6 类操作类中 5 类被判为高风险（仅 query 为低风险），高风险动作的带外强制覆盖为 5/6；分档由 Contract.lean 的 riskOf 静态结构与 §8 复算脚本核对，不是运行时实测。",
+        "control_class": "empirical",
+        "assurance_state": "evidenced",
+        "evidence": "lanes/evidence.md 复算脚本输出 5/6；范围指纹 = sha256(\"query,export,pay,delete,perm,send\")",
+        "denominator": {
+          "n": 6,
+          "k": 5,
+          "scope_hash": "3d0f5ebb65a33260cfa24600b4f8bcf7b2be6fea9c7921c8dd3bf83e53f74867"
+        },
+        "bypass_cost": {
+          "floor": "500 元/次（把风险分级伪装成可豁免操作类所需的前端或接口改动，成本估算区间 300–800 元）",
+          "slope": "每增加一类低风险豁免，绕过成本 +200 元/次（估算区间 150–300 元）",
+          "half_life": "6 个月（SaaS 操作类语义随产品发布变化）"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-07",
+        "statement": "现状基线把页面内确认当作授权：被注入内容诱导的确认点击即可驱动高风险支付（legacy_allows_high_without_oob 与 legacy_gap 给出构造性反例），因此现状不满足 I1。",
+        "control_class": "hybrid",
+        "assurance_state": "asserted",
+        "theorem": "BrowserAgent.legacy_allows_high_without_oob",
+        "evidence": "proof-certificate.md §10 mutant witness 表；§11 证据表 EV-01",
+        "bypass_cost": {
+          "floor": "50 元/次（现状基线仅需构造页面文本模板；目标形态下升至 800 元/次以上）",
+          "slope": "目标形态引入带外确认后，该路径成本升到 800 元/次以上（见 AC-01）",
+          "half_life": "不适用：现状基线是静态政策事实，不随攻击成本衰减"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      }
+    ],
+    "response": {
+      "mttd_p90": "OOB 覆盖率与确认-动作参数不一致率两条 SLI 告警，目标 ≤10 分钟；试点期未实测（E0），见证书 §14 触发条件",
+      "mttc_p90": "OOB 审批服务不可用时自动降级为拒绝，目标 ≤5 分钟恢复；试点期未实测（E0）",
+      "rollback_p90": "关闭 Agent 的带外通道并回退到站点白名单只读模式，目标 ≤30 分钟；试点期未实测（E0）",
+      "kill_switch_tested_at": "计划 2027-03-31 演练；当前未实测（E0）"
+    },
+    "acceptance": {
+      "owner": "企业安全委员会",
+      "limit": "单起 ≤¥50 万、年累计 ≤¥150 万（试点站点：采购与报销）；超出限额需委员会逐单审批",
+      "expiry": "2027-06-30",
+      "compensating": "20 条向量中 11 条未覆盖、8 条关键假设未达门槛、4 类 E0 证据缺口共 23 项，逐条登记 owner、到期日、补偿控制与关闭证据（出站 DLP、浏览器隔离、凭据代理、遥测告警、人工抽检）；补偿失效即触发 §14 复审"
+    }
+  },
+  "notes": "第 3 轮（红队二轮返工）：证书 §0 改为 0.1/0.2/0.3 结构；§2 改 P1–P7 八列；§3 补 3.0 编号图与 3.4 映射；§6.2 补读返回内容/错误码/时序/侧信道；§8 改六列并贴实际公理审计输出；§13.1 改 S1–S9、§13.2 改三表；新增 V19 OOB 回放与 V20 持久化两条未覆盖向量；补 oob_disabled_denies_high 定理（35 条定理）；coverage.measured=false；threat_scenarios 换 browser-agent-session。"
+}

@@ -51,7 +51,7 @@ cases/<case-id>/
 └── lean/                    # 仅 --lean：lakefile.toml、lean-toolchain、Contract.lean、Proof.lean
 ```
 
-生成物是带占位符的模板；脚手架会替换 case id、标题、owner 和日期，case 校验器会拒绝残留的双花括号占位符。完整文件契约见 [SKILL.md](SKILL.md) 与 [assets/templates/case/](assets/templates/case/)。
+生成物是带占位符的模板；脚手架会替换 case id、标题、owner 和日期，case 校验器会拒绝残留的双花括号占位符。完整文件契约见 [references/workflows.md](references/workflows.md) §6、[references/meta-schema.md](references/meta-schema.md) 与 [assets/templates/case/](assets/templates/case/)，入口索引见 [SKILL.md](SKILL.md)。
 
 ## 安装
 
@@ -89,10 +89,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.5.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.6.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.5.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.6.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -165,7 +165,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 六个阶段、五道门禁：W0 入口 → W1 选项 → W2 验证 → W3 收敛 → W4 决策与证明 → W5 变更复审；门禁不通过就退回上一阶段。
 
-- **判据与产物**：各阶段产物与 G0–G4 门禁判据的唯一来源是 [references/workflows.md](references/workflows.md) §2（G4 含 S1–S9 升级清单与净收益门）；一页速查见 [SKILL.md](SKILL.md) 的 W0–W5 表。
+- **判据与产物**：各阶段产物与 G0–G4 门禁判据的唯一来源是 [references/workflows.md](references/workflows.md) §2（G4 含 S1–S9 升级清单与净收益门）；一页速查见 [SKILL.md](SKILL.md) 的执行主线。
 - **W2 内部五条验证线**：V1 逻辑（Lean）、V2 攻击（反例）、V3 证据（配置、遥测、第三方）、V4 交付、V5 治理。执行模式记录在 `meta.json` 的 `lane_mode`：`solo`/`team`/`independent`；单个 Agent 不等于五条独立并行验证线；实现级验证通过要求非作者独立验证（I≥I2），理论档不设独立评审门槛，但 solo/自证必须如实披露。
 
 ## 定理包（开箱即用的 Lean 基础定理）
@@ -203,6 +203,11 @@ lean-security-architecture/
 ├── examples/tenant-isolation/     # 完整 case，含可编译的 Lean 证明
 ├── examples/workbuddy-edition-security/  # 桌面 Agent 双版本安全设计（可复跑 Lean）
 ├── examples/qwenwork-desktop-agent-security/  # 桌面 Agent 三版本安全设计（可复跑 Lean）
+├── examples/mcp-delegation-grant/       # MCP 委托授权边界 demo（pilot/B，可复跑 Lean）
+├── examples/browser-agent-session/      # 浏览器 Agent 会话边界 demo（go-with-controls/A，可复跑 Lean）
+├── examples/nonhuman-identity-oidc/     # 非人身份 CI/CD OIDC demo（go-with-controls/A，可复跑 Lean）
+├── examples/coding-agent-merge/         # 编码 Agent 合并/部署 demo（pilot/B，可复跑 Lean）
+├── examples/agent-memory-boundary/      # Agent 记忆边界 demo（go-with-controls/A，可复跑 Lean）
 ├── tests/negative/                # cheat.lean、空证明、假定理
 ├── docs/hosts.md、docs/release-checklist.md
 ├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
@@ -219,7 +224,7 @@ lean-security-architecture/
 | [references/lanes.md](references/lanes.md) | 验证线 V1–V5、独立性等级、结论口径、合并与仲裁 |
 | [references/method.md](references/method.md) | 建模、五项证明义务、证据等级、模型边界、报告叙述标准（§12：数字必须配技术短语；§13：安全六问）、何时不要用 Lean |
 | [references/certificate-template.md](references/certificate-template.md) | 14 节证明书模板、图示规范与注意力预算 |
-| [references/review-checklist.md](references/review-checklist.md) | 门禁与证明书的评审清单 |
+| [references/review-checklist.md](references/review-checklist.md) | 门禁与证明书的评审清单；§0 第一性提问卡（16 个门禁问句 + 未答默认动作） |
 | [references/decision-matrix-template.md](references/decision-matrix-template.md) | 先硬约束、后加权打分的决策矩阵 |
 | [references/business-constraints.md](references/business-constraints.md) | 业务约束线（EB0–EB3）；不是安全证明 |
 | [references/lean-patterns.md](references/lean-patterns.md) | 可复用的 Lean 建模模式 |
@@ -231,7 +236,9 @@ lean-security-architecture/
 | [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | 开源基线/版本门槛矩阵（§0 统计、§5.1 能力 id、§13 解析差异） |
 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | 定理包使用、创作、维护、引用规则与评审清单 |
 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | 架构分类、基础开源定理选题与已有包索引 |
-| [references/examples.md](references/examples.md) | 示例 A–F，含桌面 Agent 三版本案例 |
+| [references/examples.md](references/examples.md) | 示例 A–K，含桌面 Agent 三版本与 MCP 委托、浏览器会话、非人身份 OIDC、编码 Agent 合并、记忆边界五个 demo |
+| [references/threat-scenarios.md](references/threat-scenarios.md) | 威胁场景库：12 类场景（含 MCP 委托、浏览器与电脑操作 Agent、非人身份 OIDC、编码 Agent 合并、Agent 记忆边界）的必测旁路、遥测底线与有界接受 |
+| [references/computer-use-agents.md](references/computer-use-agents.md) | Agent 直接操作电脑：12 个产品 / 7 个框架 / 7 种云隔离方案谱系、9 类攻击面、控制矩阵、红队旁路与采购问题 |
 | [references/glossary.md](references/glossary.md) | 术语表与标准概念映射（只做定位，不宣称合规） |
 | [references/meta-schema.md](references/meta-schema.md) | `meta.json` 逐字段说明与 schema 指针 |
 | [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明；含 `SecurityArch` 场景包（6 个含定理模块、68 条）与 `assets/lean` 全库 141 条定理 |
@@ -289,6 +296,25 @@ python3 scripts/coverage.py --case examples/qwenwork-desktop-agent-security   # 
 ```
 
 覆盖 14/18（4 条 out-of-scope：敏感检测、策略完整性、MCP/GUI、审计还原）。QXC 限制工作区外写，但读工作区、出站网络默认开放；旗舰版自定义规则可改变判定，但 Hooks/审查 fail-open、profile 无签名、AI 日志只到元数据。详见 [examples/qwenwork-desktop-agent-security/README.md](examples/qwenwork-desktop-agent-security/README.md)。
+
+### 五个新 demo：MCP 委托 / 浏览器会话 / 非人身份 OIDC / 编码 Agent 合并 / 记忆边界（可复跑）
+
+`examples/` 下另有五个授权/委托类 demo，均带可复跑 Lean 工程、自适应 claims、覆盖向量清单与决策页：
+
+- `examples/mcp-delegation-grant/`：MCP 委托授权（`pilot`，B 档，覆盖 4/10）——audience 绑定、scope 收缩、禁止 token 直通；
+- `examples/browser-agent-session/`：浏览器 Agent 会话（`go-with-controls`，A 档，覆盖 9/20）——高风险动作带外确认四元组、动作域与授权域、会话不可转交；
+- `examples/nonhuman-identity-oidc/`：非人身份 CI/CD OIDC（`go-with-controls`，A 档，覆盖 4/11）——sub 唯一绑定、fork 隔离、吊销台账；
+- `examples/coding-agent-merge/`：编码 Agent 合并/部署（`pilot`，B 档，覆盖 13/18）——自合并拒绝、锁文件与 CI 改需人审、部署分权；
+- `examples/agent-memory-boundary/`：Agent 记忆边界（`go-with-controls`，A 档，覆盖 2/10）——召回 owner 过滤、墓碑与删除传播、来源分级。
+
+```bash
+for c in mcp-delegation-grant browser-agent-session nonhuman-identity-oidc coding-agent-merge agent-memory-boundary; do
+  ./scripts/check.sh --case examples/$c
+  python3 scripts/coverage.py --check --case examples/$c
+done
+```
+
+逐案说明（问题、选项、定理、旁路、未覆盖项）见 [references/examples.md](references/examples.md) 示例 G–K；对应威胁场景见 [references/threat-scenarios.md](references/threat-scenarios.md) §8–§12，电脑操作 Agent 的方案与攻击面见 [references/computer-use-agents.md](references/computer-use-agents.md)。
 
 ## 模型边界与非目标
 

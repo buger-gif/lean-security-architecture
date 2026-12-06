@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "case_id": "agent-memory-boundary",
+  "title": "Agent 记忆边界与删除传播评审",
+  "owner": "security-architecture",
+  "created_at": "2026-12-06",
+  "updated_at": "2026-12-06",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I2",
+  "route": "R2",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "go-with-controls",
+  "decision_grade": "A",
+  "deficit": [
+    {
+      "gap": "缓存层删除 p90 4.2 小时，未达目标 SLO「缓存删除 ≤1 小时」（模型内终态成立，传播时延不成立）",
+      "owner": "memory-service ops",
+      "due": "2027-01-31",
+      "closing_evidence": "连续 14 天删除传播看板 p90 ≤1 小时截图 + 缓存批量删除任务积压告警复盘"
+    },
+    {
+      "gap": "向量索引为异步重建：删除后到物理清除 p90 6 天（终态 SLO ≤7 天，缓冲仅 1 天，重建队列积压可能超期）",
+      "owner": "memory-service ops",
+      "due": "2027-03-31",
+      "closing_evidence": "索引重建耗时 p90 连续 30 天 ≤5 天看板 + 队列积压告警演练记录"
+    },
+    {
+      "gap": "备份快照与导出通道的删除传播未建模（向量 M6）：30 天保留期内已删记忆仍可被恢复",
+      "owner": "legal + memory-service",
+      "due": "2027-03-31",
+      "closing_evidence": "备份介质删除演练报告 + 导出通道删除回执（覆盖 3 个租户抽样）"
+    },
+    {
+      "gap": "embedding 近似召回跨租户未建模（向量 M5）：向量索引只做精确 owner 过滤，近似邻居可能跨租户",
+      "owner": "memory-service",
+      "due": "2027-03-31",
+      "closing_evidence": "召回审计抽检 100 次/租户的跨租户命中率报告 + 分区索引设计评审"
+    },
+    {
+      "gap": "影子记忆与多模态截图（向量 M7/M8）未纳入记忆库删除面：进程私有文件与截图未做召回/删除覆盖",
+      "owner": "desktop-agent team",
+      "due": "2027-03-31",
+      "closing_evidence": "本地摘要目录扫描报告 + 进程私有文件禁用策略 + 截图像素清除验证"
+    },
+    {
+      "gap": "删除传播任务失败后的告警与重放未做故障注入演练（假设 A-03 按 E0 处理，deficit #6）",
+      "owner": "memory-service ops",
+      "due": "2027-01-31",
+      "closing_evidence": "故障注入演练报告（100% 重放）+ 告警时延 ≤5 分钟截图"
+    },
+    {
+      "gap": "第三方同步/导出通道的删除传播未建模（向量 M9）：导出到外部 Agent 平台后删除不回溯",
+      "owner": "desktop-agent team + legal",
+      "due": "2027-03-31",
+      "closing_evidence": "DLP 命中率报告（90 天）+ 导出白名单评审记录"
+    }
+  ],
+  "coverage": {
+    "modeled": 2,
+    "total": 10,
+    "vectors": "examples/agent-memory-boundary/vectors/memory-threats.yaml",
+    "out_of_scope": [
+      "M2",
+      "M4",
+      "M5",
+      "M6",
+      "M7",
+      "M8",
+      "M9",
+      "M10"
+    ],
+    "measured": false
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision.md",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "lean/lakefile.toml",
+    "lean/lean-toolchain",
+    "lean/Contract.lean",
+    "lean/Proof.lean",
+    "vectors/memory-threats.yaml",
+    "evidence/RT-2026-11.md",
+    "evidence/RT-2026-12.md",
+    "evidence/delete-drill-2026-12.md",
+    "evidence/scope_hash.py",
+    "evidence/decision_matrix.py",
+    "README.md",
+    "evidence/poisoning-probe-2026-12.md",
+    "evidence/verify_hashes.py"
+  ],
+  "lean_proof": true,
+  "adaptive": {
+    "required": true,
+    "threat_scenarios": [
+      "agent-memory-boundary"
+    ],
+    "claims": [
+      {
+        "id": "claim-1",
+        "statement": "召回路径强制按 owner + tombstone + 长期层过滤：跨租户、已删或草稿层记忆不会进入候选集（模型级结论，实现绑定见证据）",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "no_cross_owner",
+        "evidence": "lean/Proof.lean 定理 no_cross_owner、scratch_not_recalled；反例 owner_filter_necessary 证明 owner 过滤不可省；非空虚 witness_own_recall；lake build 通过，公理仅 propext/Quot.sound；对应不变量 I1",
+        "auth_factor": "no",
+        "bypass_cost": {
+          "floor": "约 4000 元：伪造租户凭证或注入第三方工具取得跨租户召回，约为单次 80 万元事故损失的 0.5%",
+          "slope": "每新增一个租户对约 3000 元；跨 1200 租户规模化需 360 万元以上，边际成本线性上升",
+          "half_life": "12 个月：租户模型与凭证体系约 12 个月一次大版本变更，期间召回过滤器须随索引重建重放历史数据",
+          "assumption_failure_cost": "若写入端 owner 注入（前置条件 P1）被绕过，召回过滤退化为无隔离，单次事故损失上限 80 万元",
+          "maintenance_cost": "每月 2 人日维护过滤规则与回归用例，约 3 万元/年"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-2",
+        "statement": "删除写 tombstone 后，被删 id 在所有召回路径不可见，且删除后对同 id 的写入被拒绝（模型终态结论，传播时延见 deficit）",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "deleted_not_recalled",
+        "evidence": "lean/Proof.lean 定理 deleted_not_recalled，辅以 write_rejected_after_delete 与 tombstone_monotone；反例 tombstone_necessity 证明写入查墓碑不可省；lake build 通过；对应不变量 I2",
+        "auth_factor": "no",
+        "bypass_cost": {
+          "floor": "约 5000 元：同时阻止三路清除并让传播任务重放，成本约为事故损失 0.6%",
+          "slope": "每多保留一天已删数据约 200 元存储与合规成本；30 天备份窗口累计 6000 元",
+          "half_life": "12 个月：tombstone 保留上限 12 个月，与向量索引重建周期对齐（当前重建 p90 6 天）",
+          "assumption_failure_cost": "若异步传播任务失败且无告警（前置条件 P2），删除终态不成立，残余数据在索引中存活至下次重建",
+          "maintenance_cost": "每月 1 人日校验删除传播看板与失败重放，约 1.5 万元/年"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "memory-service ops"
+      },
+      {
+        "id": "claim-3",
+        "statement": "外部来源内容写入长期记忆层时被拒：只能进草稿层或走显式审批（模型级结论，摘要器来源标签为实现前提）",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "untrusted_not_promoted",
+        "evidence": "lean/Proof.lean 定理 untrusted_not_promoted 与非空虚对照定理 user_item_promoted；lake build 通过；对应不变量 I3",
+        "auth_factor": "no",
+        "bypass_cost": {
+          "floor": "约 4000 元：构造可被摘要进记忆的投毒网页并绕过来源标签写入，约为事故损失 0.5%",
+          "slope": "每条未审批外部记忆约 50 元人工复核成本；批量化投毒需绕过审批队列，成本随条目数线性上升",
+          "half_life": "6 个月：外部网页内容半衰期短，但一旦写入记忆则长期有效",
+          "assumption_failure_cost": "若审批 UI 默认放行或摘要器丢弃来源标签（前置条件 P3），外部内容直接入库，投毒面回到现状",
+          "maintenance_cost": "每季度 1 人日审计外部来源写入与审批日志，约 1 万元/年"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "claim-4",
+        "statement": "回归口径下跨租户召回 12 次尝试 0 次检出（固定样本框，见 scope_hash；只能排除高频泄漏）",
+        "control_class": "empirical",
+        "assurance_state": "evidenced",
+        "evidence": "2026-12-05 内部红队回归 RT-2026-12：固定 3 对租户、4 条召回路径共 12 次尝试，返回 0 条他租户记忆；单侧置信上界约 0.22（见报告，不作点估计）；旧版本越权复现见 RT-2026-11",
+        "auth_factor": "no",
+        "denominator": {
+          "scope_hash": "9c5cea063623bc8af992942628f6095dcb38ee64be8539563d607aa7cc752228",
+          "n": 12,
+          "k": 0
+        },
+        "bypass_cost": {
+          "floor": "约 4000 元：红队使用真实租户凭证复现跨租户召回的成本下限",
+          "slope": "每增加 1 个租户对约 800 元测试数据准备成本",
+          "half_life": "6 个月：凭证轮换与索引重建后需重跑红队，结论不跨版本复用"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "red-team"
+      },
+      {
+        "id": "claim-5",
+        "statement": "备份快照、导出通道、多模态截图与影子记忆的删除传播未建模，靠 30 天保留期、DLP 与法务删除流程兜底，属残余风险接受项",
+        "control_class": "hybrid",
+        "assurance_state": "asserted",
+        "evidence": "未建模向量 M5/M6/M7/M8/M9/M10；靠 30 天备份保留期、本地目录扫描、DLP 与法务删除 SOP 兜底，2027-Q1 补齐",
+        "auth_factor": "no",
+        "bypass_cost": {
+          "floor": "约 8000 元：从备份快照恢复已删记忆需要存储介质与解密成本",
+          "slope": "每延长备份保留 1 个月约 1200 元存储成本；跨租户恢复还需额外凭证",
+          "half_life": "30 天：备份保留期（假设 A-06），超过 30 天后自动不可恢复"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "legal + memory-service"
+      }
+    ],
+    "response": {
+      "mttd_p90": "跨租户召回异常检测 p90 ≤30 分钟（依据召回审计日志的租户不匹配告警）",
+      "mttc_p90": "确认后 4 小时内完成三路清除与租户凭证轮换",
+      "rollback_p90": "回滚到上一版本记忆服务 p90 ≤60 分钟（蓝绿切换 + 索引快照）",
+      "kill_switch_tested_at": "未实测；计划 2027-01-31 完成召回熔断开关演练（上线门禁，未通过不投产）"
+    },
+    "acceptance": {
+      "owner": "security-architecture + memory-service",
+      "limit": "越权召回 0 容忍；未覆盖向量 ≤8/10（其中终态抽象 3 条）；删除 SLO 分路：召回层 ≤1 小时、主库 ≤10 分钟、缓存 ≤1 小时、索引终态 ≤7 天",
+      "expiry": "2027-03-31",
+      "compensating": "缓存删除未达 1 小时期间对高风险租户启用缓存熔断 + 全量索引重建回退；kill switch 演练未通过前不投产",
+      "insurance_net": "80 万元事故损失由安全预算与法务准备金覆盖"
+    }
+  }
+}

@@ -1,0 +1,375 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-capability",
+    "title": "SecarchCapability：能力（capability）的显式授予、衰减派生与无环境权限理论包",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "capability.access-subset-granted",
+      "theoremName": "SecarchCapability.access_subset_granted",
+      "layer": "capability",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在 MechanismCorrect、ConfigMatches 与威胁模型覆盖三前提下，任意攻击可达状态中任何动作使用的权限都属于行为者当前显式持有的权限集合（动作只用显式持有权限，不靠隐式/派生之外的授权）。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-capability",
+        "A-TM-capability"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-capability",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-capability",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCapability.access_subset_granted_satisfiable",
+      "discriminates": [
+        "SecarchCapability.access_subset_granted_discriminates"
+      ],
+      "requires": [],
+      "source": "Saltzer & Schroeder, The Protection of Information in Computer Systems (1975) 完全中介/最小权限原则；packs/theory/secarch-capability/SecarchCapability/Theorems/Capability.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "capability.no-amplification",
+      "theoremName": "SecarchCapability.no_amplification",
+      "layer": "capability",
+      "category": "least-privilege",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在同样三前提下，任意攻击可达状态中机制可审计派生记录的每一对（子权限, 父权限）都满足衰减关系：子权限与父权限作用同一资源且强度不高于父权限，即派生不能放大权限。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-capability",
+        "A-TM-capability"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-capability",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-capability",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCapability.no_amplification_satisfiable",
+      "discriminates": [
+        "SecarchCapability.no_amplification_discriminates"
+      ],
+      "requires": [],
+      "source": "Linux capabilities/文件能力降权语义与「派生不放大」原则；packs/theory/secarch-capability/SecarchCapability/Theorems/Capability.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "capability.unforgeable",
+      "theoremName": "SecarchCapability.unforgeable",
+      "layer": "capability",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在同样三前提下，任意攻击可达状态中任何主体显式持有的任何权限，要么来自配置的初始权限，要么落在配置的授权全域内（授权全域对派生封闭），即权限只能由授权事件产生、不能凭空出现。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-capability",
+        "A-TM-capability"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-capability",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-capability",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCapability.unforgeable_satisfiable",
+      "discriminates": [
+        "SecarchCapability.unforgeable_discriminates"
+      ],
+      "requires": [],
+      "source": "capability  unforgeability / 授权全域封闭原则；packs/theory/secarch-capability/SecarchCapability/Theorems/Capability.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "capability.no-ambient-authority",
+      "theoremName": "SecarchCapability.no_ambient_authority",
+      "layer": "capability",
+      "category": "least-privilege",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在同样三前提下，任意攻击可达状态中机制实际认可（honored）的权限都属于主体显式持有的权限，即不存在未显式持有的隐式/环境权限（无 ambient authority）。",
+      "assumptions": [
+        "A-MECH-capability",
+        "A-CFG-capability",
+        "A-TM-capability"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-capability",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-capability",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-capability",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchCapability.no_ambient_authority_satisfiable",
+      "discriminates": [
+        "SecarchCapability.no_ambient_authority_discriminates"
+      ],
+      "requires": [],
+      "source": "Miller, Robust Composition: Towards a Unified Approach to Access Control and Concurrency Control (2006) 无 ambient authority 原则；packs/theory/secarch-capability/SecarchCapability/Theorems/Capability.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchCapability.access_subset_granted": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.AccessSubsetGranted M)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.access_subset_granted_base": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchCapability.AccessSubsetGranted M s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.access_subset_granted_discriminates": {
+      "type": "∃ M cfg, ¬SecarchCapability.MechanismCorrect M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCapability.AccessSubsetGranted M s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.access_subset_granted_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCapability.MechanismCorrect M cfg ∧ SecarchCapability.ConfigMatches M cfg ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.AccessSubsetGranted M)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCapability.access_subset_granted_step": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchCapability.AccessSubsetGranted M s → M.step s e s' → SecarchCapability.AccessSubsetGranted M s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.ambientRootConfig_not_matches": {
+      "type": "¬SecarchCapability.ConfigMatches SecarchCapability.ambientRootMechanism SecarchCapability.ambientRootConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.ambientRootMechanismCorrect": {
+      "type": "SecarchCapability.MechanismCorrect SecarchCapability.ambientRootMechanism SecarchCapability.ambientRootConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.capabilityThreats_captured": {
+      "type": "∀ (M : SecarchCapability.Mechanism), SecarchCore.ThreatModelCovers M.step (SecarchCapability.capabilityThreats M)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.derives_iff_noStronger": {
+      "type": "∀ (c parent : SecarchCapability.Capability), SecarchCapability.derives c parent ↔ SecarchCapability.NoStronger c parent",
+      "axioms": []
+    },
+    "SecarchCapability.derives_read_write": {
+      "type": "SecarchCapability.derives (SecarchCapability.Capability.read 0) (SecarchCapability.Capability.write 0)",
+      "axioms": []
+    },
+    "SecarchCapability.filter_ne_subset": {
+      "type": "∀ (l : List SecarchCapability.Capability) (c : SecarchCapability.Capability), List.filter (fun x => decide (x ≠ c)) l ⊆ l",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.mem_referenceUniverse": {
+      "type": "∀ {c : SecarchCapability.Capability}, c ∈ SecarchCapability.referenceUniverse ↔ c.resource = 0",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.no_ambient_authority": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.NoAmbientAuthority M)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.no_ambient_authority_base": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchCapability.NoAmbientAuthority M s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.no_ambient_authority_discriminates": {
+      "type": "∃ M cfg, SecarchCapability.MechanismCorrect M cfg ∧ ¬SecarchCapability.ConfigMatches M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCapability.NoAmbientAuthority M s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.no_ambient_authority_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCapability.MechanismCorrect M cfg ∧ SecarchCapability.ConfigMatches M cfg ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.NoAmbientAuthority M)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCapability.no_ambient_authority_step": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchCapability.NoAmbientAuthority M s → M.step s e s' → SecarchCapability.NoAmbientAuthority M s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.no_amplification": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.NoAmplification M)",
+      "axioms": []
+    },
+    "SecarchCapability.no_amplification_base": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchCapability.NoAmplification M s",
+      "axioms": []
+    },
+    "SecarchCapability.no_amplification_discriminates": {
+      "type": "∃ M cfg, ¬SecarchCapability.MechanismCorrect M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCapability.NoAmplification M s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.no_amplification_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCapability.MechanismCorrect M cfg ∧ SecarchCapability.ConfigMatches M cfg ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.NoAmplification M)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCapability.no_amplification_step": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchCapability.NoAmplification M s → M.step s e s' → SecarchCapability.NoAmplification M s'",
+      "axioms": []
+    },
+    "SecarchCapability.no_stronger_refl": {
+      "type": "∀ (c : SecarchCapability.Capability), SecarchCapability.NoStronger c c",
+      "axioms": []
+    },
+    "SecarchCapability.no_stronger_trans": {
+      "type": "∀ {a b c : SecarchCapability.Capability}, SecarchCapability.NoStronger a b → SecarchCapability.NoStronger b c → SecarchCapability.NoStronger a c",
+      "axioms": []
+    },
+    "SecarchCapability.referenceConfigMatches": {
+      "type": "SecarchCapability.ConfigMatches SecarchCapability.refMechanism SecarchCapability.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.referenceMechanismCorrect": {
+      "type": "SecarchCapability.MechanismCorrect SecarchCapability.refMechanism SecarchCapability.refConfig",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCapability.reference_init": {
+      "type": "SecarchCapability.refMechanism.init SecarchCapability.initialState",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.reference_nonvacuous": {
+      "type": "SecarchCore.Nonvacuous SecarchCapability.refMechanism.step SecarchCapability.refMechanism.init",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.unclosedConfig_not_matches": {
+      "type": "¬SecarchCapability.ConfigMatches SecarchCapability.unclosedDeriveMechanism SecarchCapability.unclosedConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.unclosedDeriveMechanismCorrect": {
+      "type": "SecarchCapability.MechanismCorrect SecarchCapability.unclosedDeriveMechanism SecarchCapability.unclosedConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.unclosedDerive_reachable_true": {
+      "type": "SecarchCore.Reachable SecarchCapability.unclosedDeriveMechanism.step SecarchCapability.unclosedDeriveMechanism.init true",
+      "axioms": []
+    },
+    "SecarchCapability.unforgeable": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.Unforgeable M cfg)",
+      "axioms": []
+    },
+    "SecarchCapability.unforgeable_base": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchCapability.Unforgeable M cfg s",
+      "axioms": []
+    },
+    "SecarchCapability.unforgeable_discriminates": {
+      "type": "∃ M cfg, SecarchCapability.MechanismCorrect M cfg ∧ ¬SecarchCapability.ConfigMatches M cfg ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ ¬SecarchCapability.Unforgeable M cfg s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchCapability.unforgeable_satisfiable": {
+      "type": "∃ M cfg tm, SecarchCapability.MechanismCorrect M cfg ∧ SecarchCapability.ConfigMatches M cfg ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchCapability.Unforgeable M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchCapability.unforgeable_step": {
+      "type": "∀ (M : SecarchCapability.Mechanism) (cfg : SecarchCapability.Config), SecarchCapability.MechanismCorrect M cfg → SecarchCapability.ConfigMatches M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchCapability.Unforgeable M cfg s → M.step s e s' → SecarchCapability.Unforgeable M cfg s'",
+      "axioms": []
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:7442625664b4dc0627e9e9ac8bf056564034b7b6ecc57c50f418cb46d6081737",
+    "Audit.lean": "sha256:d1bce1099d745107f16415b7231155f0e2c950f8924f6a781321690b020b65b2",
+    "README.md": "sha256:b89dc2ea41e9f83fb7cef2202972eef626296d2ccd582fef41e9d42014828a3b",
+    "SecarchCapability.lean": "sha256:80372abd5be74d320963534a2c7df3c6502f4ed8e9454f956188e2994f913bea",
+    "SecarchCapability/Companions.lean": "sha256:bfaa3fad9a39b68ad21c3512f69d4950d7f3573669cefec8c193da9937c521cb",
+    "SecarchCapability/Interface.lean": "sha256:88012feb4fbe5ac450e357798009b7c42c819492d167273267d3b7ec9e1ee1d4",
+    "SecarchCapability/Model.lean": "sha256:9ae2134cdbcbbff1d5cfcb7985151ef13c8e55fe1d85484f743497a316f5dcfe",
+    "SecarchCapability/Pack.lean": "sha256:4c3d59ffe7635f438db2effc6cbf0200635088c4e9cf54e300967dc61025ab06",
+    "SecarchCapability/Standard.lean": "sha256:e8971daf7d897bd1a5687f922d3328851621b7ac13e6c08462e5c509fb58f9d2",
+    "SecarchCapability/Theorems/Capability.lean": "sha256:53ca3175ee507f17a8acc4e95a4eda821735eeaa7c260b710b5fc315daad3ea7",
+    "SecarchCapability/Threats.lean": "sha256:2cdf85ee37b66e86a8d7d0776002c33d523eb20f6147cd784a9815e7033bac9d",
+    "lake-manifest.json": "sha256:d6a2977033fa47b11b5ea0cb51235377aff666986908d2e9614c2c8dd53e41da",
+    "lakefile.toml": "sha256:bd2b412a7fdee930febfb0bba7db4c5760cdce8d7b895f8268e038d400cc5f4c",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:16+08:00"
+}

@@ -1,0 +1,568 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-trust-boundary",
+    "title": "Secarch Trust Boundary: channel binding, token context, replay and confused deputy",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "trust-boundary.auth-binding",
+      "theoremName": "SecarchTrustBoundary.auth_binding",
+      "layer": "trust-boundary",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "若机制满足认证/令牌/重放/委托契约且配置匹配，则任一可达（含威胁闭包）状态上：通道上的凭证只能绑定它被签发的通道，且通道绑定主体等于凭证主体——已认证身份不能跨通道复用。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-trust-boundary",
+        "A-COVER-threat-model"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-trust-boundary",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-threat-model",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.auth_binding_satisfiable",
+      "discriminates": [
+        "SecarchTrustBoundary.auth_binding_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 8446 §2.2 channel binding; RFC 9266 tls-exporter",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "trust-boundary.token-context-bound",
+      "theoremName": "SecarchTrustBoundary.token_context_bound",
+      "layer": "trust-boundary",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "若机制与配置满足契约，则任一可达（含威胁闭包）状态上：通道上生效的令牌 issuer/audience 等于配置、算法在 allowedAlgs 白名单内、未超 maxTokenAge，且令牌主体等于该通道当前绑定的主体——令牌语境不符不能被接受。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-trust-boundary",
+        "A-COVER-threat-model"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-trust-boundary",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-threat-model",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.token_context_bound_satisfiable",
+      "discriminates": [
+        "SecarchTrustBoundary.token_context_bound_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 7519 §4.1.1/4.1.3 JWT iss/aud; RFC 9068 §2.2 access token claims",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "trust-boundary.replay-impossible",
+      "theoremName": "SecarchTrustBoundary.replay_impossible",
+      "layer": "trust-boundary",
+      "category": "identity-auth",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "若机制与配置满足契约，则任一可达（含威胁闭包）状态上：通道上生效令牌的 nonce 已被消费且序号低于该主体的期望序号，并且任何 replay 事件都是恒等迁移——重放不产生新效果。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-trust-boundary",
+        "A-COVER-threat-model"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-trust-boundary",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-threat-model",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.replay_impossible_satisfiable",
+      "discriminates": [
+        "SecarchTrustBoundary.replay_impossible_discriminates"
+      ],
+      "requires": [],
+      "source": "RFC 7519 §4.1.7 jti; RFC 8705 §3.2 certificate-bound tokens; RFC 9449 §8 nonce",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "trust-boundary.confused-deputy-impossible",
+      "theoremName": "SecarchTrustBoundary.confused_deputy_impossible",
+      "layer": "trust-boundary",
+      "category": "access-control",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "若机制满足契约（代表调用需要显式授权且只追加日志），则任一可达（含威胁闭包）状态上：所有代表他人行事的记录要么代表的是自己，要么状态中存在针对该 (actor, target, action) 的显式授权——不能借用调用方权限代表他人行事。",
+      "assumptions": [
+        "A-MECH-trust-boundary",
+        "A-CFG-trust-boundary",
+        "A-COVER-threat-model"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-trust-boundary",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-trust-boundary",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-COVER-threat-model",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchTrustBoundary.confused_deputy_impossible_satisfiable",
+      "discriminates": [
+        "SecarchTrustBoundary.confused_deputy_impossible_discriminates"
+      ],
+      "requires": [],
+      "source": "Hardy 1988 The Confused Deputy (SIGOPS Oper. Syst. Rev.); RFC 6749 §10.3",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchTrustBoundary.algorithm_agility": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfg) SecarchTrustBoundary.refCfg ∧ SecarchTrustBoundary.ConfigMatches (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfgRsa) SecarchTrustBoundary.refCfgRsa",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.anyStepThreats_covers": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism), SecarchCore.ThreatModelCovers M.step (SecarchTrustBoundary.anyStepThreats M)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.anyStepThreats_sub": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (s : M.State) (e : M.Event) (s' : M.State), M.step s e s' → SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M) s e s'",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.auth_binding": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchTrustBoundary.MechanismCorrect M cfg → SecarchTrustBoundary.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.auth_binding_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.auth_binding_init": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchTrustBoundary.AuthBinding M cfg s",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.auth_binding_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.auth_binding_step": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchTrustBoundary.AuthBinding M cfg s → M.step s e s' → SecarchTrustBoundary.AuthBinding M cfg s'",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.badAuth_not_correct": {
+      "type": "¬SecarchTrustBoundary.MechanismCorrect SecarchTrustBoundary.badAuthMech SecarchTrustBoundary.refCfg",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.badAuth_not_invariant": {
+      "type": "¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure SecarchTrustBoundary.badAuthMech (SecarchTrustBoundary.anyStepThreats SecarchTrustBoundary.badAuthMech)) SecarchTrustBoundary.badAuthMech.init (SecarchTrustBoundary.AuthBinding SecarchTrustBoundary.badAuthMech SecarchTrustBoundary.refCfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.badDeputy_not_correct": {
+      "type": "¬SecarchTrustBoundary.MechanismCorrect SecarchTrustBoundary.badDeputyMech SecarchTrustBoundary.refCfg",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.badDeputy_not_invariant": {
+      "type": "¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure SecarchTrustBoundary.badDeputyMech (SecarchTrustBoundary.anyStepThreats SecarchTrustBoundary.badDeputyMech)) SecarchTrustBoundary.badDeputyMech.init (SecarchTrustBoundary.ConfusedDeputyImpossible SecarchTrustBoundary.badDeputyMech SecarchTrustBoundary.refCfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.badReplay_not_correct": {
+      "type": "¬SecarchTrustBoundary.MechanismCorrect SecarchTrustBoundary.badReplayMech SecarchTrustBoundary.refCfg",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.badReplay_not_invariant": {
+      "type": "¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure SecarchTrustBoundary.badReplayMech (SecarchTrustBoundary.anyStepThreats SecarchTrustBoundary.badReplayMech)) SecarchTrustBoundary.badReplayMech.init (SecarchTrustBoundary.ReplayImpossible SecarchTrustBoundary.badReplayMech SecarchTrustBoundary.refCfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.badToken_not_config": {
+      "type": "¬SecarchTrustBoundary.ConfigMatches SecarchTrustBoundary.badTokenMech SecarchTrustBoundary.refCfg",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.badToken_not_invariant": {
+      "type": "¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure SecarchTrustBoundary.badTokenMech (SecarchTrustBoundary.anyStepThreats SecarchTrustBoundary.badTokenMech)) SecarchTrustBoundary.badTokenMech.init (SecarchTrustBoundary.TokenContextBound SecarchTrustBoundary.badTokenMech SecarchTrustBoundary.refCfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.config_necessary": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.confused_deputy_impossible": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchTrustBoundary.MechanismCorrect M cfg → SecarchTrustBoundary.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.ConfusedDeputyImpossible M cfg)",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.confused_deputy_impossible_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.ConfusedDeputyImpossible M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.confused_deputy_impossible_init": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchTrustBoundary.ConfusedDeputyImpossible M cfg s",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.confused_deputy_impossible_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.ConfusedDeputyImpossible M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.confused_deputy_impossible_step": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchTrustBoundary.ConfusedDeputyImpossible M cfg s → M.step s e s' → SecarchTrustBoundary.ConfusedDeputyImpossible M cfg s'",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.mechanism_necessary": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.AuthBinding M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.nonvacuity": {
+      "type": "SecarchCore.Nonvacuous (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfg).step (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfg).init",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.reachable_anyStepThreats": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) {s : M.State}, SecarchCore.Reachable M.step M.init s → SecarchCore.Reachable (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.reachable_le": {
+      "type": "∀ {S E : Type} {step₁ step₂ : S → E → S → Prop} {init : S → Prop}, (∀ (s : S) (e : E) (s' : S), step₁ s e s' → step₂ s e s') → ∀ (s : S), SecarchCore.Reachable step₁ init s → SecarchCore.Reachable step₂ init s",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.refAct_acted_iff": {
+      "type": "∀ (s : SecarchTrustBoundary.RefState) (a b : SecarchTrustBoundary.Principal) (act : SecarchTrustBoundary.Action) (a' b' : SecarchTrustBoundary.Principal) (act' : SecarchTrustBoundary.Action), (SecarchTrustBoundary.refAct s a b act).acted a' b' act' = true ↔ a' = a ∧ b' = b ∧ act' = act ∨ s.acted a' b' act' = true",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refAct_acted_mono": {
+      "type": "∀ (s : SecarchTrustBoundary.RefState) (a b : SecarchTrustBoundary.Principal) (act : SecarchTrustBoundary.Action) (a' b' : SecarchTrustBoundary.Principal) (act' : SecarchTrustBoundary.Action), s.acted a' b' act' = true → (SecarchTrustBoundary.refAct s a b act).acted a' b' act' = true",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refActedFrame": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.ActedFrame (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refAuthStep_spec": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.AuthStep (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refBindFrame": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.BindFrame (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refCfgMatches": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfg) SecarchTrustBoundary.refCfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refCfgRsaMatches": {
+      "type": "SecarchTrustBoundary.ConfigMatches (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfgRsa) SecarchTrustBoundary.refCfgRsa",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refDelegateStep_spec": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.DelegateStep (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refEmpty_init": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), (SecarchTrustBoundary.refMech cfg).init SecarchTrustBoundary.refEmpty",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refGrantStep_spec": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.GrantStep (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refGrant_authz_iff": {
+      "type": "∀ (s : SecarchTrustBoundary.RefState) (a b : SecarchTrustBoundary.Principal) (act : SecarchTrustBoundary.Action) (a' b' : SecarchTrustBoundary.Principal) (act' : SecarchTrustBoundary.Action), (SecarchTrustBoundary.refGrant s a b act).authz a' b' act' = true ↔ a' = a ∧ b' = b ∧ act' = act ∨ s.authz a' b' act' = true",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refGrant_authz_mono": {
+      "type": "∀ (s : SecarchTrustBoundary.RefState) (a b : SecarchTrustBoundary.Principal) (act : SecarchTrustBoundary.Action) (a' b' : SecarchTrustBoundary.Principal) (act' : SecarchTrustBoundary.Action), s.authz a' b' act' = true → (SecarchTrustBoundary.refGrant s a b act).authz a' b' act' = true",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refInitEmpty": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.InitEmpty (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refInit_empty": {
+      "type": "SecarchTrustBoundary.refInit SecarchTrustBoundary.refEmpty",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.refInit_nonempty": {
+      "type": "∃ s, (SecarchTrustBoundary.refMech SecarchTrustBoundary.refCfg).init s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refLogFrame": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.LogFrame (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refMechCorrect": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect (SecarchTrustBoundary.refMech cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refMonotone": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MonotoneState (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refOtherStep_spec": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.OtherStep (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refReplayStep_spec": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.ReplayStep (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refTokenAccept_spec": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.TokenAcceptStep (SecarchTrustBoundary.refMech cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.refTokenFrame": {
+      "type": "∀ (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.TokenFrame (SecarchTrustBoundary.refMech cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.replay_impossible": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchTrustBoundary.MechanismCorrect M cfg → SecarchTrustBoundary.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.ReplayImpossible M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.replay_impossible_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.ReplayImpossible M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.replay_impossible_init": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchTrustBoundary.ReplayImpossible M cfg s",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.replay_impossible_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.ReplayImpossible M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.replay_impossible_step": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchTrustBoundary.ReplayImpossible M cfg s → M.step s e s' → SecarchTrustBoundary.ReplayImpossible M cfg s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.threatModelCovers": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchCore.ThreatModelCovers M.step (SecarchTrustBoundary.threatVectors M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchTrustBoundary.token_context_bound": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchTrustBoundary.MechanismCorrect M cfg → SecarchTrustBoundary.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.token_context_bound_discriminates": {
+      "type": "∃ M cfg, ¬SecarchTrustBoundary.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (SecarchTrustBoundary.AttackClosure M (SecarchTrustBoundary.anyStepThreats M)) M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.token_context_bound_init": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → ∀ (s : M.State), M.init s → SecarchTrustBoundary.TokenContextBound M cfg s",
+      "axioms": []
+    },
+    "SecarchTrustBoundary.token_context_bound_satisfiable": {
+      "type": "∃ M cfg tm, SecarchTrustBoundary.MechanismCorrect M cfg ∧ SecarchTrustBoundary.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchTrustBoundary.TokenContextBound M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchTrustBoundary.token_context_bound_step": {
+      "type": "∀ (M : SecarchTrustBoundary.Mechanism) (cfg : SecarchTrustBoundary.Config), SecarchTrustBoundary.MechanismCorrect M cfg → SecarchTrustBoundary.ConfigMatches M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchTrustBoundary.TokenContextBound M cfg s → M.step s e s' → SecarchTrustBoundary.TokenContextBound M cfg s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:54f3d444bd97cd7c33f94d791501d60a2a9a574776084181487265592033defe",
+    "README.md": "sha256:3f1ccb67cdbcd0281f7bb6aaac2599ae2b09d352ad9d0b0a1e5a990059357119",
+    "SecarchTrustBoundary.lean": "sha256:dd78efc91c7f289c470965219df435d88fcd7055396cb5b1dd9be235b123fabf",
+    "SecarchTrustBoundary/Companions.lean": "sha256:f233b045223ec8f006a80cf85d30225c995a5349d7882e5750f3abe59ba4435f",
+    "SecarchTrustBoundary/Interface.lean": "sha256:b3b09e33579032b8c1312fd16e68834d556c4a753002e1c88e74c5d8d8ab45f6",
+    "SecarchTrustBoundary/Model.lean": "sha256:6163a6f5d82a45c0e5a4840c38bd4100084a32b564afb93b8e633e094d1700ff",
+    "SecarchTrustBoundary/Pack.lean": "sha256:9703e421d6f392eafc27dbee685e26357a89441e35b518a27195b933acec2686",
+    "SecarchTrustBoundary/Standard.lean": "sha256:8834d8322c81695b842f90a1176d7c565a7604a14a636e690bab75c52ad0cefd",
+    "SecarchTrustBoundary/Theorems/TrustBoundary.lean": "sha256:0b78854433246ac0c095247354a6ab3a7a05fd3b44f98a1d6aabce1d7d68ef9b",
+    "SecarchTrustBoundary/Threats.lean": "sha256:4ab76eb6d176563ca38e6a5fedb4b7f7ddf28819248823710acc593f8b5ad778",
+    "lake-manifest.json": "sha256:1648cba3d19e3ea248b95b98b3368d8dd70832c0e18bd1bb559053e21ea5e830",
+    "lakefile.toml": "sha256:60f5de73715cd787cfffc51a67de9bb876c76d4ca9948252417f413daad1c506",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:50+08:00"
+}

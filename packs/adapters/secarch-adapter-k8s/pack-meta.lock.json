@@ -1,0 +1,681 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-adapter-k8s",
+    "title": "Secarch Adapter K8s: Kubernetes 隔离与准入中介的适配器实例化",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "adapter.config-matches",
+      "theoremName": "SecarchAdapterK8s.k8s_config_matches",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在隔离机制与中介机制的机制正确性前提（hMechIso/hMechMed）下，restrictedBaseline 的两个投影配置同时满足 SecarchIsolation.ConfigMatches 与 SecarchMediation.ConfigMatches：租户标签/资源归属/读写策略/资源域逐字段匹配，admission 默认拒绝且 PEP 启用。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-MECH-mediation",
+        "A-CFG-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMechIso"
+        },
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMechMed"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_config_matches_witness",
+      "discriminates": [
+        "SecarchAdapterK8s.laxBaseline_not_isolationConfigMatches",
+        "SecarchAdapterK8s.laxBaseline_not_mediationConfigMatches"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/ConfigMatches.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.no-cross-read",
+      "theoremName": "SecarchAdapterK8s.k8s_no_cross_read_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在隔离机制契约（hMech）与威胁模型覆盖（hCover）下，restrictedBaseline 配置消去 hCfg 后，攻击闭包下每个可达状态满足 NoCrossRead：主体对资源有读授权时，二者同租户或资源是配置声明的共享面。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-k8s",
+        "A-COVER-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-COVER-k8s",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_no_cross_read_satisfiable",
+      "discriminates": [
+        "SecarchAdapterK8s.k8s_no_cross_read_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.no-cross-write",
+      "theoremName": "SecarchAdapterK8s.k8s_no_cross_write_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在隔离机制契约（hMech）与威胁模型覆盖（hCover）下，restrictedBaseline 配置消去 hCfg 后，攻击闭包下每个可达状态满足 NoCrossWrite：写授权只存在于同租户且非共享的资源上。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-k8s",
+        "A-COVER-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-COVER-k8s",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_no_cross_write_satisfiable",
+      "discriminates": [
+        "SecarchAdapterK8s.k8s_no_cross_write_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.shared-surface-controlled",
+      "theoremName": "SecarchAdapterK8s.k8s_shared_surface_controlled_instantiated",
+      "layer": "adapter",
+      "category": "isolation",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在隔离机制契约（hMech）与威胁模型覆盖（hCover）下，restrictedBaseline 配置消去 hCfg 后，攻击闭包下每个可达状态满足 SharedSurfaceControlled：跨租户读共享面资源必须经逐条共享放行（shareAllow），且共享面不可写。",
+      "assumptions": [
+        "A-MECH-isolation",
+        "A-CFG-k8s",
+        "A-COVER-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-isolation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-COVER-k8s",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_shared_surface_controlled_satisfiable",
+      "discriminates": [
+        "SecarchAdapterK8s.k8s_shared_surface_controlled_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.complete-mediation",
+      "theoremName": "SecarchAdapterK8s.k8s_complete_mediation_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在中介机制契约（hMech）与威胁模型覆盖（hCover）下，restrictedBaseline 配置消去 hCfg 后，攻击闭包下每个可达状态满足 CompleteMediation：每个 createPod 效果都对应一条允许的 admissible 检查记录（同请求、allow、同代数）。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-k8s",
+        "A-COVER-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-COVER-k8s",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_complete_mediation_satisfiable",
+      "discriminates": [
+        "SecarchAdapterK8s.k8s_complete_mediation_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.default-deny",
+      "theoremName": "SecarchAdapterK8s.k8s_default_deny_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在中介机制契约（hMech）与威胁模型覆盖（hCover）下，restrictedBaseline 配置消去 hCfg 后，攻击闭包下每个可达状态满足 DefaultDeny：策略未给出判定（pdpPolicy = none）时 admission 决策为 deny。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-k8s",
+        "A-COVER-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-COVER-k8s",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_default_deny_satisfiable",
+      "discriminates": [
+        "SecarchAdapterK8s.k8s_default_deny_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "adapter.no-bypass",
+      "theoremName": "SecarchAdapterK8s.k8s_no_bypass_instantiated",
+      "layer": "adapter",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在中介机制契约（hMech）与威胁模型覆盖（hCover）下，restrictedBaseline 配置消去 hCfg 后，攻击闭包下每个可达状态满足 NoBypass：每个 createPod 效果记录都标记 PEP 在位（pepOn = true），不存在绕过 admission 的效果。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-k8s",
+        "A-COVER-k8s"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-COVER-k8s",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchAdapterK8s.k8s_no_bypass_satisfiable",
+      "discriminates": [
+        "SecarchAdapterK8s.k8s_no_bypass_discriminates"
+      ],
+      "requires": [],
+      "source": "SecarchAdapterK8s/Theorems.lean",
+      "reviewedAt": "2026-12-04"
+    }
+  ],
+  "theorems": {
+    "SecarchAdapterK8s.badK8sIsolationConfig_mechanismCorrect": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.badK8sIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.badK8sIsolationConfig_not_matches": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.badK8sIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.compat_applicable_example": {
+      "type": "SecarchCore.overall SecarchAdapterK8s.capabilities SecarchAdapterK8s.allChecksPass = SecarchCore.Verdict.applicable",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.compat_degraded_example": {
+      "type": "SecarchCore.overall SecarchAdapterK8s.capabilities SecarchAdapterK8s.usernsUnsupported = SecarchCore.Verdict.degraded",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.compat_noGo_example": {
+      "type": "SecarchCore.overall SecarchAdapterK8s.capabilities SecarchAdapterK8s.networkPolicyMissing = SecarchCore.Verdict.noGo",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.covers_nil": {
+      "type": "∀ {S E : Type} (step : S → E → S → Prop), SecarchCore.ThreatModelCovers step []",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.defaultThreats_covered": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.ThreatModelCovers M.step (SecarchAdapterK8s.defaultThreats M)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.emptyK8sState_init": {
+      "type": "SecarchAdapterK8s.k8sInit SecarchAdapterK8s.emptyK8sState",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.grantReadThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchAdapterK8s.grantReadThreat M)",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.grantReadThreat_mem_default": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchAdapterK8s.grantReadThreat M ∈ SecarchAdapterK8s.defaultThreats M",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.grantWriteThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchAdapterK8s.grantWriteThreat M)",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.isoConfigMatches_canonical": {
+      "type": "SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.canonicalIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.isoMechanismCorrect": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.canonicalIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.isoMechanismCorrect_of": {
+      "type": "∀ (cfg : SecarchIsolation.Config), (∀ (r : SecarchIsolation.Resource), cfg.shared r = SecarchAdapterK8s.isSharedResource r) → (∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), cfg.shareAllow p r = SecarchAdapterK8s.shareAllowFor p r) → SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism cfg",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.isoPolicy_read_sound": {
+      "type": "∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoPolicy p r = true → (SecarchAdapterK8s.tenantOfPrincipal p = SecarchAdapterK8s.resourceOwner r ∨ SecarchAdapterK8s.isSharedResource r = true ∧ SecarchAdapterK8s.shareAllowFor p r = true) ∧ r ∈ SecarchAdapterK8s.domainOf p",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.isoPolicy_write_sound": {
+      "type": "∀ (p : SecarchIsolation.Principal) (r : SecarchIsolation.Resource), SecarchAdapterK8s.isoWritePolicy p r = true → SecarchAdapterK8s.tenantOfPrincipal p = SecarchAdapterK8s.resourceOwner r ∧ SecarchAdapterK8s.isSharedResource r = false ∧ r ∈ SecarchAdapterK8s.domainOf p",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.isoStep_grantRead_A": {
+      "type": "SecarchAdapterK8s.isoMechanism.step SecarchAdapterK8s.emptyK8sState (SecarchAdapterK8s.K8sEvent.grantRead { id := 100 } { id := 101 }) SecarchAdapterK8s.stateGrantReadA",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_complete_mediation_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_complete_mediation_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent)), SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterK8s.medMechanism.init (SecarchMediation.CompleteMediation SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_complete_mediation_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_config_matches": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig ∧ SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_config_matches_satisfiable": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig ∧ SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_config_matches_witness": {
+      "type": "∃ _hMechIso _hMechMed, SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig ∧ SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_default_deny_discriminates": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_default_deny_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent)), SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterK8s.medMechanism.init (SecarchMediation.DefaultDeny SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_default_deny_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_isolation_config_necessity": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_isolation_mechanism_necessity": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (SecarchAdapterK8s.attackStep M tm) M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_mediation_config_necessity": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_mediation_mechanism_necessity": {
+      "type": "∃ M cfg tm, SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_bypass_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.NoBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_bypass_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent)), SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.medMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterK8s.medMechanism.init (SecarchMediation.NoBypass SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_bypass_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.NoBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_cross_read_discriminates": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_cross_read_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent)), SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterK8s.isoMechanism.init (SecarchIsolation.NoCrossRead SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_cross_read_satisfiable": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossRead M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_cross_write_discriminates": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ ¬SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossWrite M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_cross_write_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent)), SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterK8s.isoMechanism.init (SecarchIsolation.NoCrossWrite SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_no_cross_write_satisfiable": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.NoCrossWrite M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_nonvacuity": {
+      "type": "(∃ s, SecarchAdapterK8s.isoMechanism.init s) ∧ ∃ s, SecarchCore.Reachable (SecarchAdapterK8s.attackStep SecarchAdapterK8s.isoMechanism (SecarchAdapterK8s.defaultThreats SecarchAdapterK8s.isoMechanism)) SecarchAdapterK8s.isoMechanism.init s ∧ s ≠ SecarchAdapterK8s.emptyK8sState ∧ SecarchIsolation.NoCrossRead SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s ∧ SecarchIsolation.NoCrossWrite SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s ∧ SecarchIsolation.SharedSurfaceControlled SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_shared_surface_controlled_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.SharedSurfaceControlled M cfg)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_shared_surface_controlled_instantiated": {
+      "type": "∀ (tm : List (SecarchCore.ThreatVector SecarchAdapterK8s.K8sState SecarchAdapterK8s.K8sEvent)), SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig → SecarchCore.ThreatModelCovers SecarchAdapterK8s.isoMechanism.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') SecarchAdapterK8s.isoMechanism.init (SecarchIsolation.SharedSurfaceControlled SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.k8s_shared_surface_controlled_satisfiable": {
+      "type": "∃ M cfg tm, SecarchIsolation.MechanismCorrect M cfg ∧ SecarchIsolation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchIsolation.SharedSurfaceControlled M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.laxBaseline_not_isolationConfigMatches": {
+      "type": "¬SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.laxBaseline.toIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.laxBaseline_not_mediationConfigMatches": {
+      "type": "¬SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.laxBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.laxBaseline_not_restricted": {
+      "type": "SecarchAdapterK8s.laxBaseline.isRestricted = false",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.medConfigMatches_canonical": {
+      "type": "SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.canonicalMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.medMechanismCorrect": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.canonicalMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.medStep_admin_sound": {
+      "type": "∀ (s s' : SecarchAdapterK8s.K8sState) (e : SecarchAdapterK8s.K8sEvent), SecarchAdapterK8s.medStep s e s' → SecarchAdapterK8s.medRequest e = none → SecarchAdapterK8s.medEffect e = none → s'.gen = s.gen + 1 ∧ (∀ (x : SecarchMediation.Subject), x ∈ s.revoked → x ∈ s'.revoked) ∧ s'.tokens = [] ∧ s'.checks = s.checks ∧ s'.effects = s.effects ∧ s'.pepOn = s.pepOn",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.medStep_check_sound": {
+      "type": "∀ (s s' : SecarchAdapterK8s.K8sState) (e : SecarchAdapterK8s.K8sEvent) (r : SecarchMediation.Request), SecarchAdapterK8s.medStep s e s' → SecarchAdapterK8s.medRequest e = some r → SecarchAdapterK8s.medEffect e = none → s'.checks = s.checks ++ [{ req := r, dec := SecarchAdapterK8s.medDecision s r, gen := s.gen }] ∧ (s'.tokens = if SecarchAdapterK8s.medDecision s r = SecarchMediation.Decision.allow then (r, s.gen) :: s.tokens else s.tokens) ∧ s'.gen = s.gen ∧ s'.revoked = s.revoked ∧ s'.pepOn = s.pepOn ∧ s'.effects = s.effects",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.medStep_effect_sound": {
+      "type": "∀ (s s' : SecarchAdapterK8s.K8sState) (e : SecarchAdapterK8s.K8sEvent) (ef : SecarchMediation.Effect), SecarchAdapterK8s.medStep s e s' → SecarchAdapterK8s.medEffect e = some ef → SecarchAdapterK8s.medRequest e = some ef.req ∧ s.pepOn = true ∧ (ef.req, s.gen) ∈ s.tokens ∧ SecarchAdapterK8s.medDecision s ef.req = SecarchMediation.Decision.allow ∧ s'.effects = s.effects ++ [{ req := ef.req, pepDec := SecarchAdapterK8s.medDecision s ef.req, pdpDec := SecarchMediation.pdpDecide SecarchAdapterK8s.canonicalMediationConfig s.revoked ef.req, checkGen := s.gen, useGen := s.gen, pepOn := s.pepOn }] ∧ s'.gen = s.gen ∧ s'.revoked = s.revoked ∧ s'.pepOn = s.pepOn ∧ s'.checks = s.checks ∧ s'.tokens = s.tokens",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.reachable_stateGrantReadA": {
+      "type": "SecarchCore.Reachable (SecarchAdapterK8s.attackStep SecarchAdapterK8s.isoMechanism (SecarchAdapterK8s.defaultThreats SecarchAdapterK8s.isoMechanism)) SecarchAdapterK8s.isoMechanism.init SecarchAdapterK8s.stateGrantReadA",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.readThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchAdapterK8s.readThreat M)",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.restrictedBaseline_configMatches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig ∧ SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_isRestricted": {
+      "type": "SecarchAdapterK8s.restrictedBaseline.isRestricted = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_isoMechanismCorrect": {
+      "type": "SecarchIsolation.MechanismCorrect SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_isolationConfigMatches": {
+      "type": "SecarchIsolation.ConfigMatches SecarchAdapterK8s.isoMechanism SecarchAdapterK8s.restrictedBaseline.toIsolationConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_medMechanismCorrect": {
+      "type": "SecarchMediation.MechanismCorrect SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_mediationConfigMatches": {
+      "type": "SecarchMediation.ConfigMatches SecarchAdapterK8s.medMechanism SecarchAdapterK8s.restrictedBaseline.toMediationConfig",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_toIsolationConfig_eq": {
+      "type": "SecarchAdapterK8s.restrictedBaseline.toIsolationConfig = SecarchAdapterK8s.canonicalIsolationConfig",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "SecarchAdapterK8s.restrictedBaseline_toMediationConfig_eq": {
+      "type": "SecarchAdapterK8s.restrictedBaseline.toMediationConfig = SecarchAdapterK8s.canonicalMediationConfig",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.revokeThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchAdapterK8s.revokeThreat M)",
+      "axioms": []
+    },
+    "SecarchAdapterK8s.writeThreat_captured": {
+      "type": "∀ (M : SecarchIsolation.Mechanism), SecarchCore.Captured M.step (SecarchAdapterK8s.writeThreat M)",
+      "axioms": []
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:7442625664b4dc0627e9e9ac8bf056564034b7b6ecc57c50f418cb46d6081737",
+    "Audit.lean": "sha256:13ce4d94e53f25d9aa68c2b0d48774fa56d11a97fd2551e6a59769f8b03ddc5f",
+    "README.md": "sha256:5ed01d44aa1d43bc3919819716dd27f308d787026646aec32bd91476eac9c36a",
+    "SecarchAdapterK8s.lean": "sha256:8d189058d928d69c81b16afc732db04e8e493001b991481dd1afafb8e1f3cfea",
+    "SecarchAdapterK8s/Assumptions.lean": "sha256:501b47a519376672ed11be86d7e05b46de2f111eb8a85066509c3fa746c7fffb",
+    "SecarchAdapterK8s/Companions.lean": "sha256:96abe55941638831eaf76d08fea767155fa43abae5713790cc2a8d10a98f704b",
+    "SecarchAdapterK8s/Compat.lean": "sha256:350fdd0402c91db5d73e09b85728b41686eb5d92d4d8dd727236229d68ad0710",
+    "SecarchAdapterK8s/ConfigMatches.lean": "sha256:5b86b8fb1074477bc90acfedb1a7e10afce91f59bc41ea60421690555ec55018",
+    "SecarchAdapterK8s/Model.lean": "sha256:e3c84a85c210339c8b7b83dc1f968dbc126c0780a52a7a5e8dc3d757aa4bbe10",
+    "SecarchAdapterK8s/Pack.lean": "sha256:c9d0959dccb00520d27ac57eb2de9a83a2d25da1febac285011e9c44f9c8b0a7",
+    "SecarchAdapterK8s/Snapshot.lean": "sha256:bfba347552e83c4c814fb5565fb38f02f00910f5b57203b8722c2de2348a1d21",
+    "SecarchAdapterK8s/Standard.lean": "sha256:b0be42bd9e5710d1bcd7af80ed885a8c3052186cb7e1190dc5c43ee8d0ed9787",
+    "SecarchAdapterK8s/Theorems.lean": "sha256:125aafb9f6e0dacc7735ce5f4b130056a09126afe56bf48d5b1242c17ea70333",
+    "lake-manifest.json": "sha256:584d95f5766c7da28ae542b74895bc27f074798d1b37e9c6207418a179450e7f",
+    "lakefile.toml": "sha256:fc4896d8d404a51132d4e76abe010cc46d03511eb9a54d0ea43eddf08ff11a10",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:38+08:00"
+}

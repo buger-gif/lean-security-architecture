@@ -128,7 +128,9 @@ ADAPTIVE_ASSURANCE_STATES = {
 ADAPTIVE_THREAT_SCENARIOS = {
     "browser-malicious-site", "office-malware-download", "agent-supply-chain",
     "agent-context-poisoning", "server-rce", "desktop-token-theft",
-    "internal-lateral", "other",
+    "internal-lateral", "mcp-delegation", "browser-agent-session",
+    "nonhuman-identity-oidc", "coding-agent-merge", "agent-memory-boundary",
+    "other",
 }
 
 
@@ -688,6 +690,9 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
     def info(message: str) -> None:
         lines.append("INFO: " + message)
 
+    def warn(message: str) -> None:
+        lines.append("WARN: " + message)
+
     if not case_dir.is_dir():
         lines.append(f"FAIL: case directory not found: {case_dir}")
         return False, lines
@@ -727,6 +732,12 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             record(False, "lean/ directory is required but missing")
         if not lean_mode:
             info("no lean/ project (plain-text case, 18 files)")
+        review_path = case_dir / "review.md"
+        if review_path.is_file():
+            review_text = _read_text(review_path)
+            if "第一性提问" not in review_text:
+                warn("review.md lacks §3.0 first-principles question card answers "
+                     "(legacy review record; backfill at next W5 review)")
 
     # --- meta.json ---------------------------------------------------------
     if meta is not None:
@@ -881,13 +892,17 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             record(_standalone_token(decision_text, "decision"), "decision.md states decision")
             if "decision_grade" not in decision_text:
                 info("decision.md does not carry decision_grade (internal ledger)")
-            fills = [item for item in re.findall(r"<(?![/!])([^<>\n]{1,40})>", decision_text)
+            # 只把 `<英文或汉字开头的短文本>` 当占位符；`<90%`、`>2%`
+            # 这类比较/方向表述不是占位符。
+            fills = [item for item in re.findall(
+                         r"<(?![/!])(?=[A-Za-z\u4e00-\u9fff])([^<>\n]{1,40})>",
+                         decision_text)
                      if not item.lower().startswith("http")]
             if fills and meta is not None and meta.get("decision") in {"go", "go-with-controls"}:
                 record(False, "decision.md has no unfilled <...> placeholders"
                        + f"; found: {fills[:3]}")
             elif fills:
-                info("decision.md has unfilled <...> placeholders (allowed while decision is defer/unknown)")
+                info("decision.md has unfilled <...> placeholders (allowed while decision is pilot/defer/unknown)")
             else:
                 record(True, "decision.md has no unfilled <...> placeholders")
             # machine row values must match meta.json (the other two copies are
@@ -983,6 +998,21 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
                    "claim_status=refuted requires decision_grade=C and decision in {no-go, defer}")
         else:
             record(True, f"claim_status={claim!r}: refuted rule not triggered")
+        allowed_decisions = {
+            "S": {"go"},
+            "A": {"go-with-controls", "pilot"},
+            "B": {"pilot", "defer"},
+            "C": {"no-go"},
+        }
+        if grade in allowed_decisions:
+            record(
+                decision in allowed_decisions[grade],
+                f"decision_grade={grade} 只允许 decision="
+                f"{'/'.join(sorted(allowed_decisions[grade]))}"
+                f"（现状 {decision!r}），见 references/method.md §1.3 约束 1",
+            )
+        else:
+            record(True, f"decision_grade={grade!r}: 等级-决策相容规则未触发")
         if grade == "A":
             record(claim in {"proved", "conditional"},
                    "decision_grade=A (theoretical maximum) requires claim_status in "

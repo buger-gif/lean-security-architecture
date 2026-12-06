@@ -26,15 +26,15 @@ open SecarchCore
 
 /-! ## 1. 包元数据 -/
 
-def pack : PackMeta where
-  id := "secarch-scenario-parser-differential"
-  title := "Secarch Scenario — Parser Differential (nginx reverse proxy + Java / Python / Go backends)"
-  version := "0.1.0"
-  categories := ["scenario", "request-routing", "parser-differential", "authorization"]
-  license := "MIT"
-  maintainers := ["lean-security-architecture"]
-  reviewedAt := "2026-12-04"
-  formatVersion := "1.3"
+def pack : PackMeta := {
+  id := "secarch-scenario-parser-differential",
+  title := "Secarch Scenario — Parser Differential (nginx reverse proxy + Java / Python / Go backends)",
+  version := "0.1.0",
+  categories := ["scenario", "request-routing", "parser-differential", "authorization"],
+  license := "MIT",
+  maintainers := ["lean-security-architecture"],
+  reviewedAt := "2026-12-04",
+  formatVersion := "1.3",
   excludes :=
     [ "真实 nginx / Apache Tomcat / CPython / Go 源码中的具体实现缺陷与已公开 CVE 不在模型内（模型只刻画 §13 登记的语义差异面）"
     , "完整 RFC URL 产生式（HTML5/WHATWG 完整解析算法、百分号编码全部边界）不在模型内；模型使用有限字面量与段级规范化策略"
@@ -44,6 +44,7 @@ def pack : PackMeta where
     , "路由框架之外的业务鉴权逻辑（会话存储、RBAC 策略语言）不在模型内"
     , "日志、监控与告警链路不在模型内"
     ]
+}
 
 /-! ## 2. 配置项（严格部署） -/
 

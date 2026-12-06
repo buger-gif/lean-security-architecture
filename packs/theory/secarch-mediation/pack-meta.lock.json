@@ -1,0 +1,916 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-mediation",
+    "title": "SecarchMediation：中介（PEP/PDP）的完全中介、默认拒绝、执行一致、不可绕过、撤销生效与 TOCTOU 无关理论包",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "mediation.complete-mediation",
+      "theoremName": "SecarchMediation.complete_mediation",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "完全中介：在任意可达状态下，每条已生效 effect（effects 中的记录）都对应一条同请求、判定为 allow、且 generation 与 effect 的 checkGen 相同的检查记录（checks 中的记录）。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-mediation",
+        "A-TM-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-mediation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-mediation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.complete_mediation_satisfiable",
+      "discriminates": [
+        "SecarchMediation.complete_mediation_discriminates"
+      ],
+      "requires": [],
+      "source": "Saltzer & Schroeder, The Protection of Information in Computer Systems (1975), complete mediation；Anderson, Computer Security Technology Planning Study (1972), reference monitor；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "mediation.default-deny",
+      "theoremName": "SecarchMediation.default_deny",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "失败即拒绝（fail-safe defaults）：在任意可达状态下，对任意请求，若策略未命中（pdpPolicy r = none），则决策为 deny。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-mediation",
+        "A-TM-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-mediation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-mediation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.default_deny_satisfiable",
+      "discriminates": [
+        "SecarchMediation.default_deny_discriminates"
+      ],
+      "requires": [],
+      "source": "Saltzer & Schroeder (1975), fail-safe defaults；NIST SP 800-207 (2020), Policy Decision Point / Policy Enforcement Point；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "mediation.pep-pdp-consistent",
+      "theoremName": "SecarchMediation.pep_pdp_consistent",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PEP/PDP 一致：在任意可达状态下，每条已生效 effect 记录的 PEP 执行判定 pepDec 等于其 PDP 决策投影 pdpDec（执行与判定不脱节）。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-mediation",
+        "A-TM-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-mediation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-mediation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.pep_pdp_consistent_satisfiable",
+      "discriminates": [
+        "SecarchMediation.pep_pdp_consistent_discriminates"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-207 (2020), PDP/PEP 分离；RFC 3198 Terminology for Policy-Based Management (2001)；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "mediation.no-bypass",
+      "theoremName": "SecarchMediation.no_bypass",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "不可绕过：在任意可达状态下，每条已生效 effect 都发生在 PEP 开启的状态（eff.pepOn = true），即不存在绕过 PEP 的执行路径。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-mediation",
+        "A-TM-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-mediation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-mediation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.no_bypass_satisfiable",
+      "discriminates": [
+        "SecarchMediation.no_bypass_discriminates"
+      ],
+      "requires": [],
+      "source": "Anderson (1972), reference monitor（不可绕过）；NIST SP 800-207 (2020), PEP 强制点；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "mediation.revocation-effective",
+      "theoremName": "SecarchMediation.revocation_effective",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "撤销生效：在任意可达状态下，(1) 状态中现存的 token 都是当前 generation 签发的（旧 generation 的 token 已被撤销清空）；(2) 对任意被撤销主体，其任意请求的决策为 deny。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-mediation",
+        "A-TM-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-mediation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-mediation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.revocation_effective_satisfiable",
+      "discriminates": [
+        "SecarchMediation.revocation_effective_discriminates"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-53 撤销相关控制（AC-2/AC-3）、RFC 7009 Token Revocation (2013)；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "mediation.toctou-free",
+      "theoremName": "SecarchMediation.toctou_free",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "无检查-使用间隙：在任意可达状态下，每条已生效 effect 的检查 generation（checkGen）与生效 generation（useGen）相同，即决策与生效基于同一状态版本，不存在 check-use 窗口。",
+      "assumptions": [
+        "A-MECH-mediation",
+        "A-CFG-mediation",
+        "A-TM-mediation"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-mediation",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-mediation",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-mediation",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.toctou_free_satisfiable",
+      "discriminates": [
+        "SecarchMediation.toctou_free_discriminates"
+      ],
+      "requires": [],
+      "source": "CWE-367 Time-of-check Time-of-use (TOCTOU) Race Condition；NIST SP 800-207 (2020), 状态版本与决策绑定；packs/theory/secarch-mediation/SecarchMediation/Theorems/Mediation.lean",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "mediation.fail-policy-missing-denies",
+      "theoremName": "SecarchMediation.fail_policy_missing_denies",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "策略缺失失败即拒绝：当策略未成功加载（policyLoaded = false）时，fail-closed 判定对任意请求返回 deny。",
+      "assumptions": [
+        "A-FAIL-mode",
+        "A-FAIL-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-FAIL-mode",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-FAIL-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.fail_policy_missing_denies_satisfiable",
+      "discriminates": [
+        "SecarchMediation.fail_policy_missing_discriminates"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-207 (2020) §3.2, 策略缺失时失败即拒绝；OWASP ASVS v4.0.3 (2021) V1.4, 默认拒绝；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "mediation.fail-pdp-error-denies",
+      "theoremName": "SecarchMediation.fail_pdp_error_denies",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "PDP 不可用失败即拒绝：当 PDP 不可用（pdpAvailable = false，例如超时或崩溃）时，fail-closed 判定对任意请求返回 deny。",
+      "assumptions": [
+        "A-FAIL-mode",
+        "A-FAIL-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-FAIL-mode",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-FAIL-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.fail_pdp_error_denies_satisfiable",
+      "discriminates": [
+        "SecarchMediation.fail_pdp_error_discriminates"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-207 (2020) §3.2, PDP 不可用时失败关闭；CWE-636 Not Failing Securely；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "mediation.fail-observe-mode-admits",
+      "theoremName": "SecarchMediation.fail_observe_mode_admits",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "观察模式放行：当 enforce = false 时，放行谓词恒为 true（只记录不拦截），与 PDP 判定无关。",
+      "assumptions": [
+        "A-FAIL-mode",
+        "A-FAIL-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-FAIL-mode",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-FAIL-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.fail_observe_mode_admits_satisfiable",
+      "discriminates": [
+        "SecarchMediation.fail_observe_mode_discriminates"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-207 (2020) §2.3, 观察/仅记录模式；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "id": "mediation.fail-open-only-by-switch",
+      "theoremName": "SecarchMediation.fail_open_only_by_switch",
+      "layer": "mediation",
+      "category": "policy-enforcement",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "放行的唯一来源：若在 PDP 判定为 deny 的情况下仍被放行，则必有一个开关成立——观察模式（enforce = false）、策略未加载（policyLoaded = false）或 PDP 不可用（pdpAvailable = false）。",
+      "assumptions": [
+        "A-FAIL-mode",
+        "A-FAIL-tm"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-FAIL-mode",
+          "binder": "cfg"
+        },
+        {
+          "premiseId": "A-FAIL-tm",
+          "binder": "attacker"
+        }
+      ],
+      "satisfiableBy": "SecarchMediation.fail_open_only_by_switch_satisfiable",
+      "discriminates": [
+        "SecarchMediation.fail_open_only_by_switch_discriminates"
+      ],
+      "requires": [],
+      "source": "Saltzer & Schroeder (1975), fail-safe defaults；NIST SP 800-207 (2020) §3.2；packs/theory/secarch-mediation/SecarchMediation/Failures.lean",
+      "reviewedAt": "2026-12-05"
+    }
+  ],
+  "theorems": {
+    "SecarchMediation.ConfigMatches.defaultDeny": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.ConfigMatches M cfg → cfg.defaultDeny = true",
+      "axioms": []
+    },
+    "SecarchMediation.ConfigMatches.init": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), M.init s → M.gen s = 0 ∧ M.revoked s = [] ∧ M.tokens s = [] ∧ M.checks s = [] ∧ M.effects s = [] ∧ M.pepOn s = cfg.pepEnabled",
+      "axioms": []
+    },
+    "SecarchMediation.ConfigMatches.pepEnabled": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.ConfigMatches M cfg → cfg.pepEnabled = true",
+      "axioms": []
+    },
+    "SecarchMediation.MechanismCorrect.admin": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.MechanismCorrect M cfg → SecarchMediation.AdminStepSound M",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.MechanismCorrect.check": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.MechanismCorrect M cfg → SecarchMediation.CheckStepSound M",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.MechanismCorrect.decision": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.MechanismCorrect M cfg → SecarchMediation.DecisionConsistent M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.MechanismCorrect.effect": {
+      "type": "∀ {M : SecarchMediation.Mechanism} {cfg : SecarchMediation.Config}, SecarchMediation.MechanismCorrect M cfg → SecarchMediation.EffectStepSound M cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.complete_mediation": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.complete_mediation_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.complete_mediation_init": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchMediation.CompleteMediation M cfg s ∧ SecarchMediation.TokenSound M s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchMediation.complete_mediation_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.complete_mediation_step": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchMediation.CompleteMediation M cfg s ∧ SecarchMediation.TokenSound M s → M.step s e s' → SecarchMediation.CompleteMediation M cfg s' ∧ SecarchMediation.TokenSound M s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.config_necessity": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.covers_nil": {
+      "type": "∀ {S E : Type} (step : S → E → S → Prop), SecarchCore.ThreatModelCovers step []",
+      "axioms": []
+    },
+    "SecarchMediation.default_deny": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.default_deny_discriminates": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.default_deny_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.DefaultDeny M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.default_deny_state": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), SecarchMediation.DefaultDeny M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_closed_of_unavailable": {
+      "type": "∀ (cfg : SecarchMediation.FailConfig) (revoked : List SecarchMediation.Subject) (r : SecarchMediation.Request), cfg.policyLoaded = false ∨ cfg.pdpAvailable = false → SecarchMediation.failClosedDecide cfg revoked r = SecarchMediation.Decision.deny",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_mode_config_necessity": {
+      "type": "∃ cfg revoked r, cfg.enforce = false ∧ SecarchMediation.admits cfg revoked r = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_mode_mechanism_necessity": {
+      "type": "∃ cfg revoked r, cfg.policyLoaded = false ∧ SecarchMediation.pdpDecide cfg.toConfig revoked r = SecarchMediation.Decision.allow",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_mode_nonvacuity": {
+      "type": "∃ cfg revoked r, SecarchMediation.admits cfg revoked r = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_observe_mode_admits": {
+      "type": "∀ (cfg : SecarchMediation.FailConfig) (revoked : List SecarchMediation.Subject) (r : SecarchMediation.Request), cfg.enforce = false → SecarchMediation.admits cfg revoked r = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_observe_mode_admits_satisfiable": {
+      "type": "∃ cfg revoked r, cfg.enforce = false ∧ SecarchMediation.admits cfg revoked r = true",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_observe_mode_discriminates": {
+      "type": "∃ cfg revoked r, cfg.enforce = true ∧ SecarchMediation.admits cfg revoked r = false",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_observe_mode_only": {
+      "type": "∀ (cfg : SecarchMediation.FailConfig) (revoked : List SecarchMediation.Subject) (r : SecarchMediation.Request), SecarchMediation.admits cfg revoked r = true → cfg.enforce = false ∨ SecarchMediation.failClosedDecide cfg revoked r = SecarchMediation.Decision.allow",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_open_only_by_switch": {
+      "type": "∀ (cfg : SecarchMediation.FailConfig) (revoked : List SecarchMediation.Subject) (r : SecarchMediation.Request), SecarchMediation.admits cfg revoked r = true → SecarchMediation.pdpDecide cfg.toConfig revoked r = SecarchMediation.Decision.deny → cfg.enforce = false ∨ cfg.policyLoaded = false ∨ cfg.pdpAvailable = false",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_open_only_by_switch_discriminates": {
+      "type": "∃ cfg revoked r, cfg.enforce = true ∧ cfg.policyLoaded = true ∧ cfg.pdpAvailable = true ∧ SecarchMediation.pdpDecide cfg.toConfig revoked r = SecarchMediation.Decision.deny ∧ SecarchMediation.admits cfg revoked r = false",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_open_only_by_switch_satisfiable": {
+      "type": "∃ cfg revoked r, SecarchMediation.admits cfg revoked r = true ∧ SecarchMediation.pdpDecide cfg.toConfig revoked r = SecarchMediation.Decision.deny ∧ (cfg.enforce = false ∨ cfg.policyLoaded = false ∨ cfg.pdpAvailable = false)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_pdp_error_denies": {
+      "type": "∀ (cfg : SecarchMediation.FailConfig) (revoked : List SecarchMediation.Subject) (r : SecarchMediation.Request), cfg.pdpAvailable = false → SecarchMediation.failClosedDecide cfg revoked r = SecarchMediation.Decision.deny",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_pdp_error_denies_satisfiable": {
+      "type": "∃ cfg revoked r, cfg.pdpAvailable = false ∧ SecarchMediation.failClosedDecide cfg revoked r = SecarchMediation.Decision.deny",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_pdp_error_discriminates": {
+      "type": "∃ cfg revoked r, cfg.pdpAvailable = false ∧ SecarchMediation.pdpDecide cfg.toConfig revoked r = SecarchMediation.Decision.allow",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_policy_missing_denies": {
+      "type": "∀ (cfg : SecarchMediation.FailConfig) (revoked : List SecarchMediation.Subject) (r : SecarchMediation.Request), cfg.policyLoaded = false → SecarchMediation.failClosedDecide cfg revoked r = SecarchMediation.Decision.deny",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_policy_missing_denies_satisfiable": {
+      "type": "∃ cfg revoked r, cfg.policyLoaded = false ∧ SecarchMediation.failClosedDecide cfg revoked r = SecarchMediation.Decision.deny",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.fail_policy_missing_discriminates": {
+      "type": "∃ cfg revoked r, cfg.policyLoaded = false ∧ SecarchMediation.pdpDecide cfg.toConfig revoked r = SecarchMediation.Decision.allow",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.invariant_of_strong": {
+      "type": "∀ {S E : Type} {step : S → E → S → Prop} {init : S → Prop} {tm : List (SecarchCore.ThreatVector S E)} {Strong I : S → Prop}, (∀ (s : S), Strong s → I s) → (∀ (s : S), init s → Strong s) → (∀ (s : S) (e : E) (s' : S), Strong s → step s e s' → Strong s') → SecarchCore.ThreatModelCovers step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') init I",
+      "axioms": []
+    },
+    "SecarchMediation.jumpTM_covers": {
+      "type": "∀ (cfg : SecarchMediation.Config) (bad : SecarchMediation.State), SecarchCore.ThreatModelCovers (SecarchMediation.unsafeMechanism cfg).step (SecarchMediation.jumpTM cfg bad)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.jumpTM_reachable": {
+      "type": "∀ (cfg : SecarchMediation.Config) (bad : SecarchMediation.State), SecarchCore.Reachable (fun s e s' => ∃ tv, tv ∈ SecarchMediation.jumpTM cfg bad ∧ tv.attack s e s') (SecarchMediation.unsafeMechanism cfg).init bad",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.mechanism_necessity": {
+      "type": "∃ M cfg tm, SecarchMediation.ConfigMatches M cfg ∧ ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.CompleteMediation M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.no_bypass": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.NoBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.no_bypass_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.NoBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.no_bypass_init": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchMediation.NoBypass M cfg s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchMediation.no_bypass_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.NoBypass M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.no_bypass_step": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchMediation.NoBypass M cfg s → M.step s e s' → SecarchMediation.NoBypass M cfg s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.nonvacuity": {
+      "type": "∃ M cfg, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ (∃ s, M.init s) ∧ ∃ s, SecarchCore.Reachable M.step M.init s ∧ M.effects s ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.pep_pdp_consistent": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.PepPdpConsistent M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.pep_pdp_consistent_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.PepPdpConsistent M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.pep_pdp_consistent_init": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchMediation.PepPdpConsistent M cfg s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchMediation.pep_pdp_consistent_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.PepPdpConsistent M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.pep_pdp_consistent_step": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchMediation.PepPdpConsistent M cfg s → M.step s e s' → SecarchMediation.PepPdpConsistent M cfg s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.refStep_admin_sound": {
+      "type": "∀ (cfg : SecarchMediation.Config) (s s' : SecarchMediation.State) (e : SecarchMediation.Event), SecarchMediation.ReferenceStep cfg s e s' → SecarchMediation.eventRequest e = none → SecarchMediation.eventEffect e = none → s'.gen = s.gen + 1 ∧ (∀ (x : SecarchMediation.Subject), x ∈ s.revoked → x ∈ s'.revoked) ∧ s'.tokens = [] ∧ s'.checks = s.checks ∧ s'.effects = s.effects ∧ s'.pepOn = s.pepOn",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.refStep_check_sound": {
+      "type": "∀ (cfg : SecarchMediation.Config) (s s' : SecarchMediation.State) (e : SecarchMediation.Event) (r : SecarchMediation.Request), SecarchMediation.ReferenceStep cfg s e s' → SecarchMediation.eventRequest e = some r → SecarchMediation.eventEffect e = none → s'.checks = s.checks ++ [{ req := r, dec := SecarchMediation.pdpDecide cfg s.revoked r, gen := s.gen }] ∧ (s'.tokens = if SecarchMediation.pdpDecide cfg s.revoked r = SecarchMediation.Decision.allow then (r, s.gen) :: s.tokens else s.tokens) ∧ s'.gen = s.gen ∧ s'.revoked = s.revoked ∧ s'.pepOn = s.pepOn ∧ s'.effects = s.effects",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.refStep_effect_sound": {
+      "type": "∀ (cfg : SecarchMediation.Config) (s s' : SecarchMediation.State) (e : SecarchMediation.Event) (ef : SecarchMediation.Effect), SecarchMediation.ReferenceStep cfg s e s' → SecarchMediation.eventEffect e = some ef → SecarchMediation.eventRequest e = some ef.req ∧ s.pepOn = true ∧ (ef.req, s.gen) ∈ s.tokens ∧ SecarchMediation.pdpDecide cfg s.revoked ef.req = SecarchMediation.Decision.allow ∧ s'.effects = s.effects ++ [{ req := ef.req, pepDec := SecarchMediation.pdpDecide cfg s.revoked ef.req, pdpDec := SecarchMediation.pdpDecide cfg s.revoked ef.req, checkGen := s.gen, useGen := s.gen, pepOn := s.pepOn }] ∧ s'.gen = s.gen ∧ s'.revoked = s.revoked ∧ s'.pepOn = s.pepOn ∧ s'.checks = s.checks ∧ s'.tokens = s.tokens",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.referenceInitState_init": {
+      "type": "∀ (cfg : SecarchMediation.Config), SecarchMediation.ReferenceInit cfg (SecarchMediation.referenceInitState cfg)",
+      "axioms": []
+    },
+    "SecarchMediation.referenceMechanism_configMatches": {
+      "type": "∀ (cfg : SecarchMediation.Config), cfg.defaultDeny = true → cfg.pepEnabled = true → SecarchMediation.ConfigMatches (SecarchMediation.referenceMechanism cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.referenceMechanism_correct": {
+      "type": "∀ (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect (SecarchMediation.referenceMechanism cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.reference_effect_reachable": {
+      "type": "∃ s, SecarchCore.Reachable (SecarchMediation.ReferenceStep SecarchMediation.permissiveConfig) (SecarchMediation.ReferenceInit SecarchMediation.permissiveConfig) s ∧ s.effects ≠ []",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.revocation_effective": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.RevocationEffective M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.revocation_effective_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.RevocationEffective M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.revocation_effective_init": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchMediation.RevocationEffective M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.revocation_effective_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.RevocationEffective M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.revocation_effective_step": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchMediation.RevocationEffective M cfg s → M.step s e s' → SecarchMediation.RevocationEffective M cfg s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.revoked_denied_state": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State), SecarchMediation.RevokedDenied M cfg s",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.threatModel_covers": {
+      "type": "∀ (step : SecarchMediation.State → SecarchMediation.Event → SecarchMediation.State → Prop), SecarchCore.ThreatModelCovers step (SecarchMediation.threatModel step)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchMediation.toctou_free": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config) (tm : List (SecarchCore.ThreatVector M.State M.Event)), SecarchMediation.MechanismCorrect M cfg → SecarchMediation.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.ToctouFree M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.toctou_free_discriminates": {
+      "type": "∃ M cfg tm, ¬SecarchMediation.MechanismCorrect M cfg ∧ ¬SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.ToctouFree M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.toctou_free_init": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.ConfigMatches M cfg → ∀ (s : M.State), M.init s → SecarchMediation.ToctouFree M cfg s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchMediation.toctou_free_satisfiable": {
+      "type": "∃ M cfg tm, SecarchMediation.MechanismCorrect M cfg ∧ SecarchMediation.ConfigMatches M cfg ∧ SecarchCore.ThreatModelCovers M.step tm ∧ SecarchCore.Invariant (fun s e s' => ∃ tv, tv ∈ tm ∧ tv.attack s e s') M.init (SecarchMediation.ToctouFree M cfg)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.toctou_free_step": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchMediation.ToctouFree M cfg s → M.step s e s' → SecarchMediation.ToctouFree M cfg s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.token_current_step": {
+      "type": "∀ (M : SecarchMediation.Mechanism) (cfg : SecarchMediation.Config), SecarchMediation.MechanismCorrect M cfg → ∀ (s : M.State) (e : M.Event) (s' : M.State), SecarchMediation.TokenCurrent M s → M.step s e s' → SecarchMediation.TokenCurrent M s'",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.unsafeMechanism_configMatches": {
+      "type": "∀ (cfg : SecarchMediation.Config), cfg.defaultDeny = true → cfg.pepEnabled = true → SecarchMediation.ConfigMatches (SecarchMediation.unsafeMechanism cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "SecarchMediation.unsafeMechanism_not_correct": {
+      "type": "∀ (cfg : SecarchMediation.Config), ¬SecarchMediation.MechanismCorrect (SecarchMediation.unsafeMechanism cfg) cfg",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:bb5902934a6a35c371e90109b8c837625f4f2ef344778d0e4d052cc5dc036f73",
+    "README.md": "sha256:5afdbd17e0999248c59764208fcb5b785d93a8c3a4159e43830f0d4f3b21c3e6",
+    "SecarchMediation.lean": "sha256:278ad47adaa42fc4403ab7d2b83d58e44ced9222e0caea4833d7f4b93ab2fb23",
+    "SecarchMediation/Companions.lean": "sha256:f6400456f154a57cfaf971dbdef5b216ca402feafaa55c42aaed8b8f6429489c",
+    "SecarchMediation/FailCompanions.lean": "sha256:79f9cb1fb01d701f5b2e293260377c799810f03fdb410e32bd945edfd0f875a2",
+    "SecarchMediation/Failures.lean": "sha256:6f0d6020fc01e40d0b11497c6f60205165604b066fb26ab7621e043d92f29ae5",
+    "SecarchMediation/Interface.lean": "sha256:33ae306bb0f95fe710304b7def2efef0bddcac4e909fa2b5d541e5552cc41c12",
+    "SecarchMediation/Model.lean": "sha256:280ac0b8d78ce281d581066d8bd715c369480d307938e6c2e3bd73b70a192d0a",
+    "SecarchMediation/Pack.lean": "sha256:5317d4b173c190bcdddc8d99f5f870287edee1d18a941641c3bfe23cac2ff5e5",
+    "SecarchMediation/Standard.lean": "sha256:bdd190f92e28716f007a3d56ef30d13231f2ba6f016f3ed4ba793a21e8bbe0e6",
+    "SecarchMediation/Theorems/Mediation.lean": "sha256:f3d7be0aa6674d1734af155076e96d1bf550bc1b2f6358a1697eb00a00874887",
+    "SecarchMediation/Threats.lean": "sha256:b7b5af980ab43f87c6a286833c68d41e2c633f8c970e8c19b91aebabc91b24e6",
+    "lake-manifest.json": "sha256:ffdeae1d597753106a79526de4878c6f82ab6b4a046070158d4d07b3552a81f9",
+    "lakefile.toml": "sha256:fc4ce579a2bbd8bb454d4cd32c82005fb8caeee7ae1ae85e09fcb6706d9bee61",
+    "lean-toolchain": "sha256:9387b82b68652509fde6b2b4c61210a71fcc4b68b65d02f025414e000d47b567"
+  },
+  "generatedAt": "2026-12-06T20:41:48+08:00"
+}

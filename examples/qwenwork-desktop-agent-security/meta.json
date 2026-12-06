@@ -48,6 +48,7 @@
   "coverage": {
     "modeled": 14,
     "total": 18,
+    "measured": false,
     "vectors": "examples/qwenwork-desktop-agent-security/vectors/qwenwork-threats.yaml",
     "out_of_scope": [
       "V15-sensitive-detector",
