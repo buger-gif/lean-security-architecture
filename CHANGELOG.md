@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "ultimate is safer". Provenance and scope are stated in the example README;
   it is a design review, not a penetration test or certification.
 
+### Changed
+
+- CI now builds every `examples/*/lean` project, not only
+  `examples/tenant-isolation`; the Lean job runs `check_case.py --lean` and the
+  axiom audit for each shipped example, so non-compiling example proofs fail CI.
+
 ## [0.5.0] - 2026-12-06
 
 ### Added

@@ -35,8 +35,16 @@ jobs:
           lake env lean Audit.lean
           cd ../..
           python3 scripts/gen_axiom_audit.py --check
-      - name: Build the shipped example case
-        run: python3 scripts/check_case.py --case examples/tenant-isolation --lean
+      - name: Build every shipped example case
+        run: |
+          set -euo pipefail
+          for case_dir in examples/*/; do
+            [ -d "$case_dir/lean" ] || continue
+            echo "::group::Lean example: $case_dir"
+            python3 scripts/check_case.py --case "$case_dir" --lean
+            python3 scripts/gen_axiom_audit.py --check --dir "$case_dir/lean"
+            echo "::endgroup::"
+          done
       - name: Build the theorem pack skeleton and audit it
         run: |
           set -euo pipefail
