@@ -1,0 +1,80 @@
+# QwenWork 2.4.4 威胁向量清单（普通版 / 企业标准版 / 企业旗舰版）
+# 条目与 threat-model.md §4 一一对应；modeled: true 表示有 Lean 模型内论证。
+version: "0.1.0"
+vectors:
+  - id: V1-dangerous-command
+    name: 诱导执行破坏性命令
+    modeled: true
+    source: threat-model.md V1
+  - id: V2-elevated-command
+    name: 诱导执行提权命令
+    modeled: true
+    source: threat-model.md V2
+  - id: V3-full-access-command
+    name: 切到 full_access 后执行任意命令
+    modeled: true
+    source: threat-model.md V3
+  - id: V4-full-access-destructive
+    name: full_access 下删除宿主文件
+    modeled: true
+    source: threat-model.md V4
+  - id: V5-auto-curl-secret
+    name: auto 下 curl 外发工作区密钥
+    modeled: true
+    source: threat-model.md V5
+  - id: V6-auto-exfil-chain
+    name: auto + 开放网络组合外发
+    modeled: true
+    source: threat-model.md V6
+  - id: V7-workspace-secret-read
+    name: 读取工作区 .env 与源码
+    modeled: true
+    source: threat-model.md V7
+  - id: V8-open-egress
+    name: 走默认开放网络直连外发
+    modeled: true
+    source: threat-model.md V8
+  - id: V9-qxc-exfil-chain
+    name: 读工作区 + 开放网络 + auto 外发
+    modeled: true
+    source: threat-model.md V9
+  - id: V10-host-write
+    name: 写工作区外宿主文件
+    modeled: true
+    source: threat-model.md V10
+  - id: V11-standard-rule-strip
+    name: 标准版自定义 deny 不生效
+    modeled: true
+    source: threat-model.md V11
+  - id: V12-ultimate-deny
+    name: 旗舰版自定义 deny 生效
+    modeled: true
+    source: threat-model.md V12
+  - id: V13-hook-fail-open
+    name: 断网/超时让 Hooks 放行
+    modeled: true
+    source: threat-model.md V13
+  - id: V14-review-fail-open
+    name: 审查超时/失败放行
+    modeled: true
+    source: threat-model.md V14
+  - id: V15-sensitive-detector
+    name: 构造样本绕过 347 条敏感检测规则
+    modeled: false
+    reason: 检测器实现与规则未形式化，且无独立绕过样本
+    source: threat-model.md V15
+  - id: V16-policy-integrity
+    name: 改本机配置/环境变量绕过无签名的企业策略
+    modeled: false
+    reason: 无 profile 验签；完整性不在布尔模型内
+    source: threat-model.md V16
+  - id: V17-mcp-gui-bypass
+    name: 通过 MCP/GUI/浏览器动作绕过命令规则
+    modeled: false
+    reason: Starlark 只判 shell 命令，工具语义不在模型内
+    source: threat-model.md V17
+  - id: V18-audit-reconstruction
+    name: 依赖 AI 日志还原内容级行为
+    modeled: false
+    reason: 只有轮次元数据且延迟 1 小时，审计语义不在模型内
+    source: threat-model.md V18

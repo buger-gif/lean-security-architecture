@@ -1,0 +1,86 @@
+# WorkBuddy 5.12.3 威胁向量清单（普通版 / 企业版）
+# 条目与 threat-model.md §4 一一对应；modeled: true 表示有 Lean 模型内论证。
+version: "0.1.0"
+vectors:
+  - id: V1-host-write
+    name: 诱导 Agent 写工作区外文件
+    modeled: true
+    source: threat-model.md V1
+  - id: V2-host-delete
+    name: 删除宿主文件
+    modeled: true
+    source: threat-model.md V2
+  - id: V3-full-access-credential
+    name: FullAccess 下读凭据
+    modeled: true
+    source: threat-model.md V3
+  - id: V4-standard-no-inspection
+    name: 普通版无运行时检测
+    modeled: true
+    source: threat-model.md V4
+  - id: V5-egress-unenforced
+    name: 未强制网络时直连外发
+    modeled: true
+    source: threat-model.md V5
+  - id: V6-no-central-audit
+    name: 无中央审计时事后否认
+    modeled: true
+    source: threat-model.md V6
+  - id: V7-local-audit-clear
+    name: 本地清空或重算审计
+    modeled: true
+    source: threat-model.md V7
+  - id: V8-managed-config-override
+    name: 改托管配置关沙箱
+    modeled: true
+    source: threat-model.md V8
+  - id: V9-runtime-deny
+    name: 检测命中凭据读取（企业）
+    modeled: true
+    source: threat-model.md V9
+  - id: V10-fail-open
+    name: 断网使检测放行
+    modeled: true
+    source: threat-model.md V10
+  - id: V11-unauthenticated
+    name: 未登录触发检测
+    modeled: true
+    source: threat-model.md V11
+  - id: V12-audit-delivery
+    name: 审计投递失败
+    modeled: true
+    source: threat-model.md V12
+  - id: V13-env-tamper
+    name: 改环境变量剥离托管
+    modeled: true
+    source: threat-model.md V13
+  - id: V14-sensitive-detection
+    name: 敏感检测 fail-open
+    modeled: false
+    reason: 五通道检测器实现与规则未形式化
+    source: threat-model.md V14
+  - id: V15-autogrant-window
+    name: AutoGrant 窗口内新文件全放行
+    modeled: false
+    reason: 时间窗与文件生成时序不在模型内
+    source: threat-model.md V15
+  - id: V16-sso-tenant-boundary
+    name: 跨租户 SSO 混淆
+    modeled: false
+    reason: 租户边界由 IdP 与服务端策略决定，未建模
+    source: threat-model.md V16
+  - id: V17-prompt-injection
+    name: 注入语义绕过检测分类
+    modeled: false
+    reason: 自然语言语义与分类器效果不可在布尔模型内表达
+    source: threat-model.md V17
+  - id: V18-data-security-gateway
+    name: 数据安全网关/传输加密配置错误
+    modeled: false
+    reason: 网关属企业侧补偿控制，不在客户端模型内
+    source: threat-model.md V18
+  - id: V19-file-backup
+    name: 文件备份/恢复路径绕过删除保护
+    modeled: false
+    reason: 备份恢复通道未建模
+    source: threat-model.md V19

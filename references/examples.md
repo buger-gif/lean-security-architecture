@@ -1,4 +1,4 @@
-# 示例 A–D
+# 示例 A–F
 
 结论先行：示例用于教你**怎么问问题、怎么读结论、模型边界在哪**，不是安全背书。
 
@@ -7,7 +7,7 @@
 - **可复跑**：示例 A 的模型与示例 B 的覆盖数字可在仓库复跑（`lake build`、`scripts/coverage.py`）；定理名均来自 `assets/lean/`，不是示意。
 - **仅示意**：示例 C 是建模练习（仓库暂无对应 Lean 资产）；示例 D 是轻量模式模板（无 Lean、无覆盖）。
 - **不得用于证明真实系统安全**：示例的结论只在示例模型与假设内成立；不得把示例结论搬到真实系统。
-- 示例不含内部代号、组织名、真实配置或个人日期；覆盖数字只用仓库可复算的 6/18 与版本 0.1.0。
+- 示例不含内部代号、组织名、真实配置或个人日期；覆盖数字只用仓库可复算的清单与版本。
 
 | 示例 | 可复跑 | 是否用 Lean | 结论上限 |
 |---|---|---|---|
@@ -15,8 +15,10 @@
 | B K8s 准入覆盖 | 是 | 是 | A（理论最高档；覆盖 6/18 封顶） |
 | C 设备绑定建模练习 | 否（仅示意） | 未建模 | unknown |
 | D 轻量工具选型 | 否（模板） | 否 | B（有可复用定理/证据可 A） |
+| E WorkBuddy 双版本 | 是 | 是 | A（理论最高档；覆盖 13/19） |
+| F QwenWork 三版本 | 是 | 是 | A（理论最高档；覆盖 14/18） |
 
-建议阅读顺序：先看 [示例 B](#示例-bk8s-准入与容器逃逸覆盖) 的"问题问对了没有"，再看 [示例 A](#示例-a多租户对象存储前缀隔离可复跑) 的模型与定理，最后看 C/D 的边界写法。
+建议阅读顺序：先看 [示例 B](#示例-bk8s-准入与容器逃逸覆盖) 的"问题问对了没有"，再看 [示例 A](#示例-a多租户对象存储前缀隔离可复跑) 的模型与定理，最后看 C/D 的边界写法；E/F 是当前决策页格式的对照样例。
 
 ## 示例 A：多租户对象存储前缀隔离（可复跑）
 
@@ -167,6 +169,48 @@ python3 scripts/new_case.py --id svc-mesh-pilot --title "服务网格选型" --o
 ```
 
 **教学点**：轻量模式省掉的是 Lean 与 14 节，不是"证据与边界"；2 文件契约不等于完整契约，需要 S 档证明或 lanes 时回完整 case。`pilot` 不是"通过"，`claim_status` 与 `decision_grade` 不能合并。
+
+## 示例 E：WorkBuddy 普通版 / 企业版 Agent 安全（可复跑）
+
+**问题问对了没有**：不是"WorkBuddy 安全吗"，而是：桌面 Agent 的沙箱、托管策略、云端检测分别把什么变成不可能；企业版的增量是否成立；哪些假设一破就退回普通版强度。
+
+**模型**：[examples/workbuddy-edition-security/](../examples/workbuddy-edition-security/)。`WBGuard` 判定模型：`kernelAllows`（沙箱只拦宿主写/删）、`ruleAllows`（凭据/删除规则与审批）、`netAllows`（仅 `netEnforced` 时代理强制）、`runtimeAllows`（三态 fail-open/fail-closed）、`centralLog`/`localLog`、`effectivePolicy`（托管锁覆盖本地）。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `std_sandbox_blocks_host_write` | 沙箱开启时宿主写不可执行 | 不拦凭据读取、外发、读语义 |
+| `std_full_access_relaxes_rules` | FullAccess 把规则 deny 退化为 allow | 不说明 UI 何时进入 FullAccess |
+| `ent_managed_policy_wins` | 托管配置覆盖本地修改 | 不证明配置下发链路可信 |
+| `ent_runtime_fail_open` | 检测不可用时放行 | 不证明检测有效性 |
+| `env_tamper_disables_runtime` | 改环境变量即剥离运行时检测/托管/审计 | 不覆盖二进制替换与签名绕过 |
+| `ent_central_audit_requires_delivery` | 中央审计只在投递成功时成立 | 不证明端到端无丢失 |
+
+**覆盖**：13/19；6 条 out-of-scope（检测有效性无样本、AutoGrant、SSO 租户策略、注入语义、数据网关、备份）。**结论**：`conditional` / `go-with-controls` / A；条件为受管设备（MDM 禁改环境变量）、出口网关强制、审计对账、高风险岗位 VM。见证：`benign_in_execute`。
+
+**复跑**：`(cd examples/workbuddy-edition-security/lean && lake build)`；`./scripts/check.sh --case examples/workbuddy-edition-security`。
+
+**教学点**：企业版的"更强"是条件性的——托管锁、检测、审计共享同一个"本地配置可信"假设，反例证明该假设不成立时三段一起失效；这类案例要把"增量建立在哪个假设上"写进假设账本，而不是只列控制项。
+
+## 示例 F：QwenWork 普通版 / 企业标准版 / 企业旗舰版（可复跑）
+
+**问题问对了没有**：不是"QwenWork 安全吗"，而是：三版共用的本地执行策略把什么变成不可能；企业版增量（标准版 schema、旗舰自定义规则、Hooks、AI 日志）是否真的改变判定；哪些假设一破就退回普通版强度。
+
+**模型**：[examples/qwenwork-desktop-agent-security/](../examples/qwenwork-desktop-agent-security/)。`QW` 判定模型：`decide`（request 全 prompt；full 全 allow；auto 只对危险/提权 prompt，旗舰 `customDeny` 才 deny）、`qxc`（写外拒、读工作区、网络开）、`HookResult`/`ReviewResult`（错误→allow）、`standard_ignores_custom`（标准版擦除自定义 deny）。
+
+| 定理（真实存在） | 证明什么 | 不证明什么 |
+|---|---|---|
+| `auto_personal_allows_curl` | 普通版 auto 下读工作区并外发可执行 | 不覆盖 MCP/GUI/浏览器 |
+| `standard_ignores_custom` | 标准版擦除 customDeny 后决策不变 | 不证明所有租户都如此（需实测） |
+| `ultimate_can_deny` | 旗舰版自定义 deny 可改变判定 | 不证明规则不可被本机改写 |
+| `qxc_shape_auto_exfil` | 读工作区 + 网络开 + auto → 外发链 | 不证明任意文件可读 |
+| `hook_error_allows` | Hooks 非 2xx/超时继续 | 不覆盖端点被攻陷 |
+| `review_timeout_allows` | 审查 30s 超时默认放行 | 不证明审查模型效果 |
+
+**覆盖**：14/18；4 条 out-of-scope（敏感检测、策略完整性、MCP/GUI、审计还原）。**结论**：`conditional` / `go-with-controls` / A；条件为受管设备、出口网关、旗舰版才开 auto、标准版先实测、高敏 VM/云电脑。
+
+**复跑**：`(cd examples/qwenwork-desktop-agent-security/lean && lake build)`；`./scripts/check.sh --case examples/qwenwork-desktop-agent-security`；`python3 scripts/coverage.py --case examples/qwenwork-desktop-agent-security`。
+
+**教学点**：三版共用一个客户端时，企业版买到的是治理与归因，不是新的执行边界；"标准版配了规则"与"规则执行了"必须分开证；Hooks/审查/审计的失败语义默认放行时，不能当阻断。
 
 ## 索引
 

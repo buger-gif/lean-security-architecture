@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "case_id": "workbuddy-edition-security",
+  "title": "WorkBuddy 普通版与企业版能否作为企业 Agent 运行基座",
+  "owner": "security-architecture",
+  "created_at": "2026-12-06",
+  "updated_at": "2026-12-06",
+  "type": "security",
+  "reversibility": "type1",
+  "entry": "I4",
+  "route": "R3",
+  "lane_mode": "solo",
+  "claim_status": "conditional",
+  "decision": "go-with-controls",
+  "decision_grade": "A",
+  "deficit": [
+    {
+      "gap": "云端运行时检测（AgentDR）对 prompt injection / 凭据外发的阻断率没有独立测量样本，只有代码路径与配置矩阵",
+      "owner": "security-architecture",
+      "due": "2027-03-31",
+      "closing_evidence": "在受管测试租户回放 5 类高风险动作（凭据读取/宿主写/删除/外发/命令执行）并给出 k/N 与 scope_hash"
+    },
+    {
+      "gap": "客户端完整性假设未在部署层验证：CLI 读取 ACC_PRODUCT_CONFIG_* 环境变量，攻击者可剥离托管字段（定理 env_tamper_disables_runtime）",
+      "owner": "endpoint-platform",
+      "due": "2027-01-31",
+      "closing_evidence": "受管设备上禁止用户改写 CLI 环境变量与替换 app 包的 MDM 基线 + 抽样验证记录"
+    },
+    {
+      "gap": "中央审计投递丢失率未测：队列上限 500、重试 3 次、429/5xx 才重试，其余 4xx 直接丢弃",
+      "owner": "security-operations",
+      "due": "2027-02-28",
+      "closing_evidence": "审计管道端到端对账（客户端触发数 vs 服务端落库数）与 break-glass 演练报告"
+    }
+  ],
+  "coverage": {
+    "modeled": 13,
+    "total": 19,
+    "vectors": "examples/workbuddy-edition-security/vectors/workbuddy-threats.yaml",
+    "out_of_scope": [
+      "V14-sensitive-detection",
+      "V15-autogrant-window",
+      "V16-sso-tenant-boundary",
+      "V17-prompt-injection",
+      "V18-data-security-gateway",
+      "V19-file-backup"
+    ]
+  },
+  "options": [
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md"
+  ],
+  "artifacts": [
+    "meta.json",
+    "decision-brief.md",
+    "threat-model.md",
+    "assumptions.md",
+    "decision-matrix.md",
+    "tradeoff.md",
+    "adr.md",
+    "lanes/logic.md",
+    "lanes/attack.md",
+    "lanes/evidence.md",
+    "lanes/ops.md",
+    "lanes/governance.md",
+    "options/O0-status-quo/option-card.md",
+    "options/O1-minimal/option-card.md",
+    "options/O2-target/option-card.md",
+    "proof-certificate.md",
+    "review.md",
+    "decision.md",
+    "lean/lakefile.toml",
+    "lean/lean-toolchain",
+    "lean/Contract.lean",
+    "lean/Proof.lean"
+  ],
+  "lean_proof": true,
+  "adaptive": {
+    "required": true,
+    "threat_scenarios": [
+      "agent-context-poisoning",
+      "agent-supply-chain",
+      "desktop-token-theft",
+      "internal-lateral"
+    ],
+    "claims": [
+      {
+        "id": "AC-01",
+        "statement": "企业版托管配置覆盖本地安全中心编辑，本地关闭沙箱/改规则的写入被拒",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "ent_managed_policy_wins",
+        "evidence": "lean/Proof.lean 定理 ent_managed_policy_wins + main/server.js assertNotManaged 代码路径",
+        "bypass_cost": {
+          "floor": "0.5 人日（改写本地配置会被服务端策略覆盖，需先取得托管配置通道）",
+          "slope": "每次策略刷新后需重新取得一次托管配置",
+          "half_life": "1-2 个月（随客户端补丁与策略版本）",
+          "assumption_failure_cost": "托管配置通道被篡改时策略锁失效，安全能力等同普通版",
+          "maintenance_cost": "策略版本与灰度维护约 2 人日/季"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-02",
+        "statement": "云端运行时检测不可用且 failureMode=open 时，命中动作被放行；断网即触发该分支",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "ent_runtime_fail_open",
+        "evidence": "lean/Proof.lean 定理 ent_runtime_fail_open + CLI openResult/degraded 代码路径",
+        "bypass_cost": {
+          "floor": "0.1 人日（制造断网或让审计/检测端点不可达即可）",
+          "slope": "无需重复投入，按网络故障概率持续出现",
+          "half_life": "持续存在，直到 failureMode 改为 closed 或加本地兜底判定",
+          "assumption_failure_cost": "检测不可用窗口内所有命中动作放行，仅剩沙箱与审批门",
+          "maintenance_cost": "检测服务 SLA 与 breaker_open 告警约 1 人日/月"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-03",
+        "statement": "企业版未取得 accessToken 时，prompt 与工具调用场景 fail-closed（toolResult 例外未在模型中细分）",
+        "control_class": "formal",
+        "assurance_state": "asserted",
+        "theorem": "ent_runtime_unauthenticated_closed",
+        "bypass_cost": {
+          "floor": "1 人日（需先让客户端持有有效 token，或诱导用户重新登录）",
+          "slope": "每次 token 过期后需重新取得一次",
+          "half_life": "token 生命周期（按租户策略）",
+          "assumption_failure_cost": "无 token 时检测直接拒绝，业务可用性受损而非安全受损",
+          "maintenance_cost": "token 续期与登录态监控 0.5 人日/月"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      },
+      {
+        "id": "AC-04",
+        "statement": "中央审计是 best-effort：投递失败或未登录企业租户时，服务端没有该次执行记录",
+        "control_class": "formal",
+        "assurance_state": "evidenced",
+        "theorem": "ent_central_audit_requires_delivery",
+        "evidence": "lean/Proof.lean 定理 ent_central_audit_requires_delivery + OTLP 队列/重试参数",
+        "bypass_cost": {
+          "floor": "1 人日（阻断 OTLP 端点或让队列溢出，需先控制网络或制造大量事件）",
+          "slope": "每次阻断窗口需重复一次",
+          "half_life": "审计管道版本周期 1-3 个月",
+          "assumption_failure_cost": "审计缺口无法用于归因与追责，只能依赖端点侧 EDR",
+          "maintenance_cost": "审计管道对账与容量 2 人日/月"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-operations"
+      },
+      {
+        "id": "AC-05",
+        "statement": "企业版网络出口只有在托管 sandboxProtection.network 强制时才由沙箱拒绝；默认 strict=false 可直连",
+        "control_class": "hybrid",
+        "assurance_state": "evidenced",
+        "evidence": "0007 沙箱评审 net-proxy 证据 + resolveSandboxSessionSettings 托管开关代码路径",
+        "bypass_cost": {
+          "floor": "0.5 人日（绕过本地 HTTP 代理直连，进程可忽略代理环境变量）",
+          "slope": "每个新域名/端点需重复一次配置",
+          "half_life": "网络策略版本周期 1 个月",
+          "assumption_failure_cost": "出口网关未强制时，外发只受云端检测约束，检测故障即无出口控制",
+          "maintenance_cost": "出口网关与代理策略维护 1 人日/月"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "network-platform"
+      },
+      {
+        "id": "AC-06",
+        "statement": "运行时检测在 5 类高风险动作（凭据读取、宿主写、删除、外发、命令执行）上的阻断效果尚无独立样本",
+        "control_class": "empirical",
+        "assurance_state": "asserted",
+        "denominator": {
+          "scope_hash": "0f46d76989ea41f8f9649ec7bda070cd296b986af54e0acc4f97e1ba0c510aff",
+          "n": 5,
+          "k": 0
+        },
+        "bypass_cost": {
+          "floor": "0.5 人日（构造绕过检测的提示或工具序列，需了解检测类别）",
+          "slope": "每次检测规则更新后需重新试探",
+          "half_life": "检测模型版本周期 2-6 周",
+          "assumption_failure_cost": "若检测对某类动作无效，企业版只剩沙箱/审批/网关",
+          "maintenance_cost": "红队回放与规则调优 3 人日/季"
+        },
+        "valid_until": "2027-06-30",
+        "owner": "security-architecture"
+      }
+    ],
+    "response": {
+      "mttd_p90": "15 分钟（中央审计落库到告警，需管道健康）",
+      "mttc_p90": "60 分钟（吊销会话 + 端点隔离）",
+      "rollback_p90": "30 分钟（回退策略版本/关闭检测开关）",
+      "kill_switch_tested_at": "2026-11-20"
+    },
+    "acceptance": {
+      "owner": "企业安全委员会",
+      "limit": "仅限受管设备；企业版 + 出口网关 + 审计管道；普通版仅个人/低敏感场景",
+      "expiry": "2027-06-30",
+      "compensating": "出口网关强制代理、EDR、VM/云电脑执行点、审计管道对账与 break-glass 演练"
+    }
+  }
+}

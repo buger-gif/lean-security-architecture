@@ -7,7 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No changes yet.
+### Added
+
+- **Public example: WorkBuddy editions review** (`examples/workbuddy-edition-security/`).
+  Model-level review of WorkBuddy desktop agent 5.12.3: the standard edition
+  (local SBPL sandbox, local rules, no cloud inspection) and the enterprise
+  edition (managed policy lock, three-scene runtime inspection, central audit).
+  Includes a compiling Lean project (15 obligations, `propext` only), 13/19
+  measured coverage, and an `env_tamper_disables_runtime` counterexample showing
+  the enterprise increments share one "managed config is trustworthy" assumption.
+  Decision page uses the current v2 format. Provenance and scope are stated in
+  the example README; it is a design review, not a penetration test or
+  certification.
+
+- **Public example: QwenWork three editions review**
+  (`examples/qwenwork-desktop-agent-security/`). Model-level review of QwenWork
+  desktop agent 2.4.4: the personal edition (local toggles + two built-in
+  rules), the enterprise standard edition (central toggles + enforced QXC +
+  three log types), and the enterprise ultimate edition (custom Starlark,
+  sensitive-data rules, trusted devices, Hooks, AI logs). Includes a compiling
+  Lean project (16 obligations, `propext` only), 14/18 measured coverage, and
+  an E1 code observation that the standard schema strips custom rules, with
+  `standard_ignores_custom` proving only the decision-layer consequence;
+  `qxc_shape_auto_exfil` (workspace read + open egress) and `hook_error_allows` /
+  `review_timeout_allows` (fail-open) as model-level counterexamples. Decision is `go-with-controls`, not
+  "ultimate is safer". Provenance and scope are stated in the example README;
+  it is a design review, not a penetration test or certification.
 
 ## [0.5.0] - 2026-12-06
 

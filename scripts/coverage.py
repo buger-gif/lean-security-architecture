@@ -595,6 +595,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.check:
         case_dir = Path(args.case).resolve() if args.case else None
+        if case_dir is not None and args.vectors is None:
+            try:
+                ref = load_meta(case_dir)["coverage"].get("vectors")
+            except (CoverageError, KeyError):
+                ref = None
+            if isinstance(ref, str) and ref:
+                ref_path = (REPO_ROOT / ref).resolve()
+                if ref_path != data.path:
+                    data = parse_vectors(ref_path)
         print_report(case_dir, data)
         return 0
 
@@ -613,8 +622,26 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     measured = 0
     unmeasured: list[Path] = []
+    per_case_vectors: dict[Path, VectorData] = {}
     for case_dir in cases:
-        errors, is_measured = check_case(case_dir, data)
+        case_data = data
+        if args.vectors is None:
+            try:
+                ref = load_meta(case_dir)["coverage"].get("vectors")
+            except (CoverageError, KeyError):
+                ref = None
+            if isinstance(ref, str) and ref:
+                ref_path = (REPO_ROOT / ref).resolve()
+                if ref_path != data.path:
+                    if ref_path not in per_case_vectors:
+                        try:
+                            per_case_vectors[ref_path] = parse_vectors(ref_path)
+                        except CoverageError as exc:
+                            failures.append(str(case_dir))
+                            print(f"FAIL: {exc}", file=sys.stderr)
+                            continue
+                    case_data = per_case_vectors[ref_path]
+        errors, is_measured = check_case(case_dir, case_data)
         if errors:
             failures.extend(errors)
             for error in errors:

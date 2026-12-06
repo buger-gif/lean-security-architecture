@@ -184,7 +184,7 @@ cases/<case-id>/
 
 ## 真实示例：租户隔离
 
-`examples/tenant-isolation/` 是跨租户对象存储隔离的完整可编译 case。
+`examples/tenant-isolation/` 是跨租户对象存储隔离的完整可编译 case。`examples/workbuddy-edition-security/` 是 WorkBuddy 5.12.3 普通版/企业版 Agent 安全设计的完整 case（覆盖 13/19，`go-with-controls`）。`examples/qwenwork-desktop-agent-security/` 是 QwenWork 2.4.4 普通版/企业标准版/企业旗舰版的完整 case（覆盖 14/18，`go-with-controls`；标准版 schema 擦除自定义规则、旗舰 Hooks/审查 fail-open）。
 
 以下定理名来自 assets/lean，可复跑；不覆盖读返回内容/错误码/时序/侧信道。
 
@@ -243,7 +243,7 @@ Kubernetes 准入示例只做链接：见 [references/examples.md](references/ex
 | 定理包使用/创作/维护/引用规则 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md)（消费 §1/§6；创作 §3/§7；校验 §8） |
 | 定理包架构分类与已有包索引 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md)（§6 包索引） |
 | 可构建的定理包骨架 | [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) |
-| 示例 A–D 细节 | [references/examples.md](references/examples.md)（示例 D 是轻量决策） |
+| 示例 A–F 细节 | [references/examples.md](references/examples.md)（示例 D 是轻量决策） |
 | 术语表与标准映射 | [references/glossary.md](references/glossary.md) |
 | meta.json 字段 | [references/meta-schema.md](references/meta-schema.md) |
 | Lean 模型边界与用法 | [assets/lean/README.md](assets/lean/README.md)（模块地图 + 两套契约的区别） |

@@ -201,6 +201,8 @@ lean-security-architecture/
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py、check_case.py、check.sh 及辅助脚本
 ├── examples/tenant-isolation/     # 完整 case，含可编译的 Lean 证明
+├── examples/workbuddy-edition-security/  # 桌面 Agent 双版本安全设计（可复跑 Lean）
+├── examples/qwenwork-desktop-agent-security/  # 桌面 Agent 三版本安全设计（可复跑 Lean）
 ├── tests/negative/                # cheat.lean、空证明、假定理
 ├── docs/hosts.md、docs/release-checklist.md
 ├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
@@ -229,7 +231,7 @@ lean-security-architecture/
 | [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | 开源基线/版本门槛矩阵（§0 统计、§5.1 能力 id、§13 解析差异） |
 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | 定理包使用、创作、维护、引用规则与评审清单 |
 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | 架构分类、基础开源定理选题与已有包索引 |
-| [references/examples.md](references/examples.md) | 示例 A–D，含 Kubernetes admission 示例 |
+| [references/examples.md](references/examples.md) | 示例 A–F，含桌面 Agent 三版本案例 |
 | [references/glossary.md](references/glossary.md) | 术语表与标准概念映射（只做定位，不宣称合规） |
 | [references/meta-schema.md](references/meta-schema.md) | `meta.json` 逐字段说明与 schema 指针 |
 | [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明；含 `SecurityArch` 场景包（6 个含定理模块、68 条）与 `assets/lean` 全库 141 条定理 |
@@ -263,6 +265,30 @@ python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清�
 该样例的 `decision.md` 也是 0.3.0 页面格式，原因同上；新 case 请用当前决策页模板。
 
 覆盖率为 6/18。不要把这个数字读成"策略 33% 安全"：它的意思是 18 条清单里有 6 条有模型级论证，其余 12 条没有机器检查的论证。tenant-isolation 示例不声称已测量覆盖（0/0，永不渲染为 100%）。
+
+### WorkBuddy 普通版 / 企业版（设计评审，可复跑）
+
+对 WorkBuddy 桌面 Agent 5.12.3 的两套设计做 model-level 评审：普通版（单机 SBPL 沙箱）与企业版（托管策略 + 云端运行时检测 + 中央审计）。决策为 `go-with-controls`，不是"企业版更安全"：企业版增量全部依赖"CLI 读到的托管配置可信"，该假设被 `env_tamper_disables_runtime` 反驳。
+
+```bash
+(cd examples/workbuddy-edition-security/lean && lake build)
+./scripts/check.sh --case examples/workbuddy-edition-security
+python3 scripts/coverage.py --case examples/workbuddy-edition-security   # 13/19 与清单 SHA-256
+```
+
+覆盖 13/19（6 条 out-of-scope：检测有效性、AutoGrant、SSO 租户策略、注入语义、数据网关、备份）。这是公开发行包的静态设计评审，不是渗透测试或认证；详见 [examples/workbuddy-edition-security/README.md](examples/workbuddy-edition-security/README.md)。
+
+### QwenWork 普通版 / 企业标准版 / 企业旗舰版（设计评审，可复跑）
+
+对 QwenWork 桌面 Agent 2.4.4 的三套安全设计做 model-level 评审：普通版（本地开关 + 内置规则）、企业标准版（集中开关 + 强制 QXC + 三类日志）、企业旗舰版（自定义 Starlark、敏感规则、可信设备、Hooks、AI 日志）。决策为 `go-with-controls`：三版共用一个本地执行点，企业版买到的是治理与归因，不是新的隔离边界；标准版 schema 会擦除自定义规则（E1 代码观察）。
+
+```bash
+(cd examples/qwenwork-desktop-agent-security/lean && lake build)
+./scripts/check.sh --case examples/qwenwork-desktop-agent-security
+python3 scripts/coverage.py --case examples/qwenwork-desktop-agent-security   # 14/18 与清单 SHA-256
+```
+
+覆盖 14/18（4 条 out-of-scope：敏感检测、策略完整性、MCP/GUI、审计还原）。QXC 限制工作区外写，但读工作区、出站网络默认开放；旗舰版自定义规则可改变判定，但 Hooks/审查 fail-open、profile 无签名、AI 日志只到元数据。详见 [examples/qwenwork-desktop-agent-security/README.md](examples/qwenwork-desktop-agent-security/README.md)。
 
 ## 模型边界与非目标
 

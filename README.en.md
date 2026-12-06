@@ -209,6 +209,8 @@ lean-security-architecture/
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py, check_case.py, check.sh, and helpers
 ├── examples/tenant-isolation/     # complete case with a compiling Lean proof
+├── examples/workbuddy-edition-security/  # desktop-agent editions review with compiling Lean
+├── examples/qwenwork-desktop-agent-security/  # desktop-agent three-edition review with compiling Lean
 ├── tests/negative/                # cheat.lean, empty proof, fake theorem
 ├── docs/hosts.md, docs/release-checklist.md
 ├── evals/description-queries.jsonl   # trigger/no-trigger queries for the skill description
@@ -237,7 +239,7 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 | [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | Open-source baseline/version-threshold matrix (§0 counts, §5.1 capability ids, §13 parsing differences) |
 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | How to consume, author, maintain, and cite theorem packs, including review checklists |
 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | Architecture categories, reusable theorem families, and the pack index |
-| [references/examples.md](references/examples.md) | Worked examples A–D, including the Kubernetes admission case |
+| [references/examples.md](references/examples.md) | Worked examples A–F, including the desktop-agent cases |
 | [references/glossary.md](references/glossary.md) | Terms and a mapping to standards concepts (positioning only, not compliance) |
 | [references/meta-schema.md](references/meta-schema.md) | Field-by-field `meta.json` reference and schema pointer |
 | [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions; covers the `SecurityArch` scenario package (6 theorem-bearing modules, 68 theorems) and 141 theorems across `assets/lean` |
@@ -271,6 +273,30 @@ python3 scripts/coverage.py --case examples/k8s-admission   # prints 6/18 and th
 Its `decision.md` also uses the 0.3.0 page format for the same reason; new cases should use the current decision-page template.
 
 Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe": it means 6 of 18 listed vectors have a model-level argument, and the other 12 have no machine-checked argument. The tenant-isolation case does not claim measured coverage (0/0, never rendered as 100%).
+
+### WorkBuddy standard / enterprise (design review, re-runnable)
+
+A model-level review of WorkBuddy desktop agent 5.12.3: the standard edition (local SBPL sandbox) and the enterprise edition (managed policy + cloud runtime inspection + central audit). The decision is `go-with-controls`, not "enterprise is safer": every enterprise increment assumes the managed configuration read by the CLI is trustworthy, and `env_tamper_disables_runtime` refutes that assumption.
+
+```bash
+(cd examples/workbuddy-edition-security/lean && lake build)
+./scripts/check.sh --case examples/workbuddy-edition-security
+python3 scripts/coverage.py --case examples/workbuddy-edition-security   # 13/19 and inventory SHA-256
+```
+
+Coverage is 13/19 (6 out of scope: detection efficacy, AutoGrant, SSO tenant policy, injection semantics, data gateway, backup). It is a static design review of a public distribution, not a penetration test or certification; see [examples/workbuddy-edition-security/README.md](examples/workbuddy-edition-security/README.md).
+
+### QwenWork standard / enterprise / ultimate (design review, re-runnable)
+
+A model-level review of QwenWork desktop agent 2.4.4: the personal edition (local toggles + two built-in rules), the enterprise standard edition (central toggles + enforced QXC + three log types), and the enterprise ultimate edition (custom Starlark, sensitive-data rules, trusted devices, Hooks, AI logs). The decision is `go-with-controls`: all three share one local execution point, and the enterprise tiers buy governance and attribution, not a new isolation boundary; the standard schema strips custom rules.
+
+```bash
+(cd examples/qwenwork-desktop-agent-security/lean && lake build)
+./scripts/check.sh --case examples/qwenwork-desktop-agent-security
+python3 scripts/coverage.py --case examples/qwenwork-desktop-agent-security   # 14/18 and inventory SHA-256
+```
+
+Coverage is 14/18 (4 out of scope: sensitive detection, policy integrity, MCP/GUI, audit reconstruction). QXC confines writes outside the workspace but leaves workspace reads and outbound network open by default; ultimate custom rules can change the decision, yet Hooks/review fail open, the profile is unsigned, and AI logs are metadata-only. See [examples/qwenwork-desktop-agent-security/README.md](examples/qwenwork-desktop-agent-security/README.md).
 
 ## Model boundary and non-goals
 
