@@ -262,6 +262,187 @@
         "null"
       ]
     },
+    "adaptive": {
+      "description": "Optional adaptive-assurance ledger for controls that cannot be formally proved (device signals, detection, response, acceptance). Set required=true to make check_case enforce the adaptive fields. Formal claims still carry Lean evidence; empirical claims must not masquerade as proved.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "threat_scenarios": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "browser-malicious-site",
+              "office-malware-download",
+              "agent-supply-chain",
+              "agent-context-poisoning",
+              "server-rce",
+              "desktop-token-theft",
+              "internal-lateral",
+              "other"
+            ]
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "control_class",
+              "assurance_state",
+              "valid_until"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "statement": {
+                "type": "string"
+              },
+              "control_class": {
+                "type": "string",
+                "enum": [
+                  "formal",
+                  "empirical",
+                  "hybrid"
+                ]
+              },
+              "assurance_state": {
+                "type": "string",
+                "enum": [
+                  "asserted",
+                  "evidenced",
+                  "independently_verified",
+                  "certified"
+                ]
+              },
+              "certificate_id": {
+                "type": "string",
+                "minLength": 4,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{3,63}$"
+              },
+              "verified_by": {
+                "type": "string",
+                "minLength": 2
+              },
+              "theorem": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "auth_factor": {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "step-up"
+                ]
+              },
+              "denominator": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_hash": {
+                    "type": "string"
+                  },
+                  "n": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "k": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "bypass_cost": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "floor",
+                  "slope",
+                  "half_life"
+                ],
+                "properties": {
+                  "floor": {
+                    "type": "string"
+                  },
+                  "slope": {
+                    "type": "string"
+                  },
+                  "half_life": {
+                    "type": "string"
+                  },
+                  "assumption_failure_cost": {
+                    "type": "string"
+                  },
+                  "maintenance_cost": {
+                    "type": "string"
+                  }
+                }
+              },
+              "valid_until": {
+                "type": "string",
+                "format": "date"
+              },
+              "owner": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "response": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mttd_p90": {
+              "type": "string"
+            },
+            "mttc_p90": {
+              "type": "string"
+            },
+            "rollback_p90": {
+              "type": "string"
+            },
+            "kill_switch_tested_at": {
+              "type": "string"
+            }
+          }
+        },
+        "acceptance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "string"
+            },
+            "expiry": {
+              "type": "string",
+              "format": "date"
+            },
+            "compensating": {
+              "type": "string"
+            },
+            "insurance_net": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "light": {
       "description": "true for the lightweight Type2 contract: meta.json + decision.md only, no lanes/, no 14-section certificate, no Lean project. Absent/false means the full 18-file contract.",
       "type": "boolean",

@@ -13,8 +13,8 @@ What we measure (visible text; HTML comments are stripped):
     "## " heading), longest paragraph, sentences over 60 chars.
 
 Budget profiles (--budget):
-    decision.md          first screen <= 15 lines and <= 200 CJK;
-                         whole file <= 900 CJK; at least 1 mermaid diagram;
+    decision.md          first screen <= 15 lines and <= 300 CJK (light: 200);
+                         whole file <= 1500 CJK (light: 900); at least 1 mermaid diagram;
                          zero bare ID codes outside parentheses on the first
                          screen (human language first: "最小改造方案（O1）").
     proof-certificate.md section 0 <= 25 lines and <= 400 CJK;
@@ -61,16 +61,19 @@ TOKENS = ("claim_status", "decision_grade", "deficit", "O0")
 TRUST_ROOT_TERMS = ("信任根",)
 RISK_TERMS = ("风险点", "最大风险", "可能被绕过", "会被绕过")
 FLIP_TERMS = ("推翻", "翻盘")
-RESIDUAL_TERMS = ("监测", "监控", "缓解", "纵深", "接受")
+RESIDUAL_TERMS = ("监测", "监控", "缓解", "纵深", "接受", "吊销", "限速", "隔离", "阻断", "回滚")
 BARE_CODE_RE = re.compile(
     r"(?<![A-Za-z0-9])(?:O[0-2]|P[1-7]|C-\d+|RR-\d+|H-\d+|T\d+|PO\d*|E[0-4]|F\d+|B\d+|V[1-5]|I[0-3])(?![A-Za-z0-9])"
 )
 PAREN_RE = re.compile(r"[（(][^）)]*[）)]")
 
 # (limit, direction): "max" = must not exceed; "min" = must reach.
-DECISION_BUDGET = {"first_screen_lines": (15, "max"), "first_screen_cjk": (200, "max"),
-                   "cjk": (900, "max"), "mermaid": (1, "min"),
+DECISION_BUDGET = {"first_screen_lines": (15, "max"), "first_screen_cjk": (300, "max"),
+                   "cjk": (1500, "max"), "mermaid": (1, "min"),
                    "first_screen_bare_codes": (0, "max")}
+LIGHT_DECISION_BUDGET = {"first_screen_lines": (15, "max"), "first_screen_cjk": (200, "max"),
+                         "cjk": (900, "max"), "mermaid": (1, "min"),
+                         "first_screen_bare_codes": (0, "max")}
 CERT_BUDGET = {"section0_lines": (25, "max"), "section0_cjk": (400, "max"),
                "mermaid": (1, "min"), "section0_bare_codes": (0, "max")}
 
@@ -146,13 +149,26 @@ def _section(lines: list[str], index: str) -> list[str]:
     return out
 
 
+def _is_light_decision(path: Path) -> bool:
+    meta_path = path.parent / "meta.json"
+    if not meta_path.exists():
+        return False
+    try:
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(data.get("light"))
+
+
 def measure(path: Path) -> dict:
     raw = path.read_text(encoding="utf-8")
     text = visible(raw)
+    kind = classify(path)
+    light = kind == "decision" and _is_light_decision(path)
     lines = text.splitlines()
     stripped_fences = FENCE_RE.sub("", text)
     body = re.sub(r"\s+", "", stripped_fences)
-    first = _first_screen(lines, classify(path))
+    first = _first_screen(lines, kind)
     first_nonblank = [line for line in first if line.strip()]
     first_text = re.sub(r"\s+", "", "\n".join(first))
     sec0 = _section(lines, "0")
@@ -162,7 +178,6 @@ def measure(path: Path) -> dict:
 
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", FENCE_RE.sub("", text)) if p.strip()]
     sentences = re.split(r"[。！？!?；;]", body)
-    kind = classify(path)
     data = {
         "file": str(path),
         "kind": kind,
@@ -190,15 +205,21 @@ def measure(path: Path) -> dict:
         "read_minutes_zh": round(cjk_len(body) / 400, 1),
         "tokens": {tok: (tok in text) for tok in TOKENS},
     }
-    violations = budget_violations(kind, data)
+    data["light"] = light
+    violations = budget_violations(kind, data, light)
     data["budget_ok"] = None if kind == "other" else not violations
     data["violations"] = violations
     return data
 
 
-def budget_violations(kind: str, data: dict) -> list[str]:
+def budget_violations(kind: str, data: dict, light: bool = False) -> list[str]:
     violations: list[str] = []
-    budget = DECISION_BUDGET if kind == "decision" else CERT_BUDGET if kind == "certificate" else None
+    if kind == "decision":
+        budget = LIGHT_DECISION_BUDGET if light else DECISION_BUDGET
+    elif kind == "certificate":
+        budget = CERT_BUDGET
+    else:
+        budget = None
     if budget is None:
         return violations
     for key, (limit, direction) in budget.items():

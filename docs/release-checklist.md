@@ -22,9 +22,12 @@ file in the repository; "looks fine" is not a check.
 
 ## Checks
 
+- [ ] `[Unreleased]` items are either folded into the dated release section or explicitly deferred; no unrecorded functional change ships.
 - [ ] `./scripts/check.sh --full` passes on a machine with Lean 4.36 installed.
 - [ ] `./scripts/check.sh --no-lean` passes on a machine without Lean.
 - [ ] `python3 scripts/new_case.py --id smoke --title "Smoke" --owner ci --out /tmp/smoke --lean` then `python3 scripts/check_case.py --case /tmp/smoke/smoke` passes.
+- [ ] Every example's `decision.md` either follows the current decision-page template or is explicitly marked as legacy in the README and the example directory; no decision page (legacy included) carries `decision_grade` — it stays in `meta.json` and the proof certificate.
+- [ ] `python3 scripts/new_case.py --id smoke-light --title "Smoke light" --owner ci --out /tmp/smoke-light --light` then `python3 scripts/check_case.py --case /tmp/smoke-light/smoke-light` passes (light 2-file contract; templates keep placeholders by design).
 - [ ] `python3 scripts/gen_axiom_audit.py --check` passes and `assets/lean/Audit.lean`
       covers every theorem.
 - [ ] The theorem pack skeleton builds and audits:
@@ -78,7 +81,7 @@ file in the repository; "looks fine" is not a check.
 
 ## After publishing
 
-- [ ] Tag matches the version (`v<version>`, e.g. `v0.3.0`) and was created **after** all items
+- [ ] Tag matches the version (`v<version>`, e.g. `v0.5.0`) and was created **after** all items
       above passed; the tag-triggered release workflow packages the archive.
 - [ ] Release notes link the changelog and repeat the scope limits.
 - [ ] Update the marketplace metadata if the description changed.

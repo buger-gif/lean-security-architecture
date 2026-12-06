@@ -811,7 +811,7 @@ python3 packs/scripts/gen_pack_lock.py packs/theory/secarch-isolation --check
 规则：
 
 - lock 由脚本从 Lean 数据生成，**不手写**；手写内容会被 `--check` 检出漂移。
-- 提交前 lock 必须与包内容一致；CI / `python3 packs/scripts/check_packs.py --all` 会重跑 `--check`。
+- 提交前 lock 必须与包内容一致；CI / `check_packs.py --all` 会重跑 `--check`。
 - `toolchain` 与包内 `lean-toolchain` 一致；`formatVersion` 为 `"1.3"`。
 - `statementHash` 是 `Entry.statement` 的哈希，用于发现「文案漂移」；结论/签名变化由 `signatures` 段体现。
 
@@ -998,13 +998,6 @@ python3 packs/scripts/check_packs.py --all --static-only
 
 # 机器可读输出
 python3 packs/scripts/check_packs.py --all --json
-```
-
-在工作区根目录（`架构设计/`）也可以用根 Makefile 的包装目标：
-
-```bash
-make pack-check PACK=packs/core
-python3 packs/scripts/check_packs.py --all
 ```
 
 `packs/scripts/check_packs.py` 的退出码：`0` 全 PASS；`1` 有 FAIL；`2` 环境/用法错误。`--json` 输出 `{ok, packs:[{pack, package, ok, failures:[{stage, message}]}], skipped, counts}`。

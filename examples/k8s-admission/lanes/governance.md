@@ -6,7 +6,7 @@
 |---|---|---|---|
 | G0 问题界定 | 决策简报六要素齐全；不做决定也是选项；“6/18 vs 整体安全”口径已写清 | pass | `decision-brief.md` §0–§7 |
 | G1 方案比较 | ≥3 个机制不同选项且含 O0；HC1–HC4 先行；权重可追溯；敏感性分析完成 | pass | `decision-matrix.md` §1–§4 |
-| G2 证明与证据 | PO 全状态；本 case 无自有 Lean，V1 结论 inconclusive；关键假设 ≥E2 不满足 → 不可升 S（A 档已成立） | pass（以 A 档收口） | `proof-certificate.md` §8–§11、`lanes/logic.md` |
+| G2 证明与证据 | PO 全状态；本 case 无自有 Lean，V1 结论 inconclusive；关键假设 ≥E2 不满足 → 不可声称实现级验证通过（理论档已成立） | pass（以理论档收口） | `proof-certificate.md` §8–§11、`lanes/logic.md` |
 | G3 风险与代价 | 残余风险与 deficit 有 Owner/期限；回滚未演练已显式标注 | pass（带 open 项） | 证书 §12 + `meta.json.deficit` |
 | G4 决策表述 | 三维度分离、用语合规、可复述；四方一致 | pass（条件性） | `decision.md` + 本节 §5 |
 
@@ -51,7 +51,7 @@
 | claim_status | conditional | §13 / §0 | 三维度表 | 是 |
 | decision | go-with-controls | §13 / §0 | 三维度表 | 是 |
 | deficit | 3 条（台账/证据/复核） | §12 / §13 | 缺口与前置条件 | 是 |
-| decision_grade（建议档位） | A | §13 / §0 | 决策建议档位（非三维度） | 是 |
+| 内部档位（meta/证明书） | 理论档（未实机验证） | §13 / §0 | 决策建议档位（非三维度） | 是 |
 | coverage | 6/18，vectors 与 out_of_scope 12 条 | §9 | 覆盖与缺口 | 是 |
 | deficit | 3 条（台账/证据/复核） | §12 / §13 | 关键前置条件 | 是 |
 
@@ -59,7 +59,7 @@
 
 - V1 owner：platform-security；V2 owner：platform-security（同一角色，solo 模式）。
 - 是否同一人：是（`lane_mode=solo`，人类角色层面由 platform-security 兼任，无独立第三方）。
-- 补偿措施：由 V5（security-architecture-review 角色）独立复核全部 PO、反例记录与用语；但该复核本身尚未签署（E-7），因此不能声称满足 S 档 S6 的 I≥I2 非作者评审（A 档不设独立评审门槛，自证 I1 已如实披露）。
+- 补偿措施：由 V5（security-architecture-review 角色）独立复核全部 PO、反例记录与用语；但该复核本身尚未签署（E-7），因此不能声称满足实现级验证 S6 的 I≥I2 非作者评审（理论档不设独立评审门槛，自证 I1 已如实披露）。
 - 利益冲突声明：本 case 当前为自证（I1）；见 `review.md` §2。
 
 ## 7. 复核意见与回应

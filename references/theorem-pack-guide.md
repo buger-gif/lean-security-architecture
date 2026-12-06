@@ -99,7 +99,7 @@ v1.3 的发布单元不是单个包，而是**三条线并行**：理论包（�
 ### 2.3 角色与写入边界
 
 - 包作者：只写自己包目录；跨包修改（`core`、`SPEC`、工具、文档）走对应责任人。
-- 工具线：`packs/scripts/`、根 Makefile、根 `scripts/` 下的薄包装入口（与 packs 脚本等价）。
+- 工具线：`packs/scripts/` 与仓库 `scripts/` 下的薄包装入口（两者等价）。
 - 文档线：`references/` 下的定理包系列文档、版本矩阵。
 - 发布负责人：汇总 P0–P4 结果、生成 tag、更新 catalog/taxonomy/CHANGELOG。
 - 写入边界的权威定义见 [../packs/SPEC.md](../packs/SPEC.md) §12；本文不复述目录归属细节。
@@ -458,13 +458,6 @@ python3 packs/scripts/check_packs.py --all --static-only
 
 # 机器可读输出
 python3 packs/scripts/check_packs.py --all --json
-```
-
-在工作区根目录（`架构设计/`）可用根 Makefile 包装：
-
-```bash
-make pack-check PACK=packs/core
-python3 packs/scripts/check_packs.py --all
 ```
 
 退出码：`0` 全 PASS；`1` 有 FAIL；`2` 环境/用法错误。

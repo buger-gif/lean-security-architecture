@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No changes yet.
+
+## [0.5.0] - 2026-12-06
+
 ### Added
 
 - **Role-collision workshop**: new `references/role-collision.md` defines a
@@ -16,6 +20,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `assets/templates/role-adr.md` and `assets/templates/collision.md`; W3 and G3
   now require canonical ownership, object-level authorization at the data
   layer, and expiring temporary exceptions.
+- **Decision page v2**: `decision.md` is now a one-page decision (decision bar,
+  six security questions, sections 1-6, appendices A-D) that does not show
+  S/A/B/C; the nine hard rules require anchors (`commit SHA · path:line · line
+  hash`), ranges on every status, a bypass denominator, machine-checkable
+  conditions, a hash-bound sign-off list, priced trade-offs, an adversarial
+  cost model, claim states with evidence ladders, and response numbers with
+  bounded acceptance. New decision-page budget: 15 lines / 300 CJK first
+  screen, 1500 CJK total (light: 15 / 200 / 900).
+- **Adaptive assurance** (`references/adaptive-assurance.md`): claim states
+  (`asserted`/`evidenced`/`independently_verified`/`certified`) with
+  `valid_until`, `bypass_cost` (`floor`/`slope`/`half_life`), telemetry L1-L5,
+  response MTTD/MTTC/rollback p90, and bounded acceptance (owner, limit,
+  expiry <=12 months, compensating control, insurance net loss).
+- **Threat-scenario library** (`references/threat-scenarios.md`): seven
+  scenarios (browser click, office download, agent supply chain, context
+  poisoning, server RCE, desktop token theft, lateral movement), each with
+  proven and adversarial controls, bypass classes, telemetry floor, response
+  targets and acceptance points; the library is a review checklist, not a
+  coverage proof.
+
+### Changed
+
+- `meta.adaptive` and `assets/schemas/meta.schema.json` now carry claims,
+  threat scenarios, response and acceptance; `check_case.py` enforces cost
+  fields, empirical denominators, banned decision phrases, claim
+  `valid_until` (future, <=5 years), acceptance expiry (<=366 days), and
+  decision-page consistency with `meta.json`.
+- `report_metrics.py` selects a light decision profile from sibling
+  `meta.json` (200/900) and the full profile otherwise (300/1500).
+
+### Fixed
+
+- Corrected the no-Lean ceiling in `docs/hosts.md` to B (never A/S), removed
+  the stale "as of 0.3.0" claim about a letter-free decision page, updated the
+  README decision-page description, and aligned the `report_metrics.py`
+  docstring with the enforced budgets.
+- Removed S/A/B/C labels from every external surface (README, SKILL, decision
+  pages, decision briefs, review/ADR records, templates, legacy examples);
+  `decision_grade` now lives only in `meta.json`, the proof certificate and
+  `check_case.py` migration checks. Decision pages no longer carry it, and the
+  light card keeps only `claim_status`/`decision`/`deficit` in section 5.
+- Documented that `examples/tenant-isolation/decision.md` is a legacy 0.3.0
+  page kept as a proof/audit-chain sample, without a grade on the page.
 
 ## [0.4.0] - 2026-12-05
 
@@ -60,8 +107,7 @@ Major release: the Lean-native theorem-pack system (format v1.3), the SecurityAr
   `A` (model-level, not verified in deployment); `S` is reserved for actual
   verification passed (`S` = implementation-level verification evidence, E2
   critical assumptions with at least one I≥I2 independent check, measured 100%
-  coverage); `B` means not verified; `C` means refuted / excluded. The old scale
-  shifts up one level (old A→S, old B→A, old C→B, old D→C). Grade meanings and
+  coverage); `B` means not verified; `C` means refuted / excluded. Grade meanings and
   the allowed/forbidden wording are stated in `SKILL.md`, `references/method.md`
   §1.3, `references/glossary.md`, and `assets/schemas/meta.schema.json`.
 - **A→S upgrade acceptance checklist**: `references/method.md` §1.5 defines the
@@ -223,9 +269,10 @@ Major release: the Lean-native theorem-pack system (format v1.3), the SecurityAr
   longer collide with `method.md` §1.5/§1.6.
 - Unified the option-count wording: "at least 3 mechanism-distinct options
   including the O0 baseline" everywhere (G1, light contract, decision-matrix
-  template, `docs/release-checklist.md`); G4 is consistently counted as 12
-  items in `SKILL.md` and `references/workflows.md`, with
-  `references/review-checklist.md` documented as the expanded checklist.
+  template, `docs/release-checklist.md`); G4 was counted as 12 items in the
+  prior release, and 0.3.0 expands it to 18 items in `SKILL.md` and
+  `references/workflows.md`, with `references/review-checklist.md` documented
+  as the expanded checklist.
 - Fixed pre-existing release-gate failures: version synced to 0.3.0 across
   `SKILL.md`, `.claude-plugin/marketplace.json`, `CITATION.cff`, `SECURITY.md`,
   and both READMEs; two broken internal references replaced with resolvable
@@ -264,7 +311,7 @@ Major release: the Lean-native theorem-pack system (format v1.3), the SecurityAr
 - `build_release.py` requires a clean tracked tree, uses `git ls-files` as the
   archive manifest, and refuses symlinks and credential-like files.
 - Documentation: unified the three result dimensions (`claim_status`,
-  `decision`, `deficit`), redefined the old A–D letters as decision grades
+  `decision`, `deficit`), defined the decision-grade scale as S/A/B/C
   rather than truth values, fixed Type 1/Type 2 semantics, removed layer
   letters that collided with proof strength L0–L3, and rewrote the
   tenant-isolation certificate's five obligations.

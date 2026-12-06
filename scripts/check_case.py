@@ -20,8 +20,9 @@ Two contracts are auto-detected from meta.json:
 In both modes the check never rewrites the case. Additional checks:
   * meta.json against assets/schemas/meta.schema.json (stdlib-only subset),
   * enum values / option cards / artifacts consistency,
-  * no unreplaced {{...}} placeholders (light cases also reject <TODO>-style
-    placeholders; generated light templates are complete, not fill-in blanks),
+  * no unreplaced {{...}} placeholders; unfilled <...> placeholders are rejected
+    when decision is go/go-with-controls and allowed as scaffolding when it is
+    defer/unknown,
   * content is non-empty (full files carry substantive bodies, not headers only),
   * proof-certificate.md has sections 1..14 and a conclusion card placed before
     the first `## 1` section (a numbered `# 1.` heading is rejected),
@@ -30,6 +31,10 @@ In both modes the check never rewrites the case. Additional checks:
     semantics (proved needs a Lean proof, S needs measured 100% coverage and
     implementation-level verification, refuted needs C + no-go/defer,
     no model cannot be graded A/S),
+  * adaptive claim ledger semantics (required for ungraded go/go-with-controls:
+    claim ids, control_class, assurance_state, valid_until, bypass_cost,
+    denominator, fingerprint-as-auth rejection, response p90 and acceptance
+    bounds, decision card conclusion-state line),
   * light case semantics (Type2, lean_proof=null, claim_status not proved,
     decision_grade not S),
   * the Lean project builds when lean/ exists (skipped with a warning if lake
@@ -44,6 +49,7 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -105,6 +111,216 @@ LIGHT_PLACEHOLDER_RE = re.compile(
 )
 
 LIGHT_ALLOWED_CLAIM_STATUS = {"conditional", "unknown"}
+
+# Decision pages must not smuggle an empirical result in as a proof. A line that
+# explicitly negates the phrase (e.g. "不得写‘已解决’") is allowed: the check is
+# about claims, not about quoting the ban.
+BANNED_DECISION_PHRASES = (
+    "不可伪造", "绝对安全", "零风险", "已证明安全", "已解决", "unforgeable",
+    "无法伪造", "不可攻破", "不可绕过", "已闭环", "无风险", "彻底解决",
+    "100% 覆盖", "零信任已实现", "绝对隔离",
+)
+NEGATION_MARKERS = ("不得", "禁止", "不要", "避免", "严禁")
+ADAPTIVE_CONTROL_CLASSES = {"formal", "empirical", "hybrid"}
+ADAPTIVE_ASSURANCE_STATES = {
+    "asserted", "evidenced", "independently_verified", "certified",
+}
+ADAPTIVE_THREAT_SCENARIOS = {
+    "browser-malicious-site", "office-malware-download", "agent-supply-chain",
+    "agent-context-poisoning", "server-rce", "desktop-token-theft",
+    "internal-lateral", "other",
+}
+
+
+def _banned_decision_hits(text: str) -> list[str]:
+    hits: list[str] = []
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", text)
+    for line in text.splitlines():
+        lowered = line.lower()
+        for phrase in BANNED_DECISION_PHRASES:
+            start = 0
+            while True:
+                index = lowered.find(phrase.lower(), start)
+                if index < 0:
+                    break
+                prefix = lowered[max(0, index - 12):index]
+                if not any(marker in prefix for marker in NEGATION_MARKERS):
+                    hits.append(phrase)
+                start = index + len(phrase)
+    return sorted(set(hits))
+
+
+def _has_positive_phrase(text: str, phrases: tuple[str, ...], window: int = 10) -> bool:
+    """True when a phrase appears without a nearby negation."""
+    text = text.lower()
+    for phrase in phrases:
+        start = 0
+        while True:
+            index = text.find(phrase.lower(), start)
+            if index < 0:
+                break
+            prefix = text[max(0, index - window):index]
+            if not any(marker in prefix for marker in
+                       ("不", "非", "未", "勿", "别", "没有", "无", "not ", "no ")):
+                return True
+            start = index + len(phrase)
+    return False
+
+
+def _check_adaptive(meta: dict, decision_text: str, record) -> None:
+    adaptive = meta.get("adaptive")
+    decision = meta.get("decision")
+    if not isinstance(adaptive, dict):
+        if decision in {"go", "go-with-controls"} and meta.get("decision_grade") is None:
+            record(False,
+                   "adaptive: ungraded go/go-with-controls requires an adaptive claim ledger")
+        return
+    required = bool(adaptive.get("required")) or decision in {"go", "go-with-controls"}
+    claims = adaptive.get("claims") or []
+    if required:
+        record(bool(claims), "adaptive.required: claim ledger is non-empty")
+        scenarios = adaptive.get("threat_scenarios") or []
+        record(
+            bool(scenarios) and all(item in ADAPTIVE_THREAT_SCENARIOS for item in scenarios),
+            "adaptive.required: threat_scenarios is non-empty and from the fixed vocabulary",
+        )
+    claim_ids = [str(claim.get("id")) for claim in claims if isinstance(claim, dict)]
+    record(len(claim_ids) == len(set(claim_ids)),
+           "adaptive: claim ids are unique")
+    for claim in claims:
+        if not isinstance(claim, dict):
+            record(False, "adaptive claim is an object")
+            continue
+        cid = str(claim.get("id") or "?")
+        record(claim.get("control_class") in ADAPTIVE_CONTROL_CLASSES,
+               f"adaptive claim {cid}: control_class in formal/empirical/hybrid")
+        record(claim.get("assurance_state") in ADAPTIVE_ASSURANCE_STATES,
+               f"adaptive claim {cid}: assurance_state is one of the four states")
+        record(bool(claim.get("valid_until")),
+               f"adaptive claim {cid}: valid_until is set (assurance expires)")
+        valid_until = claim.get("valid_until")
+        if isinstance(valid_until, str):
+            try:
+                days = (date.fromisoformat(valid_until) - date.today()).days
+                record(0 < days <= 1826,
+                       f"adaptive claim {cid}: valid_until {valid_until} is future and <= 5 years")
+            except ValueError:
+                record(False, f"adaptive claim {cid}: valid_until {valid_until!r} is an ISO date")
+        else:
+            record(False, f"adaptive claim {cid}: valid_until is an ISO date string")
+        bypass = claim.get("bypass_cost") or {}
+        record(
+            all(isinstance(bypass.get(key), str) and bypass.get(key).strip()
+                for key in ("floor", "slope", "half_life")),
+            f"adaptive claim {cid}: bypass_cost has floor/slope/half_life",
+        )
+        floor_text = str(bypass.get("floor") or "")
+        floor_nums = re.findall(r"\d+(?:\.\d+)?", floor_text)
+        record(bool(floor_nums) and float(floor_nums[0]) > 0
+               and not any(word in floor_text for word in ("未测", "未知", "unknown", "x", "高", "低")),
+               f"adaptive claim {cid}: bypass_cost.floor is a positive amount (not x/高/低/未测)")
+        if claim.get("control_class") == "empirical":
+            denominator = claim.get("denominator") or {}
+            n = denominator.get("n")
+            k = denominator.get("k")
+            record(
+                isinstance(n, int) and isinstance(k, int) and 0 <= k <= n and n >= 5,
+                f"adaptive claim {cid}: empirical claim has denominator 0 <= k <= n, n >= 5",
+            )
+            if k == 0:
+                claim_text = str(claim.get("evidence") or "") + str(claim.get("statement") or "")
+                record(not re.search(r"\d+(?:\.\d+)?\s*%", claim_text),
+                       f"adaptive claim {cid}: k=0 does not report a detection rate")
+            record(bool(re.fullmatch(r"[0-9a-f]{64}", str(denominator.get("scope_hash") or ""))),
+                   f"adaptive claim {cid}: denominator names a 64-hex scope_hash")
+        auth = claim.get("auth_factor")
+        if auth in {"yes", "step-up"}:
+            record(bool(str(claim.get("statement") or "").strip()),
+                   f"adaptive claim {cid}: auth factor names the factor in statement")
+        if auth == "yes":
+            record(claim.get("control_class") in {"formal", "hybrid"},
+                   f"adaptive claim {cid}: auth factor is proof/hybrid, not an empirical signal")
+        raw = json.dumps(claim, ensure_ascii=False).lower()
+        mentions_fingerprint = any(
+            word in raw for word in
+            ("fingerprint", "device_id", "device id", "设备 id", "设备id", "指纹",
+             "touchid", "faceid", "biometric")
+        )
+        if mentions_fingerprint and not any(
+                word in raw for word in ("not used", "未使用", "不作为", "not an auth", "not a factor")):
+            record(auth != "yes",
+                   f"adaptive claim {cid}: fingerprint/device ID is not used as an auth factor")
+            record(not _has_positive_phrase(raw, ("作为认证", "当认证", "认证因子", "as auth", "as a factor")),
+                   f"adaptive claim {cid}: claim does not assert fingerprint as an auth factor")
+        if claim.get("control_class") == "formal":
+            record(meta.get("lean_proof") is True and bool(str(claim.get("theorem") or "").strip()),
+                   f"adaptive claim {cid}: formal claim is backed by lean_proof and names theorem")
+            record(
+                all(isinstance(bypass.get(key), str) and bypass.get(key).strip()
+                    for key in ("assumption_failure_cost", "maintenance_cost")),
+                f"adaptive claim {cid}: formal claim prices assumption failure and maintenance",
+            )
+        if claim.get("assurance_state") in {"evidenced", "independently_verified", "certified"}:
+            record(bool(str(claim.get("evidence") or "").strip()),
+                   f"adaptive claim {cid}: {claim.get('assurance_state')} claim has evidence")
+        if claim.get("assurance_state") == "independently_verified":
+            record(str(claim.get("verified_by") or "").strip().lower()
+                   != str(meta.get("owner") or "").strip().lower(),
+                   f"adaptive claim {cid}: independently_verified is not self-signed")
+        if claim.get("assurance_state") == "certified":
+            record(claim.get("control_class") in {"empirical", "hybrid"},
+                   f"adaptive claim {cid}: certified applies to empirical/hybrid third-party attestation")
+            record(bool(claim.get("certificate_id")),
+                   f"adaptive claim {cid}: certified claim names a certificate_id")
+        if claim.get("assurance_state") in {"independently_verified", "certified"}:
+            record(bool(str(claim.get("verified_by") or "").strip()),
+                   f"adaptive claim {cid}: independent/certified claim names verified_by")
+    if claims and meta.get("decision") == "go":
+        record(all(claim.get("assurance_state") != "asserted" for claim in claims),
+               "adaptive: decision=go requires every claim beyond 'asserted'")
+    if required:
+        response = adaptive.get("response") or {}
+        acceptance = adaptive.get("acceptance") or {}
+        if meta.get("decision") == "go":
+            record(
+                all(isinstance(response.get(key), str) and response.get(key).strip()
+                    for key in ("mttd_p90", "mttc_p90", "rollback_p90", "kill_switch_tested_at")),
+                "adaptive.response: decision=go requires mttd/mttc/rollback p90 + tested kill switch",
+            )
+        record(
+            all(isinstance(acceptance.get(key), str) and acceptance.get(key).strip()
+                for key in ("owner", "limit", "expiry", "compensating")),
+            "adaptive.acceptance: owner/limit/expiry/compensating are set",
+        )
+        expiry = acceptance.get("expiry")
+        if isinstance(expiry, str):
+            try:
+                days = (date.fromisoformat(expiry) - date.today()).days
+                record(0 < days <= 366,
+                       f"adaptive.acceptance: expiry {expiry} is within 12 months")
+            except ValueError:
+                record(False, f"adaptive.acceptance: expiry {expiry!r} is an ISO date")
+        else:
+            record(False, "adaptive.acceptance: expiry is an ISO date")
+        visible = re.sub(r"<!--.*?-->", "", decision_text, flags=re.S)
+        if meta.get("light"):
+            record(all(marker in visible for marker in ("结论状态", "有效至", "未覆盖")),
+                   "adaptive.required: light decision card states 结论状态 / 有效至 / 未覆盖")
+        else:
+            head = "\n".join(visible.splitlines()[:20])
+            status = re.search(r"结论状态\*{0,2}\s*[:：=]\s*(有证据|独立验证|认证)", head)
+            valid = re.search(r"有效至\*{0,2}\s*[:：=]?\s*`?(\d{4}-\d{2}-\d{2})`?", head)
+            uncovered = re.search(r"未覆盖\*{0,2}\s*[:：=]?\s*(\d+)\s*/\s*(\d+)", visible)
+            ok_date = False
+            if valid:
+                try:
+                    ok_date = date.fromisoformat(valid.group(1)) >= date.today()
+                except ValueError:
+                    ok_date = False
+            record(bool(status) and ok_date and bool(uncovered)
+                   and int(uncovered.group(1)) <= int(uncovered.group(2)),
+                   "adaptive.required: decision page has 结论状态/有效至(date)/未覆盖 k<=N in its top block")
 
 # Substantive-content floors (characters left after dropping heading lines and
 # all whitespace). These reject header-only shells that pass the file-presence
@@ -413,7 +629,7 @@ def _machine_values(text: str) -> dict[str, str]:
     return values
 
 
-def _check_light_decision(decision_text: str, meta: dict | None, record) -> None:
+def _check_light_decision(decision_text: str, meta: dict | None, record, info) -> None:
     """The 2-file contract for decision.md (light mode)."""
     body = _body_chars(decision_text)
     record(body >= CONTENT_MIN_LIGHT_DECISION,
@@ -451,8 +667,7 @@ def _check_light_decision(decision_text: str, meta: dict | None, record) -> None
         record(_dimension_value(decision_text, "decision", decision),
                f"light decision.md states decision={decision!r} matching meta")
         if grade is not None:
-            record(_dimension_value(decision_text, "decision_grade", grade),
-                   f"light decision.md states decision_grade={grade!r} matching meta")
+            info(f"light decision.md does not carry decision_grade={grade!r} (internal ledger only)")
 
 
 # --------------------------------------------------------------------------- #
@@ -660,20 +875,35 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
     # --- decision page -----------------------------------------------------
     if decision_path.is_file():
         if light_mode:
-            _check_light_decision(decision_text, meta, record)
+            _check_light_decision(decision_text, meta, record, info)
         else:
             record("claim_status" in decision_text, "decision.md states claim_status")
             record(_standalone_token(decision_text, "decision"), "decision.md states decision")
-            record("decision_grade" in decision_text, "decision.md states decision_grade")
+            if "decision_grade" not in decision_text:
+                info("decision.md does not carry decision_grade (internal ledger)")
+            fills = [item for item in re.findall(r"<(?![/!])([^<>\n]{1,40})>", decision_text)
+                     if not item.lower().startswith("http")]
+            if fills and meta is not None and meta.get("decision") in {"go", "go-with-controls"}:
+                record(False, "decision.md has no unfilled <...> placeholders"
+                       + f"; found: {fills[:3]}")
+            elif fills:
+                info("decision.md has unfilled <...> placeholders (allowed while decision is defer/unknown)")
+            else:
+                record(True, "decision.md has no unfilled <...> placeholders")
             # machine row values must match meta.json (the other two copies are
             # checked against the certificate card above; this is the third).
             if meta is not None:
                 stated = _machine_values(decision_text)
-                for key in ("claim_status", "decision", "decision_grade"):
+                for key in ("claim_status", "decision"):
                     expected = meta.get(key)
                     got = stated.get(key)
                     if expected is None or not got or got.startswith("<"):
-                        info(f"decision.md {key} machine value not comparable (placeholder/missing)")
+                        if meta.get("decision") in {"go", "go-with-controls"} or \
+                                meta.get("claim_status") not in (None, "unknown"):
+                            record(False,
+                                   f"decision.md {key} machine value is filled and comparable")
+                        else:
+                            info(f"decision.md {key} machine value not comparable (placeholder/missing)")
                         continue
                     record(
                         str(got).lower() == str(expected).lower(),
@@ -765,6 +995,16 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
         else:
             record(True, f"lean_proof={lean_declared!r} / decision_grade={grade!r}: "
                          "no-model grade rule not triggered")
+
+    # --- adaptive assurance / banned claims --------------------------------
+    if meta is not None and decision_path.is_file():
+        _check_adaptive(meta, decision_text, record)
+        banned = _banned_decision_hits(decision_text)
+        record(
+            not banned,
+            "decision.md avoids banned absolute claims"
+            + (f"; found: {', '.join(banned)}" if banned else ""),
+        )
 
     # --- lean project ------------------------------------------------------
     if lean_mode and (case_dir / "lean").is_dir():

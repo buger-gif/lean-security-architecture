@@ -52,5 +52,12 @@
     "review.md",
     "decision.md"
   ],
-  "lean_proof": false
+  "lean_proof": false,
+  "adaptive": {
+    "required": false,
+    "threat_scenarios": [],
+    "claims": [],
+    "response": {},
+    "acceptance": {}
+  }
 }

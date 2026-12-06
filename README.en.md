@@ -17,18 +17,13 @@ _English translation. The default README is [Simplified Chinese](README.md)._
 - **This is not a certification, an audit opinion, or a compliance conclusion.** It does not prove that a system is secure. It produces model-level evidence, with assumptions and coverage stated explicitly.
 - **No warranty.** The repository is a methodology plus a small verified model; its validity depends on the model being faithful and the assumptions being true.
 
-What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the decision grade is A (theoretical maximum, not yet verified in deployment).* Every output is phrased this way.
+What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the conclusion state is `evidenced` (not verified in deployment).* The legacy grade field is an internal ledger and legacy-case migration field only, never part of an external claim.
 
-### What the decision grades (S / A / B / C) mean
+### Conclusion wording
 
-| Grade | Meaning | How it can be used |
-|---|---|---|
-| **S** | **Verification passed**: beyond the machine-checked model, implementation-level verification evidence exists (proof-to-code/version binding, code review, unit tests, telemetry, red teaming), coverage is measured at 100%, critical assumptions are >=E2 with at least one independent I>=I2 check, and a non-author review at I>=I2 is recorded. | May `go` under the stated conditions. |
-| **A** | **Theoretical maximum**: model-level proved or conditional, with every theoretical gap (assumptions, coverage, preconditions, residual risks) registered with owner/due; not verified in deployment. **A is the highest grade pure theoretical analysis can reach.** | `go-with-controls` / `pilot`. |
-| **B** | **Not verified**: no model / `unknown`, unregistered critical gaps, `unavailable` evidence, or net benefit unproven/zero; does not constitute a passed check. | Argument reference / pre-study only, or `pilot` / `defer`. |
-| **C** | **Excluded**: counterexample, refuted key assumption, failed hard constraint, or an uncompensated negative benefit. | Must be `no-go`; cannot be rescued by other passing theorems. |
+External conclusions carry only: `claim_status` (truth), `decision` (action), and the conclusion/evidence ladder (`asserted / evidenced / independently_verified / certified`), plus validity date, uncovered k/N, cheapest-bypass cost/half-life, response p90, and the acceptance record.
 
-The legacy A/B/C/D scale has shifted up one level (old A to S, old B to A, old C to B, old D to C). A grade measures evidence completeness and decision-readiness only; it does not measure whether the design is worth doing relative to the status quo — that is the net-benefit gate in `references/method.md` section 1.6. See `references/method.md` sections 1.3-1.6, `references/glossary.md`, and the grade quick reference in `references/certificate-template.md`.
+`decision_grade` is a legacy 0.3.0 internal evidence ledger. It lives only in `meta.json`, proof certificates, and legacy-case migration fields; it does not appear on the decision page, in external reports, or in approval material. See `references/method.md` sections 1.3-1.6 for definitions and migration. Net benefit is gated separately (section 1.6).
 
 **Contents:** [Why](#why-this-exists) · [What you get](#what-you-get) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
 
@@ -53,7 +48,7 @@ cases/<case-id>/
 ├── lanes/{logic,attack,evidence,ops,governance}.md
 ├── options/{O0-status-quo,O1-minimal,O2-target}/option-card.md
 ├── decision-matrix.md, tradeoff.md, adr.md, review.md
-├── decision.md                # one-page decision report: TLDR + option funnel + design sketch + gates + evidence index
+├── decision.md                # one-page decision: decision bar + six questions + (1)-(6) + appendices A-D
 ├── proof-certificate.md       # 14 fixed sections; section 0 = machine fields + theorem digest
 └── lean/                      # only with --lean: lakefile.toml, lean-toolchain, Contract.lean, Proof.lean
 ```
@@ -100,11 +95,11 @@ cp -R lean-security-architecture .claude/skills/
 Archive install (no git history in the skill directory):
 
 ```bash
-# Download lean-security-architecture-0.4.0.zip and SHA256SUMS from the releases page,
+# Download lean-security-architecture-0.5.0.zip and SHA256SUMS from the releases page,
 # verify the checksum, then unpack it into your host's skills directory.
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.4.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.5.0.zip -d ~/.dsh/skills/
 ```
 
 Upgrade: re-run the install command for the new version (remove the old directory
@@ -125,7 +120,7 @@ Verify the install: the host lists `lean-security-architecture` as a skill, and 
 | Requirement | Needed for | Without it |
 |---|---|---|
 | Python 3.9+ (CI: 3.9 on Ubuntu 22.04, 3.12 on ubuntu-latest) | case scaffolding, contract checks, coverage | the scripts do not run; read the templates manually |
-| Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; with no reusable theorem the case caps at grade B (citing an existing machine-checked theorem may allow A) |
+| Lean 4.36.0 + elan | machine-checked model (lane V1, L2 evidence) | use `--no-lean`; structure is still validated; no reusable theorem caps at the unverified level, citing an existing machine-checked theorem allows the theoretical-maximum level |
 | bash 3.2+ | `scripts/check.sh` | run the Python scripts individually |
 | git | cloning and versioning cases | download the archive instead |
 
@@ -163,23 +158,23 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 Upgrade from light to full (default is light only for Type 2 reversible decisions):
 
 - the decision crosses a trust boundary, involves tenant isolation/keys/data egress, or needs an "any execution sequence" invariant → Type 1, no light;
-- you need adversarial validation: counterexample search, non-author review, or any A/B "proved" claim;
+- you need adversarial validation: counterexample search, non-author review, or any A/S "proved" claim;
 - reviewers must audit the five lanes or the 14-section certificate.
 
 Expected behavior:
 
-- Step 1 prints `created .../cases/svc-mesh-pilot` and `files: 2` (`meta.json` + `decision.md`; `meta.light=true`, `reversibility=type2`, `lean_proof=null`); its check verifies the light contract. Light cases keep `claim_status` at `conditional`/`unknown` and `decision_grade` at A (with a reusable theorem/evidence) or B, never S.
+- Step 1 prints `created .../cases/svc-mesh-pilot` and `files: 2` (`meta.json` + `decision.md`; `meta.light=true`, `reversibility=type2`, `lean_proof=null`); its check verifies the light contract. Light cases keep `claim_status` at `conditional`/`unknown` and never claim implementation-level verification (reusable theorems/evidence reach the theoretical level at most).
 - Step 2 prints `files: 18`, and the check reports file inventory, `meta.json` fields and enums, leftover placeholders, and the 14 certificate sections. Exit code 0 means pass.
 - Step 3 validates the skill frontmatter, relative links, templates, and repository layout; Lean steps are skipped with an install hint.
 
-Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (grade A allowed); with no reusable theorem it stays at B or below. Light cases follow the same cap.
+Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (the theoretical maximum is allowed); with no reusable theorem it stays at the unverified level. Light cases follow the same cap.
 
 ## Workflow at a glance
 
 Six stages, five gates: W0 intake → W1 options → W2 verification → W3 convergence → W4 decision and proof → W5 change review. Failing a gate returns to the previous stage.
 
 - **Criteria and outputs**: the single source of truth for stage outputs and G0–G4 gate criteria is [references/workflows.md](references/workflows.md) §2 (G4 includes the S1–S9 upgrades and the net-benefit gate); see the W0–W5 table in [SKILL.md](SKILL.md) for a one-page overview.
-- **Five verification lanes inside W2**: V1 logic (Lean), V2 attack (counterexamples), V3 evidence (configuration, telemetry, third party), V4 delivery, V5 governance. The execution mode is recorded in `meta.json` as `lane_mode`: `solo`, `team`, or `independent`. A single agent does not run five independent parallel lanes; grade S requires non-author verification (I>=I2); grade A has no independent-review threshold but must disclose independence honestly.
+- **Five verification lanes inside W2**: V1 logic (Lean), V2 attack (counterexamples), V3 evidence (configuration, telemetry, third party), V4 delivery, V5 governance. The execution mode is recorded in `meta.json` as `lane_mode`: `solo`, `team`, or `independent`. A single agent does not run five independent parallel lanes; implementation-level verification requires non-author verification (I>=I2); the theoretical level has no independent-review threshold but must disclose independence honestly.
 
 ## Theorem packs (out-of-the-box Lean facts)
 
@@ -261,7 +256,7 @@ A cross-tenant object storage design with a compiling Lean proof and a certifica
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-The certificate conclusion is A (theoretical maximum): cross-tenant writes are impossible in the model; read isolation, returned content, error codes, and timing are not covered, and nothing is validated on a live system, so it is not S. The Lean theorem names used in the certificate exist in `assets/lean`; the conclusion card also lists the missing S1/S4/S5/S6/S7/S8/S9 items.
+The certificate conclusion is the theoretical maximum (not verified in deployment): cross-tenant writes are impossible in the model; read isolation, returned content, error codes, and timing are not covered, and nothing is validated on a live system, so it is not implementation-level verification. The Lean theorem names used in the certificate exist in `assets/lean`; the conclusion card also lists the missing S1/S4/S5/S6/S7/S8/S9 items. Its `decision.md` still uses the 0.3.0 page structure; the grade stays only in `meta.json` and the proof certificate. It is kept as a proof/audit-chain example; new cases should use the current decision-page template (see `examples/tenant-isolation/README.md`).
 
 ### Kubernetes admission (measured coverage)
 
@@ -272,6 +267,8 @@ python3 scripts/check_case.py --case examples/k8s-admission
 python3 scripts/coverage.py --check            # asserts meta.coverage matches the inventory
 python3 scripts/coverage.py --case examples/k8s-admission   # prints 6/18 and the inventory SHA-256
 ```
+
+Its `decision.md` also uses the 0.3.0 page format for the same reason; new cases should use the current decision-page template.
 
 Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe": it means 6 of 18 listed vectors have a model-level argument, and the other 12 have no machine-checked argument. The tenant-isolation case does not claim measured coverage (0/0, never rendered as 100%).
 

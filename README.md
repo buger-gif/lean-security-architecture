@@ -17,18 +17,13 @@
 - **不是认证、不是审计意见、不是合规结论。** 它不证明系统安全，只产出模型级证据，并如实写明假设与覆盖范围。
 - **无担保。** 仓库提供的是方法和一个小规模可检查的模型；结论成立与否取决于模型是否忠实、假设是否为真。
 
-本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；决策建议等级为 A（理论最高档，未实机验证）。*
+本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论状态 evidenced（未实机验证）。* 旧档位只作内部台账与旧 case 迁移，不写进对外主张。
 
-### 结论等级（decision_grade）的表述意义
+### 结论口径
 
-| 档 | 含义 | 可以怎么用 |
-|---|---|---|
-| **S** | **实际验证通过**：模型内已证之外，还有实现级验证证据（证明↔代码/版本绑定，或代码审查、单测、遥测、红队），覆盖实测 100%，关键假设 ≥E2 且至少一项由 I≥I2 非作者独立验证，并有 I≥I2 非作者评审。 | 可按声明条件 `go`。 |
-| **A** | **理论最高档**：模型内已证或条件成立、理论缺口（假设/覆盖/前置/残余风险）全部登记并带 owner/due，但没有实机验证。**理论分析能到的最高档就是 A。** | `go-with-controls` / `pilot`。 |
-| **B** | **未验证**：无模型 / `unknown`、关键缺口未登记、证据 `unavailable`，或净收益未证/为零；不构成检查通过。 | 仅作论证参考 / 预研，或 `pilot` / `defer`。 |
-| **C** | **被排除**：模型内反例、关键假设被证据反驳、硬约束失败，或不可补偿的负收益。 | 必须 `no-go`，不得靠其他定理翻案。 |
+对外结论只写：`claim_status`（真值）+ `decision`（行动）+ 结论状态与证据阶梯（`asserted / evidenced / independently_verified / certified`），再附有效至、未覆盖 k/N、最便宜绕过成本/半衰期、响应 p90 与接受记录。
 
-旧版 A/B/C/D 已整体上移一级（旧 A→S、旧 B→A、旧 C→B、旧 D→C）。等级只表示"证据有多完整、能否据此决策"，不表示"相对现状有没有用"——净收益由 `references/method.md` §1.6 单独把关。详见 `references/method.md` §1.3–§1.6、`references/glossary.md` 与 `references/certificate-template.md` 的结论等级速查。
+`decision_grade` 是 0.3.0 遗留的内部证据台账，只存在于 `meta.json`、证明书与旧 case 的迁移字段，不进入决策页、对外汇报或审批材料；定义与迁移见 `references/method.md` §1.3–§1.6。净收益单独把关（§1.6），与台账档位无关。
 
 ## 为什么需要它
 
@@ -51,7 +46,7 @@ cases/<case-id>/
 ├── lanes/{logic,attack,evidence,ops,governance}.md
 ├── options/{O0-status-quo,O1-minimal,O2-target}/option-card.md
 ├── decision-matrix.md、tradeoff.md、adr.md、review.md
-├── decision.md              # 1 页决策报告：首屏 TLDR + 选型图 + 方案图 + 门禁 + 证据索引
+├── decision.md              # 1 页决策：决策条 + 六问 + ①问题②选项③三门④旁路⑤退出⑥签字
 ├── proof-certificate.md     # 固定 14 节；§0 机器字段 + 定理速览在最前
 └── lean/                    # 仅 --lean：lakefile.toml、lean-toolchain、Contract.lean、Proof.lean
 ```
@@ -94,10 +89,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.4.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.5.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.4.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.5.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -117,7 +112,7 @@ unzip -q lean-security-architecture-0.4.0.zip -d ~/.dsh/skills/
 | 依赖 | 用途 | 缺失后果 |
 |---|---|---|
 | Python 3.9+（CI：3.9 跑 Ubuntu 22.04，3.12 跑 ubuntu-latest） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
-| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；无可复用定理时结论最高 B 级（引用已有机器检查定理可 A） |
+| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；没有可复用定理时最高只能到未验证档，引用已有机器检查定理可到理论最高档 |
 | bash 3.2+ | `scripts/check.sh` | 逐个运行 Python 脚本 |
 | git | 克隆、case 版本管理 | 改为下载压缩包 |
 
@@ -155,12 +150,12 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 从 light 升级到 full（只有 Type2 可逆决策默认 light）：
 
 - 决策跨信任边界，或涉及租户隔离/密钥/数据出境，或需要"任意执行序列"不变量 → Type1，不得用 light；
-- 需要对抗验证：反例尝试、非作者评审，或任何 A/B "已证明"声称；
+- 需要对抗验证：反例尝试、非作者评审，或任何 A/S "已证明"声称；
 - 评审者必须审五线或 14 节证明书。
 
 预期行为：
 
-- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，`decision_grade` 最高 A（有可复用定理/证据支撑）或 B，不得 S。
+- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，不得声称实现级验证通过（有可复用定理/证据支撑最多到理论档）。
 - 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
 - 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
@@ -171,7 +166,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 六个阶段、五道门禁：W0 入口 → W1 选项 → W2 验证 → W3 收敛 → W4 决策与证明 → W5 变更复审；门禁不通过就退回上一阶段。
 
 - **判据与产物**：各阶段产物与 G0–G4 门禁判据的唯一来源是 [references/workflows.md](references/workflows.md) §2（G4 含 S1–S9 升级清单与净收益门）；一页速查见 [SKILL.md](SKILL.md) 的 W0–W5 表。
-- **W2 内部五条验证线**：V1 逻辑（Lean）、V2 攻击（反例）、V3 证据（配置、遥测、第三方）、V4 交付、V5 治理。执行模式记录在 `meta.json` 的 `lane_mode`：`solo`/`team`/`independent`；单个 Agent 不等于五条独立并行验证线，S 级要求非作者独立验证（I≥I2），A 级不设独立评审门槛但 solo/自证必须如实披露。
+- **W2 内部五条验证线**：V1 逻辑（Lean）、V2 攻击（反例）、V3 证据（配置、遥测、第三方）、V4 交付、V5 治理。执行模式记录在 `meta.json` 的 `lane_mode`：`solo`/`team`/`independent`；单个 Agent 不等于五条独立并行验证线；实现级验证通过要求非作者独立验证（I≥I2），理论档不设独立评审门槛，但 solo/自证必须如实披露。
 
 ## 定理包（开箱即用的 Lean 基础定理）
 
@@ -253,7 +248,7 @@ lean-security-architecture/
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-证明书结论为 A（理论最高档）：模型内跨租户写不可能；读隔离、读返回内容、错误码和时序不在覆盖范围内，未实机验证，因此不是 S。证明书引用的定理名存在于 `assets/lean`，结论卡同时列出距 S 级还缺 S1/S4/S5/S6/S7/S8/S9。
+证明书结论为理论最高档（未实机验证）：模型内跨租户写不可能；读隔离、读返回内容、错误码和时序不在覆盖范围内，未实机验证，因此不是实现级验证通过。证明书引用的定理名存在于 `assets/lean`，结论卡同时列出距实现级验证还缺 S1/S4/S5/S6/S7/S8/S9。该样例的 `decision.md` 仍是 0.3.0 页面结构，档位只留在 `meta.json` 与证明书；保留作证明与审计链样例；新 case 请用当前决策页模板（见 `examples/tenant-isolation/README.md`）。
 
 ### Kubernetes admission（已测量覆盖）
 
@@ -264,6 +259,8 @@ python3 scripts/check_case.py --case examples/k8s-admission
 python3 scripts/coverage.py --check                        # 校验 meta.coverage 与清单一致
 python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清单 SHA-256
 ```
+
+该样例的 `decision.md` 也是 0.3.0 页面格式，原因同上；新 case 请用当前决策页模板。
 
 覆盖率为 6/18。不要把这个数字读成"策略 33% 安全"：它的意思是 18 条清单里有 6 条有模型级论证，其余 12 条没有机器检查的论证。tenant-isolation 示例不声称已测量覆盖（0/0，永不渲染为 100%）。
 

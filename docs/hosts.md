@@ -53,7 +53,7 @@ Verify the install: the host should list the skill and resolve
 | Requirement | Needed for | Missing means |
 | --- | --- | --- |
 | Python 3.9+ | case scaffolding, checks, coverage | you can still read the templates; `new_case.py`/`check.sh` will not run |
-| Lean 4.36 + elan | machine-checked model (L2) | use `--no-lean`; the workflow still produces C-level design evidence, never A/B |
+| Lean 4.36 + elan | machine-checked model (L2) | use `--no-lean`; the workflow still produces B-level design evidence at most (no model-level proof), never A/S |
 | bash 3.2+ | `scripts/check.sh` | run the Python scripts individually |
 | git | versioned cases | keep the case directory under your own VCS |
 

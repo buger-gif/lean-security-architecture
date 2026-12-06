@@ -1,10 +1,10 @@
-# 跨租户对象存储隔离 · conditional / go-with-controls / A
+# 跨租户对象存储隔离 · conditional / go-with-controls
 
-claim_status=conditional · decision=go-with-controls · deficit=3 项 · decision_grade=A · 有效期 2027-06-04 · case=tenant-isolation · owner=architecture
+claim_status=conditional · decision=go-with-controls · deficit=3 项 · 有效期 2027-06-04 · case=tenant-isolation · owner=architecture
 
 ## 0 TLDR（30 秒）
 
-- **结论**：前缀隔离已证；读内容、错误码、时序、侧信道与三项假设未闭环 → conditional / A（理论最高档，未实机验证）；距 S 缺 7 项（S1…S9，证书 §13.1）。
+- **结论**：前缀隔离已证；读内容、错误码、时序、侧信道与三项假设未闭环 → conditional（未实机验证）；距实现级验证还缺 7 项（S1…S9，证书 §13.1）。
 - **信任根**：网关完全中介 + 受控前缀映射；被绕过或映射漂移即失效。
 - **最大风险点**：直连后端、映射回收遗漏、读侧信道，均在模型外无定理覆盖。
 - **挡不住时**：读侧泄漏靠监测、后端 ACL 与专项分析兜底；元数据/时序泄漏需业务接受（未签署），security 复审。

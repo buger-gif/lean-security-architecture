@@ -1,10 +1,10 @@
-# K8s 准入链控制组合 · A 档（未实机验证）conditional / go-with-controls
+# K8s 准入链控制组合 · conditional / go-with-controls（未实机验证）
 
-> `claim_status = conditional` · `decision = go-with-controls` · `deficit = 3 项` · `decision_grade = A` · 有效期 `2027-06-30` · case `k8s-admission` · owner `platform-security`
+> `claim_status = conditional` · `decision = go-with-controls` · `deficit = 3 项` · 有效期 `2027-06-30` · case `k8s-admission` · owner `platform-security`
 
 ## 0 TLDR（30 秒）
 
-- **结论**：只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。**A 档（未实机验证）**，距 S 缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。
+- **结论**：只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。**未实机验证**，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。
 - **信任根**：安全押在所有 Pod 经准入链、策略由 GitOps 锁定；被绕过（静态 Pod/直连 etcd）即全盘失效。
 - **最大风险点**：未覆盖运行时字段、镜像供应链与台账腐化可能绕过准入。
 - **挡不住时**：12 条未建模靠运行时检测、镜像签名、漂移告警兜底（E0/E1）；sre-runtime 接受（H-5），2027-03-31 前补齐（E2）。
@@ -53,8 +53,8 @@ flowchart LR
 | P1 例外台账 + 双签 + ≤90 天清理（deficit ①） | platform-security | 2026-12-18 | HC1 不满足，不得上线 |
 | P6 误拒/回滚演练（HC2） | sre-runtime | 2026-12-18 | 降 `pilot` |
 | P7 手册、例外流程与培训 | platform-security | 2026-12-18 | 团队绕过流程 |
-| 12 条承担控制证据仅 E0/E1（deficit ②） | sre-runtime | 2027-03-31 | 保持 `conditional`，不得升 S；关键假设缺 E2 即 S5 未满足 |
-| 无 I≥I2 非作者评审（deficit ③，当前自证 I1） | security-architecture-review | 2027-06-30 | 不满足 S 档 S6；A 档不设独立评审门槛，自证允许但 I1 已如实披露 |
+| 12 条承担控制证据仅 E0/E1（deficit ②） | sre-runtime | 2027-03-31 | 保持 `conditional`，不得声称实现级验证通过；关键假设缺 E2 即 S5 未满足 |
+| 无 I≥I2 非作者评审（deficit ③，当前自证 I1） | security-architecture-review | 2027-06-30 | 不满足实现级验证的 S6；理论档不设独立评审门槛，自证允许但 I1 已如实披露 |
 
 **净收益：正** —— top 威胁 U1（privileged/hostPath 逃逸）在 O0 放行、本方案由 6 条 modeled 策略拒绝；U2–U5 与 12 条 unmodeled 不变现状、登记为承担缺口；目标达成部分达成（§4 G-1–G-5）；结构性不可达无（EX-3 属不覆盖）。支撑 go-with-controls（§13.2）。
 

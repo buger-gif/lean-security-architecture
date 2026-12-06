@@ -10,7 +10,7 @@
 
 ## 决策
 
-我们决定采用 <方案，例如：目标架构（O2）>；`claim_status` <proved | conditional | refuted | unknown>（仅就模型边界内）、`decision` <go | go-with-controls | pilot | no-go | defer>、`decision_grade` <S | A | B | C | null>（理论最高 A，实现验证通过才是 S）；覆盖数字取自 `coverage.py`。
+我们决定采用 <方案，例如：目标架构（O2）>；`claim_status` <proved | conditional | refuted | unknown>（仅就模型边界内）、`decision` <go | go-with-controls | pilot | no-go | defer>；内部档位只记在 `meta.json` 与证明书，不进 ADR；覆盖数字取自 `coverage.py`。
 
 ## 后果（Consequences）
 

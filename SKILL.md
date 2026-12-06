@@ -3,7 +3,7 @@ name: lean-security-architecture
 description: "Use when a task asks for a security architecture review, a threat model, an architecture decision record, or Lean 4 proof obligations for a design. Output: a reviewable case with an explicit model, an assumption ledger, and a proof certificate; L2 model-level evidence only. 安全架构评审/方案选型/证明书/假设账本/定理包格式与引用; not for code audit / penetration test / certification, compliance sign-off, or generic architecture advice."
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   repository: https://github.com/buger-gif/lean-security-architecture
   keywords: "security architecture, lean4, threat model, architecture decision record, proof obligations, formal verification, theorem pack, 安全架构评审, 方案选型, 证明书, 假设账本, 定理包"
 ---
@@ -16,8 +16,8 @@ metadata:
 
 **Non-goals。** 本 skill 不：证明系统安全；覆盖读语义、返回内容、错误码、存在性、时序与大小侧信道（Contract v1.1 边界）；覆盖内核 0day、供应链、配置漂移、人的操作；构成认证、审计意见、合规或法律结论；无担保。
 
-允许表述："在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论 A（理论最高档，未实机验证）。"
-禁止表述："已证明安全""系统安全""可认证""数学证明系统安全"。
+允许表述："在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论状态 evidenced（未实机验证）。"
+禁止表述："已证明安全""系统安全""可认证""数学证明系统安全""不可伪造""零风险""绝对安全""已解决"（否定/引用语境除外）。
 
 ## 使用原则（AI-native）
 
@@ -26,10 +26,11 @@ metadata:
 - **先判断再执行**：先回答"这个决策可逆吗、风险多大、证据够不够"，再决定 light 还是 full、五线跑几条、门禁走到哪。
 - **自行缩放**：Type2 可逆、影响面局部 → light（2 文件）即可；需要对抗验证、跨信任边界、要对外声称"已证明/可上线"时再升级 full、补齐五线与证明书。裁剪在 `deficit`/review 留一句理由即可，不为走流程而走流程。
 - **强校验只服务于对外的安全声称**：`check.sh`/`check_case` 管的是"别把证据说大"，不是"必须写多少文档"。产物清单是下限不是上限；探索、推理、草稿、内部讨论不受本流程约束。
-- **硬底线只针对声称**：不得把未证内容写成"已证明安全"或"可上线"；S/A 级要按 [method.md](references/method.md) §1.5 的 S1–S9 清单具备证据与独立性（S 还须实现级验证证据）；`refuted` 不得写成可上线；结论等级必须与证据匹配。除此之外，表达与详略由 AI 判断。
-- **等级含义统一**：`S` = 实际验证通过（实现级验证）；`A` = 理论最高档（模型内成立、未实机验证）；`B` = 未验证；`C` = 被排除（存在反例或关键假设被反驳）。旧口径 A/B/C/D 已整体上移一级（旧 A→S、旧 B→A、旧 C→B、旧 D→C）。
+- **硬底线只针对声称**：不得把未证内容写成"已证明安全"或"可上线"；要声称实现级验证或理论档时，按 [method.md](references/method.md) §1.5 的 S1–S9 清单具备证据与独立性（实现级验证还须实现级证据）；`refuted` 不得写成可上线；结论必须与证据匹配。除此之外，表达与详略由 AI 判断。
+- **等级含义统一**：`S` = 实际验证通过（实现级验证）；`A` = 理论最高档（模型内成立、未实机验证）；`B` = 未验证；`C` = 被排除（存在反例或关键假设被反驳）。
 - **报告先让人看懂，再给机器检查**：TLDR/结论层里每个数字都必须配技术短语，点名它是哪个技术点、攻击面或假设（如“capabilities、seccomp、镜像供应链等 12 条未证”）；只给“6 条/12 条”“3 项缺口”这类单数字不合格（标准见 [method.md](references/method.md) §12，退回条件 22）。首屏还必须回答安全六问：结论、信任根、最大风险点、挡不住怎么办（监测/缓解/纵深/业务接受）、能不能上、什么会推翻（[method.md](references/method.md) §13，退回条件 23）。
 - **升级验收清单与净收益随报告交付**：结论从 A 提到 S 必须按 [method.md](references/method.md) §1.5 的 S1–S9 逐项关闭；证明书 §13.1 携带“状态 / 证据指针 / Owner / due / closing evidence”清单，`decision.md` §3 给“距 S 差 n 项”一行汇总；报告还须带 §13.2 净收益与目标达成（相对现状 O0 无收益不得算通过），用户可逐项验收（退回条件 24、G4 判据）。
+- **对抗型控制按可检查的证据评，不按字母**：不存在“不可伪造”的设备 ID；每个控制都记 `bypass_cost.floor / slope / half_life`，设备指纹/设备 ID 默认只是风险信号，不能单独充当认证因子。声明按 `asserted → evidenced → independently_verified → certified` 四状态，带 `valid_until`；证明型与经验型分栏，经验型不得冒充 proved。遥测按 L1–L5（采集/解析/启用/对抗验证/分诊），响应报 MTTD/MTTC/回滚 p90，残余风险走有界接受（owner/限额/到期≤12 月/补偿/保险净损失）。细节见 [references/adaptive-assurance.md](references/adaptive-assurance.md)；场景速查见 [references/threat-scenarios.md](references/threat-scenarios.md)。
 
 ## 30 秒上手
 
@@ -42,7 +43,7 @@ metadata:
 | 测报告注意力预算 | `python3 scripts/report_metrics.py cases/<id>/decision.md --budget` | 首屏/全文汉字数、裸编号数、图像计数；超预算退出码 1 |
 | 加 Lean（可选，仅创建时） | 建 case 时加 `--lean`，再 `cd cases/<id>/lean && lake build`；已存在的 case 不能靠重跑加 `--lean` | 22 文件，`Proof.lean` 可编译 |
 
-没装 Lean？用 `./scripts/check.sh --case <dir> --no-lean` 只做结构校验。没有可复用机器检查定理支撑时结论最高 B，不得写 A；轻量 case（Type2）若引用仓库已有 Lean 定理/证据可 A（理论最高档，仍不得 `proved`、不得 S）。
+没装 Lean？用 `./scripts/check.sh --case <dir> --no-lean` 只做结构校验。没有可复用机器检查定理支撑时最高只能到未验证档，不得写理论档；轻量 case（Type2）若引用仓库已有 Lean 定理/证据可到理论最高档（仍不得 `proved`、不得声称实现级验证通过）。
 
 ## 适用 / 不适用
 
@@ -54,7 +55,7 @@ metadata:
 | 已有设计补假设账本与残余风险 | 纯实现编码、bug 修复 |
 | 事件倒推改设计（先反驳） | 性能/容量调优 |
 
-**什么时候不要用 Lean**：不存在"任意执行序列上都成立、测试覆盖不了"的不变量时。走 Type2 轻量路径（`--light`，2 文件契约），不建模；结论 B 是常态（有可复用定理/证据可 A），不得 S、不得 `proved`。
+**什么时候不要用 Lean**：不存在"任意执行序列上都成立、测试覆盖不了"的不变量时。走 Type2 轻量路径（`--light`，2 文件契约），不建模；结论通常停在未验证档（有可复用定理/证据可到理论档），不得声称实现级验证通过、不得 `proved`。
 
 ## 输入最低集
 
@@ -76,7 +77,7 @@ metadata:
 
 - **不替用户默认降级**：AI 不得因为实现简单或上线快自行切模式；降级必须书面留痕（接受人、到期、退出条件）。
 - **约等只能写成"弱化 + 残余"**：短效 token 缩小窗口（`identity.ttl-monotone`），但窗口内仍可重放（`identity.ttl-window-replay`）；一次一密关闭同口令重放（`identity.otp-single-use-rejects-replay`），但不关闭实时中继/钓鱼（`identity.otp-relay-open`）；二者都不证明用户意图（`identity.intent-channel-separates`）。
-- **禁止写"等价于安全"**：组合只关闭"窗口内重放"，中继、意图、连接级冒充、首次盗用仍需其他控制；结论等级按证据给，`business-first` 不得 S，`observe` 不得 A/S。
+- **禁止写"等价于安全"**：组合只关闭"窗口内重放"，中继、意图、连接级冒充、首次盗用仍需其他控制；结论按证据给，`business-first` 不得声称实现级验证通过，`observe` 不得声称理论档或实现级验证通过。
 - 完整交互规则、推导表模板、验收差异与复审触发见 [references/assurance-modes.md](references/assurance-modes.md)（§2 交互、§3 约等写法、§4 推导表、§6 验收差异）。
 
 ## 产物与 case 契约
@@ -87,7 +88,8 @@ metadata:
 cases/<case-id>/
 ├── meta.json                 # schema_version/case_id/title/owner/created_at/updated_at/
 │                             # type/reversibility/entry/route/lane_mode/claim_status/
-│                             # decision/decision_grade/artifacts/lean_proof
+│                             # decision/decision_grade/adaptive/artifacts/lean_proof
+│                             # adaptive = 证明型+经验型主张台账、威胁场景、响应时钟、接受记录
 ├── decision-brief.md
 ├── threat-model.md
 ├── assumptions.md
@@ -100,7 +102,7 @@ cases/<case-id>/
 ├── options/O2-target/option-card.md
 ├── proof-certificate.md      # 14 节固定结构，模板见 references/certificate-template.md
 ├── review.md
-├── decision.md               # 1 页决策报告：首屏 TLDR + 选型图 + 方案图 + 门禁 + 证据索引
+├── decision.md               # 1 页决策：决策条 + 六问 + 三道门 + 旁路面 + 退出卡 + 条件闸门 + 签字
 └── lean/                     # 仅 --lean
     ├── lakefile.toml
     ├── lean-toolchain
@@ -108,9 +110,9 @@ cases/<case-id>/
     └── Proof.lean
 ```
 
-**轻量契约**（`--light`，仅 Type2）：只生成 `meta.json` + `decision.md` 两个文件，不要求 `lanes/`、证明书与 Lean；`decision.md` 固定六个二级标题（`## 1 决策问题与范围` … `## 6 复审触发`，`## 2` 必须含至少 3 个机制不同的选项（必须含基线 O0），`## 4` 含选型图，`## 5` 含 `claim_status`/`decision`/`deficit` 三维）；首屏 TLDR ≤6 条（安全六问：状态/结论、信任根、最大风险点、挡不住怎么办、能不能上、什么会推翻）、全卡 ≤900 汉字、≥1 张 mermaid，TLDR 用中文自解释（编号只在括号里）、裸编号为 0，`report_metrics.py --budget` 必须通过（信任根/风险点/会推翻为“有”）；等级上限 A（需可复用定理/证据），B 是常态，不得 S、不得 `proved`。
+**轻量契约**（`--light`，仅 Type2）：只生成 `meta.json` + `decision.md` 两个文件，不要求 `lanes/`、证明书与 Lean；`decision.md` 固定六个二级标题（`## 1 决策问题与范围` … `## 6 复审触发`，`## 2` 必须含至少 3 个机制不同的选项（必须含基线 O0），`## 4` 含选型图，`## 5` 含 `claim_status`/`decision`/`deficit` 三维）；首屏 TLDR ≤6 条（安全六问：状态/结论、信任根、最大风险点、挡不住怎么办、能不能上、什么会推翻）、全卡 ≤900 汉字、≥1 张 mermaid，TLDR 用中文自解释（编号只在括号里）、裸编号为 0，`report_metrics.py --budget` 必须通过（信任根/风险点/会推翻为“有”）；档位上限为理论档（需可复用定理/证据），未验证是常态，不得声称实现级验证通过、不得 `proved`。
 
-`meta.json` 必须记录 `lane_mode`（`solo|team|independent`）与三维度 `claim_status`、`decision`、`deficit`，以及决策建议档位 `decision_grade`；轻量 case 另有 `light=true`。
+`meta.json` 必须记录 `lane_mode`（`solo|team|independent`）与三维度 `claim_status`、`decision`、`deficit`，以及迁移字段 `decision_grade`（内部台账，不进入决策页）；轻量 case 另有 `light=true`。
 
 ## 工作流 W0–W5 与门禁 G0–G4
 
@@ -122,7 +124,8 @@ cases/<case-id>/
 | W1 方案发散 | 有哪些机制上真正不同的做法？ | `options/O0–O2`（O3 可选） | G1：≥3 个机制不同选项含基线 O0；kill criteria 可证伪 |
 | W2 验证取证 | 每个选项在每条验证线上成立还是失败？ | `lanes/*.md`、`lean/Proof.lean` | G2：每选项 × 每线 pass/conditional/fail/inconclusive + 证据指针；缺证据 = inconclusive |
 | W3 收敛比较 | 硬约束下哪个最优，为什么？ | `decision-matrix.md`、`tradeoff.md` | G3：淘汰原因、分数来源、权重敏感性、支配性、问题重述、翻转条件、例外台账 |
-| W4 决策与证明 | 承诺什么，依赖什么，何时失效？ | `adr.md`、`proof-certificate.md`、`decision.md` | G4（12 项）：决策报告首屏（30 秒六问+选型图+数字配技术短语）、14 节齐全（§3.0/§8.0 图）、等级匹配证据（S/A/B/C）、A→S 升级验收清单（§13.1 S1–S9）、净收益与目标达成（§13.2）、图↔定理表、假设账本、公理审计、覆盖性、残余风险、非作者评审、注意力预算 |
+| W4 决策与证明 | 承诺什么，依赖什么，何时失效？ | `adr.md`、`proof-certificate.md`、`decision.md` | G4（18 项）：决策页完整（决策条+六问+三道门含成本列+旁路面分母+退出卡+条件闸门+清单签字）、结论状态（asserted/evidenced/independently_verified/certified + 有效至）、对抗控制成本模型（fingerprint/device ID 不作认证因子）、遥测 L1–L5 与分母、响应 p90+演练+kill switch、接受记录（owner/限额/到期≤12 月/补偿/保险净损失）、`meta.adaptive` 与页面/附录一致；其余证书/覆盖/假设/评审项见 workflows §2 |
+| W4.5 对抗与度量 | 证明型之外的控制，最便宜怎么绕、多久测到、多久停、谁接受？ | `decision.md` §3 成本列、§4 看不见/停不住/撑不久、§5 接受记录；`meta.adaptive` | G4 对抗项：成本 floor/slope/half_life、遥测 L1–L5、响应 p90、接受边界、fingerprint/device ID 不作认证因子 |
 | W5 变更复审 | 什么变化会让结论失效？ | `review.md` | 触发：证据过期、模型/假设变化、事故 |
 
 五道门禁 G0–G4。门禁失败退回上一阶段，不得带病前进。判据的完整定义在 [references/workflows.md](references/workflows.md) §2；上表只是速查，冲突时以 workflows 为准。
@@ -141,11 +144,33 @@ cases/<case-id>/
 
 - `solo`：单 Agent/单人顺序完成，**不是**"独立并行五线"；独立性按实际记录。
 - `team`：V3 与评审线至少由不同人完成。
-- `independent`：V1 与 V3 由非作者产出或复跑，S 级必需。
+- `independent`：V1 与 V3 由非作者产出或复跑，实现级验证通过必需。
 
 `solo` 模式下 `review.md` 必须写明哪些线是自检，不得写成独立验证。
 
-## 结论三维度与 decision_grade
+## 决策页（对外唯一结论）
+
+对外只交付**一页决策**，不把内部档位当结论。页面回答安全六问（结论、信任根、最大风险点、挡不住怎么办、能不能上、什么会推翻），落成五件事：批什么、凭什么、错了赔多少、怎么退、谁担。固定结构：决策条 → 三十秒 → ①解决谁的问题 → ②选项对比（含不做/分阶段/买现成；安全收益/牺牲/成本/交付/可逆/不做后果）→ ③三道门（每门含最便宜绕过的成本/半衰期）→ ④旁路面（含来源分母、检测指标、看不见/停不住/撑不久）→ ⑤退出、担责与接受（owner/限额/到期/补偿/保险净损失）→ ⑥签字与失效 → 附录 A–D（claim 台账/旁路/反例/证明）。模板见 [assets/templates/case/decision.md](assets/templates/case/decision.md)，方法见 [references/method.md](references/method.md) §15，对抗与度量见 [references/adaptive-assurance.md](references/adaptive-assurance.md)。
+
+轻量模式（`meta.light=true`）没有附录：§5 里的 `claim_status` / `decision` / `deficit` 是机器台账字段，只能以代码或括号内机器值出现，不得当作结论档位；页面正文不出现任何内部档位判断。
+
+九条硬规则：
+
+1. **每个判断带锚点**：`commit SHA · 路径:行区间 · 行内容哈希`；无锚点 = 未验。
+2. **状态带范围**：实测·全量 / 实测·抽样 k/N / 推演·模型 / 假设·未验 / 反例·已复现；只写“已测/已验证”不合格。
+3. **旁路有分母**：清单来自资产台账/网关路由/IAM/CI，共 N 条、已覆盖 k 条；未覆盖项必须有补偿监控，否则不批；不得写“已解决”。
+4. **条件必须是门禁**：可机器判定的谓词 + 非作者核验人 + 到期 + 未满足自动降级；口头条件无效。
+5. **签字绑清单**：页面 + 附录逐文件哈希；评审人用本人账号/密钥签；任一哈希变化即失效。
+6. **权衡要标价**：每个选项写清安全收益、牺牲、一次性/年化成本与谁承担；“不做”必须是一行；成本无依据写“未测算”并列为条件。
+7. **对抗控制有成本模型**：设备指纹/设备 ID 默认只是风险信号，不能单独充当认证因子；每个控制记 `floor`（最便宜绕过一次的成本）、`slope`（换变体/规模化时成本上升多快）、`half_life`（成本衰减到不可接受前撑多久）。只有当 `floor` 高于“单次收益 × 预期尝试次数”（预期尝试次数 = 对手预算档 × 窗口内可复用次数，单位先折算）才可作为认证门；否则只能 step-up、检测或限时接受。
+8. **声明有状态、证据有阶梯**：`asserted / evidenced / independently_verified / certified` + `valid_until`；遥测按 L1 采集/L2 解析/L3 启用/L4 对抗验证/L5 分诊，分母来自资产/入口/事件类，规则存在 ≠ 启用 ≠ 测过；经验型结论不得冒充 proved。
+9. **响应有数字、接受有边界**：MTTD/MTTC/回滚 p90 + 最近演练日 + kill switch 实测；无观测信号不得上线；接受记录必须有场景、残余 P50–P90、owner、限额、到期（≤12 个月）、补偿控制与保险净损失，超限升级；无响应数字封顶“试点”。
+
+角色读法：决策人读顶部 + §0/§2/§5；安全评审读 §3/§4 + 附录 A–C；审计读 §5 接受记录 + §6 清单；运维读 §4 检测列 + §5 回退卡。
+
+## 结论三维度与 decision_grade（内部台账，迁移兼容）
+
+> **本节是旧口径，仅用于内部证据台账与旧 case 迁移**；档位不进入决策页、对外汇报或审批材料。新 case 的对外结论以“决策页”为准。
 
 三维度分开写，不得合并成一个等级：
 
@@ -155,16 +180,7 @@ cases/<case-id>/
 | `decision` | go / go-with-controls / pilot / no-go / defer | 现在做什么 |
 | `deficit` | 缺口数组（gap/owner/due/closing_evidence） | 还缺什么 |
 
-`decision_grade` 是决策建议档位，不是真值等级，也不是风险评级；**理论最高档是 A，实际验证通过才是 S**。下表是速查，完整定义（S/A/B/C 条件、E/I 门槛、净收益门）以 [references/method.md](references/method.md) §1.3–§1.6 为准：
-
-| 档 | 含义与硬规则 | 允许表述 |
-|---|---|---|
-| S | 实际验证通过：proved；五项义务齐全；覆盖实测 100%（out_of_scope 空）；关键假设 ≥E2 且至少一项由 I≥I2 独立验证；非作者评审 I≥I2 并披露 COI；有实现级验证证据（绑定/代码审查/单测/遥测/红队）；无 open defeater；净收益为正 | "在模型 M 与声明的实现级验证条件下通过检查" |
-| A | 理论最高档（未实机验证）：模型内 proved/conditional；理论缺口（假设/覆盖/out_of_scope/前置/残余风险）全部登记并带 owner/due；关键假设 ≥E1；不要求实测 100%、不要求独立评审（solo/自证须如实披露）；无实现级验证证据；净收益为正 | "在模型 M 与假设 A 下，P 已机器检查；有条件适用（未实机验证）" |
-| B | 未验证：模型不成立或未完成（无模型 / unknown / inconclusive），或关键缺口未登记，或证据 unavailable，或净收益未证/为零；不构成检查通过，只能作论证参考或预研 | "仅作论证参考，不构成检查通过" |
-| C | 被排除：存在反例、关键假设被证据反驳、硬约束失败，或不可补偿的负收益 | "该选项被排除，原因：<反例或失败项>"；不得上线或批准 |
-
-`refuted`（反驳）→ C；`unavailable`（没跑/不可得）→ 最多 B。禁止自评 S：作者不能给自己的 S 级结论签字。相对现状 O0 无净收益、或主威胁路径仍可达却声称防住时，最高 B 且 `decision` 只能 `defer`/`no-go`（method.md §1.6）。
+`decision_grade` 是 0.3.0 遗留的建议档位，只表示证据完整度与决策就绪度，不是真值也不是风险评级：S=实现级验证通过，A=理论最高档，B=未验证，C=被排除；新 case 可不填。`refuted` 只能对应 C；`unavailable` 最高 B；作者不得自评 S。完整条件、E/I 门槛与净收益门以 [references/method.md](references/method.md) §1.3–§1.6 为准，档位不得写进决策页、对外汇报或审批材料。
 
 ## 真实示例：租户隔离
 
@@ -179,7 +195,7 @@ cases/<case-id>/
 | `raw_unauthorized_possible` | 存在未授权原始操作 | 模型有区分力（非空虚） |
 | `cross_tenant_write_impossible` | 任何可达迁移都不能跨租户写 | 只覆盖写；读在模型内无状态 |
 
-诚实结论："在模型 M 与假设 A 下，跨租户写不可能；读隔离、返回内容、错误码、时序不在覆盖内。结论 A（理论最高档，未实机验证）。"
+诚实结论："在模型 M 与假设 A 下，跨租户写不可能；读隔离、返回内容、错误码、时序不在覆盖内。结论状态 evidenced（理论最高档，未实机验证）。"
 
 Kubernetes 准入示例只做链接：见 [references/examples.md](references/examples.md)；覆盖 6/18 条逃逸向量，清单在 `assets/vectors/k8s-escape.yaml`。
 
@@ -197,7 +213,7 @@ Kubernetes 准入示例只做链接：见 [references/examples.md](references/ex
 
 `assets/lean/SecurityArch/` 是本 skill 自带的通用架构场景 Lean 包（6 个含定理模块、68 条 theorem/lemma；整个 `assets/lean` 为 141 条 / 13 个含定理模块，计数以 `python3 scripts/gen_axiom_audit.py --check` 输出为准），覆盖租户隔离、K8s 准入/逃逸、微服务、设备绑定、对象存储与 OSS 公网暴露。它用于给方案设计提供可复用的模型与反例，不替代生产验证。单次 design 专用模型（零信任接入重建、fail-open 路径、网关路径身份等）放在对应设计的 `lean/` 目录，不进本包。入口：[assets/lean/SecurityArch.lean](assets/lean/SecurityArch.lean)；模块地图与每个场景的边界见 [assets/lean/README.md](assets/lean/README.md)。
 
-引用时只写真实存在的定理名，并同时写明 `claim_status`、模型边界与假设；不得把模型内定理外推为“系统已证明安全”。`Contract.lean` 的 `RawStep`/`Step` 分离是契约示例，场景包仍使用 `SecurityArch.Basic.Step` 的授权前提，两者不要混用。
+引用时只写真实存在的定理名，并同时写明 `claim_status`、模型边界与假设；不得把模型内定理外推为“系统已证明安全”。`Contract.lean` 的 `RawStep`/`Step` 分离是契约示例，场景包仍使用 `SecurityArch.Basic.Step` 的授权前提，两者不要混用。按威胁入口查设计要点、旁路与遥测：[references/threat-scenarios.md](references/threat-scenarios.md)。
 
 ## 文件导航与默认读法
 
@@ -208,10 +224,12 @@ Kubernetes 准入示例只做链接：见 [references/examples.md](references/ex
 | W0–W5、I1–I5、R1–R5、门禁、停止规则 | [references/workflows.md](references/workflows.md)（主线 §2；轻量 §4；停止规则 §5） |
 | V1–V5 验证线、独立性、合并与仲裁 | [references/lanes.md](references/lanes.md)（按线读 §2–§6；合并 §7） |
 | 保证模式（默认安全 / 业务优先降级 / 观察过渡；约等推导） | [references/assurance-modes.md](references/assurance-modes.md)（§1 模式、§2 交互、§3 约等、§4 推导表） |
-| 建模、五项义务、证据等级、模型边界、报告叙述标准 | [references/method.md](references/method.md)（§1.3–§1.6 等级与净收益；§4 五项义务；§12–§13 报告硬规则） |
-| 1 页决策报告模板（首屏/选型图/方案图/门禁/证据索引） | [assets/templates/case/decision.md](assets/templates/case/decision.md) |
+| 对抗型保证：成本公理、claim 台账、遥测阶梯、响应时钟、有界接受 | [references/adaptive-assurance.md](references/adaptive-assurance.md)（§1 成本、§2 状态、§3 遥测、§4 响应、§5 接受） |
+| 威胁场景速查（浏览器恶意网站 / 办公下载 / Agent 供应链 / Agent 上下文 / 服务端 RCE / 桌面 token / 内网横向） | [references/threat-scenarios.md](references/threat-scenarios.md) |
+| 建模、五项义务、证据等级、模型边界、报告叙述标准 | [references/method.md](references/method.md)（§1.3–§1.6 等级与净收益；§4 五项义务；§12–§13 报告硬规则；§16 对抗型保证） |
+| 1 页决策报告模板（决策条/五问/三道门/旁路面/退出与接受/附录） | [assets/templates/case/decision.md](assets/templates/case/decision.md) |
 | 14 节证明书模板与图示规范 | [references/certificate-template.md](references/certificate-template.md)（先看「评审退回条件」；写哪节查哪节） |
-| 评审清单 | [references/review-checklist.md](references/review-checklist.md)（G4 与「AI 失败模式」必读） |
+| 评审清单 | [references/review-checklist.md](references/review-checklist.md)（G4 结论门与「AI 失败模式」必读） |
 | 角色碰撞工作坊（跨角色找间隙、控制点有效性） | [references/role-collision.md](references/role-collision.md)（§3–§8 铁律/两轮/判定/owner/控制点三问；§11 质量门） |
 | 决策矩阵模板 | [references/decision-matrix-template.md](references/decision-matrix-template.md) |
 | 业务轨道（EB0–EB3，非安全证明） | [references/business-constraints.md](references/business-constraints.md) |

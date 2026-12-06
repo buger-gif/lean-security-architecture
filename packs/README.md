@@ -27,7 +27,7 @@ python3 packs/scripts/check_packs.py --pack packs/core
 python3 packs/scripts/check_packs.py --all
 ```
 
-或根目录 `python3 packs/scripts/check_packs.py --all`。
+或 `python3 packs/scripts/check_packs.py --all`。
 
 ## 公开边界
 
