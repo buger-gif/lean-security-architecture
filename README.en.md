@@ -213,7 +213,7 @@ A theorem pack is a **Lean 4 project**: statements, proofs, the versions and ope
 - **Architecture taxonomy**: [references/theorem-taxonomy.md](references/theorem-taxonomy.md)
 - **Integration spec (condensed)**: [packs/SPEC.md](packs/SPEC.md); **buildable skeleton**: [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md)
 
-Cite an entry as `<pack-id>@<pack-version>#<entry-id>`; a `gate` constraint only states that a mechanism exists, not that a property holds. Pack versions are independent of the skill version: cite the pack's own version and `reviewedAt`, never the skill version.
+When reviewing, start from the question → pack → checks table in [theorem-pack-guide.md](references/theorem-pack-guide.md) §1.5, then apply the seven pre-citation checks in §6.2. Cite an entry as `<pack-id>@<pack-version>#<entry-id>`; a `gate` constraint only states that a mechanism exists, not that a property holds. Pack versions are independent of the skill version: cite the pack's own version and `reviewedAt`, never the skill version.
 
 ## Repository layout
 

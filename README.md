@@ -205,7 +205,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 - **架构分类与选型**：[references/theorem-taxonomy.md](references/theorem-taxonomy.md)
 - **接入规范（精简版）**：[packs/SPEC.md](packs/SPEC.md)；**可构建骨架**：[assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md)
 
-引用条目写 `<pack-id>@<pack-version>#<entry-id>`；`gate` 只说明机制存在，不说明性质成立。包版本独立于 skill 版本，引用时以包自身版本与 `reviewedAt` 为准，不要用 skill 版本号代替。
+评审时先按 [theorem-pack-guide.md](references/theorem-pack-guide.md) §1.5 的「问题 → 包 → 必查」表定位候选包，再按 §6.2 七核对判断能否引用。引用条目写 `<pack-id>@<pack-version>#<entry-id>`；`gate` 只说明机制存在，不说明性质成立。包版本独立于 skill 版本，引用时以包自身版本与 `reviewedAt` 为准，不要用 skill 版本号代替。
 
 ## 仓库结构
 

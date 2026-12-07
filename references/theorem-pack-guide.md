@@ -71,6 +71,22 @@ example (M : SecarchIsolation.Mechanism) (cfg : SecarchIsolation.Config)
 - 不要引用 catalog 中标记「规划/draft」的条目。
 - 不要把 `modelChecked` 讲成实现已验证。
 
+### 1.5 评审时选包：问题 → 包 → 必查
+
+从你要主张的**机制/不变量**出发定位候选包，而不是从包名出发。包 id 与条目数以 [theorem-pack-catalog.md](theorem-pack-catalog.md) §1 为准；下表只给起点，不给结论。
+
+| 你在评审里要主张什么 | 先看哪些包 | 引用前重点核对（§6.2） |
+|---|---|---|
+| 跨边界访问不可达（越权、绕过、提权） | 理论包 `secarch-isolation`；容器/K8s → `secarch-adapter-container`、`secarch-adapter-k8s`；多租户 Agent 拓扑 → `secarch-scenario-multitenant-agent` | 机制前提（mechanism/tcb）有 owner 与证据、威胁在向量表内且有 `Captured` 定理、版本门槛 |
+| 带效果的操作都经中介，没有旁路 | 理论包 `secarch-mediation`；网关/代理 → `secarch-adapter-gateway`、`secarch-adapter-httpproxy`；网关鉴权拓扑 → `secarch-scenario-gateway-authn` | `required` 配置实测、未覆盖路径、`gate` 只说明机制存在 |
+| 权限只减不增，hook 不引入未中介效果 | 理论包 `secarch-capability`、`secarch-hook`；容器/Agent 插件 → `secarch-adapter-container`、`secarch-adapter-agentplugin` | 前提 `ifFalse` 是否闭合、hook 完备性条目状态 |
+| 解析差异不造成绕过（URL 规范化、CL/TE） | 理论包 `secarch-canonicalization`；反向代理 → `secarch-adapter-httpproxy`；解析差异拓扑 → `secarch-scenario-parser-differential` | 配置快照可追溯、差异建模是否覆盖你的向量、`reviewedAt` |
+| 身份/凭证绑定不可转移（sub、audience、OIDC） | 理论包 `secarch-trust-boundary`；身份组件 → `secarch-adapter-identity`；`secarch-identity-binding`（候选） | 候选状态（未达 ≥2 适配器消费）、`primitiveAssumption` 登记 |
+| 审计可归因、记录不可篡改 | `secarch-audit-integrity`（候选） | 候选状态、`machineChecked` 是否有实现证据 |
+| 授权内滥用、欺诈、误操作要有界 | 定理包不直接下结论：[governance-assurance.md](governance-assurance.md) + [method.md](method.md) §17 | 七环是否闭合、制度四问、有界接受 11 项 |
+
+读法：先按左列定位到候选包，再到包 README 的版本适用性表与选型判断表确认「你的版本上哪条适用」，最后按 §6.2 七核对判断「能不能引用」。候选包（`secarch-identity-binding`、`secarch-audit-integrity`、`secarch-governance`）未达 ≥2 适配器消费门槛，只能作为方向与假设来源，不能当已发布依据；引用一律写 `<pack-id>@0.1.0#<entry-id>` 并带 `reviewedAt`。
+
 ---
 
 ## 2 双轨开发规则（v1.3 新增）
