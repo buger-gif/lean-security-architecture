@@ -220,7 +220,7 @@ lean-security-architecture/
 ├── references/                    # 按需阅读，不要一次读完
 ├── packs/                         # 20 个定理包（Lean 4 工程）+ SPEC.md 接入规范
 ├── assets/lean/                   # 141 条 theorem/lemma，13 个含定理模块（--check 核对）
-├── assets/templates/case/         # case 模板（18 个文件，--lean 另加 lean/）
+├── assets/templates/case/         # case 模板（18 个文件；生成时另建空的 html/ 报告位，--lean 另加 lean/）
 ├── assets/templates/lean-theorem-pack/  # 定理包骨架（Lean 4，lake build 即验证）
 ├── assets/templates/report/       # 三套 HTML 评审报告模板（驾驶舱 / 档案 / 工作台）
 ├── assets/templates/report/case-report.css  # 案例工作台的样式（生成时内联）
@@ -273,7 +273,7 @@ lean-security-architecture/
 | [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明；含 `SecurityArch` 场景包（6 个含定理模块、68 条）与 `assets/lean` 全库 141 条定理 |
 | [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | 定理包骨架：目录、构建、改名步骤 |
 | [assets/templates/report/README.md](assets/templates/report/README.md) | 三套 HTML 评审报告模板：数据契约、复制步骤、截图与 ID 映射 |
-| [reports/index.html](reports/index.html) | 九个示例案例的 HTML 工作台（决策 / 权衡 / 旁路 / 治理 / 证据 / 原文，GitHub Pages 可直接浏览）；由 `scripts/render_case_report.py` 从案例文档生成 |
+| [reports/index.html](reports/index.html) | 九个示例案例的 HTML 工作台（决策 / 权衡 / 旁路 / 治理 / 证据 / 原文，GitHub Pages 可直接浏览）；由 `scripts/render_case_report.py` 从案例文档生成。单个 case 用 `--case-dir <case>` 生成到 `<case>/html/index.html`，链接走相对路径、离线可开；默认不生成，md 定稿后按需询问 |
 | [docs/hosts.md](docs/hosts.md) | 宿主兼容矩阵与验证状态 |
 | [docs/release-checklist.md](docs/release-checklist.md) | 发布前检查项 |
 

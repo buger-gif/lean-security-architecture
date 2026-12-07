@@ -85,6 +85,18 @@ python3 scripts/render_case_report.py          # write reports/
 python3 scripts/render_case_report.py --check  # CI: fail if reports/ is stale
 ```
 
+A single case renders in place, into the `html/` slot that `new_case.py` creates:
+
+```bash
+python3 scripts/render_case_report.py --case-dir cases/<case>          # -> cases/<case>/html/index.html
+python3 scripts/render_case_report.py --case-dir cases/<case> --check  # fail if the page is stale
+```
+
+That mode rewrites links to relative paths back to the markdown files inside the
+case, so the page works offline and outside the repository. It is opt-in: the
+agent asks after `decision.md` is final and `check.sh --case` passes, and does
+not generate the report by default.
+
 Each page has six reading paths:
 
 | Tab | Content |
@@ -100,7 +112,7 @@ Header fields are parsed from the leading blockquote or the `## 0` table —
 case formats vary, so the generator maps synonyms such as 挡不住 / 会推翻 /
 兜得住. Tables, callouts and figures render as-is; Mermaid fences are shown as
 labelled source, not executed. Relative links inside the source docs are
-rewritten to the GitHub repository. `case-report.css` holds the shared style
+rewritten to the GitHub repository (or to relative paths with `--case-dir`). `case-report.css` holds the shared style
 and is inlined at build time. GitHub Pages publishes `reports/` on push to
 `main` (`.github/workflows/pages.yml`).
 

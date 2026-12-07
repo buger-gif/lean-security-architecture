@@ -61,8 +61,11 @@ cases/<case-id>/
 ├── decision-matrix.md, tradeoff.md, adr.md, review.md
 ├── decision.md                # one-page decision: decision bar + six questions + (1)-(6) + appendices A-D
 ├── proof-certificate.md       # 14 fixed sections; section 0 = machine fields + theorem digest
+├── html/                      # empty report slot; index.html only when the user asks for it
 └── lean/                      # only with --lean: lakefile.toml, lean-toolchain, Contract.lean, Proof.lean
 ```
+
+Every case also gets the empty `html/` slot up front. After `decision.md` is final and `check.sh --case` passes, the agent asks whether to render the HTML report (`render_case_report.py --case-dir <case>` writes `html/index.html`, offline, links back to the markdown sources); the default is not to generate it.
 
 Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [references/workflows.md](references/workflows.md) §6, [references/meta-schema.md](references/meta-schema.md), and [assets/templates/case/](assets/templates/case/); [SKILL.md](SKILL.md) is the entry index.
 
@@ -228,7 +231,7 @@ lean-security-architecture/
 ├── references/                    # loaded on demand, not up front
 ├── packs/                         # 20 theorem packs (Lean 4 projects) + SPEC.md integration spec
 ├── assets/lean/                   # 141 theorems/lemmas across 13 theorem-bearing modules (checked by --check)
-├── assets/templates/case/         # case templates (18 files, plus lean/ for --lean)
+├── assets/templates/case/         # case templates (18 files; every case also gets an empty html/ slot, plus lean/ for --lean)
 ├── assets/templates/lean-theorem-pack/  # theorem pack skeleton (Lean 4, validated by lake build)
 ├── assets/templates/report/       # three static HTML review reports (cockpit / dossier / workbench)
 ├── assets/vectors/                # k8s-escape.yaml: 18 escape vectors, 6 modeled

@@ -78,6 +78,9 @@ metadata:
 | 建轻量 case（仅 Type2） | 同上加 `--light` | 2 文件：`meta.json` + `decision.md` |
 | 校验 | `./scripts/check.sh --case cases/<id>`；无 Lean 环境加 `--no-lean` | 契约报告；退出码 0 |
 | 报告注意力预算 | `python3 scripts/report_metrics.py cases/<id>/decision.md --budget` | 首屏/全文汉字数、裸编号数 |
+| 生成 HTML 报告（可选） | `python3 scripts/render_case_report.py --case-dir cases/<id>` | `<case>/html/index.html`；md 仍是唯一事实来源 |
+
+**收尾一问**：`decision.md` 定稿、`check.sh --case` 通过后，问用户一句「要不要生成 HTML 报告？」——默认不生成、不重复追问；同意才跑上表最后一行，报告落在 `<case>/html/index.html`（单文件、离线可开，链接指回源 md）。
 
 没装 Lean？用 `--no-lean` 只做结构校验；没有可复用机器检查定理时最高只能到未验证档。轻量 case（Type2）引用仓库已有 Lean 定理/证据可到理论档（仍不得 `proved`、不得声称实现级验证通过）。
 

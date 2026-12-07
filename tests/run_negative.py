@@ -276,6 +276,10 @@ def main(argv: list[str] | None = None) -> int:
 
         # scenario 5: a light case cannot claim "proved"
         light_source = scaffold_case(repo, temporary_path / "light-src", "light-claim", "--light")
+        reporter.check(
+            (light_source / "html" / ".gitkeep").is_file(),
+            "new_case.py reserves the empty html/ report slot (light)",
+        )
         light_proved = temporary_path / "light-claim-proved"
         shutil.copytree(light_source, light_proved)
         mutate_meta(light_proved, claim_status="proved")
@@ -297,6 +301,26 @@ def main(argv: list[str] | None = None) -> int:
 
         # scenario 7: no Lean model => no A/S grade
         full_source = scaffold_case(repo, temporary_path / "full-src", "full-no-model")
+        reporter.check(
+            (full_source / "html" / ".gitkeep").is_file(),
+            "new_case.py reserves the empty html/ report slot (full)",
+        )
+        render = repo / "scripts" / "render_case_report.py"
+        result = run_python(render, ["--case-dir", str(full_source)])
+        page = full_source / "html" / "index.html"
+        reporter.check(
+            result.returncode == 0
+            and page.is_file()
+            and 'href="../decision.md"' in page.read_text(encoding="utf-8"),
+            "render_case_report.py --case-dir writes <case>/html/index.html",
+            f"exit={result.returncode}",
+        )
+        result = run_python(render, ["--case-dir", str(full_source), "--check"])
+        reporter.check(
+            result.returncode == 0,
+            "local HTML report passes --check",
+            f"exit={result.returncode}",
+        )
         full_copy = temporary_path / "full-no-model-copy"
         shutil.copytree(full_source, full_copy)
         mutate_meta(

@@ -21,6 +21,11 @@ reversibility=type2 and lean_proof=null. It never creates lanes/, option cards,
 the 14-section certificate or a Lean project; the generated case must pass
 `scripts/check_case.py` immediately. --light and --lean are mutually exclusive.
 
+Both modes also create the empty `html/` report slot (with a .gitkeep so the
+directory survives version control). It is not one of the contracted files: the
+HTML report is opt-in and is only rendered after the user asks for it, with
+`scripts/render_case_report.py --case-dir <case>`.
+
 Safety rules:
   * refuses to write anywhere inside the skill package except <repo>/cases/<id>
     (and only when .gitignore already covers cases/), or <repo>/examples/<id>
@@ -95,6 +100,10 @@ PROOF_SYMBOLS = [
     "reference_contract",
     "step_authorized",
 ]
+
+# The HTML report is opt-in, but every case gets the slot up front so the
+# directory contract is stable: html/.gitkeep now, html/index.html on request.
+REPORT_SLOT_KEEP = Path("html") / ".gitkeep"
 
 
 class GenerationError(Exception):
@@ -306,6 +315,13 @@ def _write_lean_project(lean_dir: Path, case_id: str) -> None:
 # Case generation
 # --------------------------------------------------------------------------- #
 
+def _write_report_slot(target: Path) -> None:
+    """Create the empty html/ report directory; the report itself is opt-in."""
+    slot = target / REPORT_SLOT_KEEP.parent
+    slot.mkdir(parents=True, exist_ok=True)
+    (target / REPORT_SLOT_KEEP).write_text("", encoding="utf-8")
+
+
 def _write_case(
     target: Path,
     *,
@@ -350,6 +366,8 @@ def _write_case(
 
     if lean:
         _write_lean_project(target / "lean", case_id)
+
+    _write_report_slot(target)
 
 
 def _validate_generated(target: Path, lean: bool) -> None:
@@ -457,6 +475,8 @@ def _write_light_case(
                     + ", ".join(leftovers)
                 )
             destination.write_text(text, encoding="utf-8")
+
+    _write_report_slot(target)
 
 
 def _validate_light_generated(target: Path, case_id: str) -> None:
@@ -626,6 +646,7 @@ def main(argv: list[str] | None = None) -> int:
         shutil.rmtree(backup, ignore_errors=True)
 
     print(f"created case: {destination}")
+    print("html slot: html/ (empty; render only after the user asks)")
     if args.light:
         print("files: 2")
         print("mode: light")

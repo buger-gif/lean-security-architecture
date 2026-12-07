@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Per-case HTML report (opt-in).** `scripts/new_case.py` now reserves an empty `html/` directory in every new case (full and `--light`), and `scripts/render_case_report.py --case-dir <case>` renders `<case>/html/index.html` with relative links back to the markdown sources, so one case can be read offline without the repository. The report is only generated after the user asks; `decision.md` stays the single source of truth, and the examples' `reports/` output is byte-identical.
 - 九个示例案例的 HTML 工作台（`reports/`）：`scripts/render_case_report.py` 把 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/ops.md`、`lanes/governance.md` 等编成决策 / 权衡 / 旁路 / 治理 / 证据 / 原文六条阅读路径，GitHub Pages 随 push 发布；`--check` 在 CI 里拦住文档与页面漂移。
 
 ### Changed

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""把每个示例案例渲染成可直接打开的单文件 HTML 结论工作台。
+"""把示例案例或单个 case 目录渲染成可直接打开的单文件 HTML 结论工作台。
 
 decision.md 仍是唯一事实来源：本脚本只做排版，不改结论、不补内容；佐证文档按标签页
-引用。生成物写到
-仓库根的 reports/，由 GitHub Pages 直接托管，因此 GitHub 上也能看到 HTML 样式。
+引用。示例案例写到仓库根的 reports/（由 GitHub Pages 托管）；单个 case 用 --case-dir
+写到 <case>/html/index.html，链接改走相对路径，离线可开。
 
 用法：
     python3 scripts/render_case_report.py              # 生成 reports/*.html 与 index.html
     python3 scripts/render_case_report.py --check      # 只校验 reports/ 是否与源一致
     python3 scripts/render_case_report.py --case workbuddy-edition-security --out /tmp/x
+    python3 scripts/render_case_report.py --case-dir cases/my-case
+                                                      # -> cases/my-case/html/index.html
+    python3 scripts/render_case_report.py --case-dir cases/my-case --check
 
-源文件：examples/<case>/decision.md + meta.json
+源文件：examples/<case>/ 或 --case-dir 指定的 case 目录（decision.md + meta.json）
 样式：  assets/templates/report/case-report.css（内联进每个页面，页面零外部依赖）
 """
 
@@ -19,9 +22,11 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import posixpath
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +47,38 @@ CASE_ORDER = [
     "nonhuman-identity-oidc",
     "tenant-isolation",
 ]
+
+
+@dataclass(frozen=True)
+class LinkBase:
+    """解析 markdown 相对链接。
+
+    示例案例走 GitHub：root="examples/<id>"、prefix="<blob>/"，浏览器打开时指到仓库
+    里的源文件。单个 case 走本地：root=""、prefix="<从 html/ 到 case 目录的相对路径>/"，
+    指向同目录里的 markdown，离线也能点开。
+    """
+
+    root: str = ""
+    prefix: str = ""
+    allow_parent: bool = False
+
+    def sub(self, *parts: str) -> "LinkBase":
+        root = posixpath.normpath(posixpath.join(self.root, *parts))
+        if root == ".":
+            root = ""
+        return LinkBase(root, self.prefix, self.allow_parent)
+
+    def url(self, target: str) -> str:
+        target, _, frag = target.partition("#")
+        if not target:
+            return ""
+        path = posixpath.normpath(posixpath.join(self.root, target))
+        if path.startswith("/"):
+            return ""
+        if path.startswith("..") and not self.allow_parent:
+            return ""
+        return self.prefix + path + (("#" + frag) if frag else "")
+
 
 GRADE_CAP = {"S": "实际验证通过", "A": "理论最高档", "B": "仅论证参考", "C": "已排除"}
 CLAIM_TEXT = {
@@ -104,19 +141,17 @@ DECISION_RE = re.compile(r"decision\s*=\s*([a-zA-Z_-]+)")
 # inline markdown
 # --------------------------------------------------------------------------
 
-def inline(text: str, base: str) -> str:
-    """行内 markdown -> HTML。相对链接按仓库根解析，指向 GitHub 上的源文件。"""
+def inline(text: str, base: "LinkBase") -> str:
+    """行内 markdown -> HTML。相对链接交给 LinkBase 解析（GitHub 或本地相对路径）。"""
     text = text.replace("<br>", "\u0001").replace("<br/>", "\u0001")
 
     def link(m: "re.Match[str]") -> str:
         label, href = m.group(1), m.group(2).strip()
         if href.startswith(("http://", "https://", "mailto:", "#")):
             return '<a href="%s">%s</a>' % (html.escape(href, quote=True), label)
-        target, _, frag = href.partition("#")
-        path = posixpath.normpath(posixpath.join(base, target)) if target else ""
-        if not path or path.startswith(".."):
+        url = base.url(href)
+        if not url:
             return label
-        url = BLOB + "/" + path + (("#" + frag) if frag else "")
         return '<a href="%s">%s</a>' % (html.escape(url, quote=True), label)
 
     parts = re.split(r"(`[^`]+`)", text)
@@ -148,7 +183,7 @@ def split_table_row(line: str):
     return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s)]
 
 
-def render_table(rows, base: str) -> str:
+def render_table(rows, base: LinkBase) -> str:
     if len(rows) < 2:
         return ""
     head = split_table_row(rows[0])
@@ -183,7 +218,7 @@ def render_table(rows, base: str) -> str:
     return "".join(out)
 
 
-def render_blocks(lines, base: str) -> str:
+def render_blocks(lines, base: LinkBase) -> str:
     """把一段 markdown 行渲染成 HTML：段落、列表、表格、引用、代码块。"""
     out = []
     i = 0
@@ -520,8 +555,28 @@ def load_cases(only=None):
             continue
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         parsed = parse_decision(md_path.read_text(encoding="utf-8"))
-        cases.append({"id": case_id, "dir": case_dir, "meta": meta, "parsed": parsed})
+        cases.append({
+            "id": case_id,
+            "dir": case_dir,
+            "meta": meta,
+            "parsed": parsed,
+            "links": LinkBase("examples/" + case_id, BLOB + "/"),
+            "index": True,
+        })
     return cases
+
+
+def load_case_dir(case_dir: Path):
+    """Load one case directory (meta.json + decision.md); used by --case-dir."""
+    case_dir = case_dir.resolve()
+    meta_path = case_dir / "meta.json"
+    md_path = case_dir / "decision.md"
+    if not meta_path.exists() or not md_path.exists():
+        return None
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    parsed = parse_decision(md_path.read_text(encoding="utf-8"))
+    cid = str(meta.get("case_id") or case_dir.name)
+    return {"id": cid, "dir": case_dir, "meta": meta, "parsed": parsed, "index": False}
 
 
 def grade_of(meta) -> str:
@@ -535,7 +590,7 @@ def coverage(meta):
     return modeled, total
 
 
-def field_html(value: str, base: str) -> str:
+def field_html(value: str, base: LinkBase) -> str:
     # 头部字段里的 inline code 保留；其余走统一 inline 转换
     return inline(value, base)
 
@@ -569,7 +624,7 @@ def parse_markdown_file(path):
     return h1, [(title, body) for title, body in sections if any(b.strip() for b in body)]
 
 
-def section_html(section, base: str) -> str:
+def section_html(section, base: LinkBase) -> str:
     number, heading, body = section
     no = ('<span class="sec-no">%s</span>' % html.escape(number)) if number else ""
     return (
@@ -580,7 +635,7 @@ def section_html(section, base: str) -> str:
     )
 
 
-def doc_block(path, label: str, base: str, pick: str = None, limit: int = None) -> str:
+def doc_block(path, label: str, base: LinkBase, pick: str = None, limit: int = None) -> str:
     """把一份佐证文档渲染成带来源标注的块；pick 用正则挑 H2 段。"""
     if not path.exists():
         return ""
@@ -606,7 +661,8 @@ def doc_block(path, label: str, base: str, pick: str = None, limit: int = None) 
 
 def render_case_page(case, prev_case, next_case, css) -> str:
     cid = case["id"]
-    base = "examples/" + cid
+    base = case.get("links") or LinkBase("examples/" + cid, BLOB + "/")
+    index = case.get("index", True)
     meta = case["meta"]
     parsed = case["parsed"]
     fields = parsed["fields"]
@@ -717,8 +773,8 @@ def render_case_page(case, prev_case, next_case, css) -> str:
 
     governance_parts = [
         decision_section(r"退出|条件|接受|签字|担责"),
-        doc_block(case_dir / "lanes" / "ops.md", "运营线 · 探测、告警、退出卡", base + "/lanes"),
-        doc_block(case_dir / "lanes" / "governance.md", "治理线 · 决策人、复审、合规", base + "/lanes"),
+        doc_block(case_dir / "lanes" / "ops.md", "运营线 · 探测、告警、退出卡", base.sub("lanes")),
+        doc_block(case_dir / "lanes" / "governance.md", "治理线 · 决策人、复审、合规", base.sub("lanes")),
         doc_block(case_dir / "review.md", "评审 · 状态、发现与未关闭事项", base, pick=r"评审状态|结论|未关闭|分歧|发现|未检查|限制|签字|返工"),
     ]
 
@@ -841,16 +897,23 @@ def render_case_page(case, prev_case, next_case, css) -> str:
 
     src_names = ["decision.md", "README.md", "threat-model.md", "assumptions.md",
                  "proof-certificate.md", "review.md", "meta.json"]
-    ins_src = "".join(
-        '<a href="%s/%s/%s"><span>%s</span></a>' % (BLOB, base, name, name)
-        for name in src_names
-        if (case_dir / name).exists()
-    )
-    rail_src = "".join(
-        '<a href="%s/%s/%s">%s</a>' % (BLOB, base, name, name)
-        for name in ("decision.md", "threat-model.md", "tradeoff.md", "decision-matrix.md",
-                     "lanes/ops.md", "lanes/governance.md", "review.md", "meta.json")
-        if (case_dir / name).exists()
+    def source_links(names, span: bool) -> str:
+        out = []
+        for name in names:
+            url = base.url(name)
+            if not url or not (case_dir / name).exists():
+                continue
+            if span:
+                out.append('<a href="%s"><span>%s</span></a>' % (url, name))
+            else:
+                out.append('<a href="%s">%s</a>' % (url, name))
+        return "".join(out)
+
+    ins_src = source_links(src_names, True)
+    rail_src = source_links(
+        ("decision.md", "threat-model.md", "tradeoff.md", "decision-matrix.md",
+         "lanes/ops.md", "lanes/governance.md", "review.md", "meta.json"),
+        False,
     )
 
     chips = [
@@ -862,7 +925,8 @@ def render_case_page(case, prev_case, next_case, css) -> str:
     ]
 
     nav = '<nav class="board-foot no-print">'
-    nav += '<a href="index.html">← 全部案例</a>'
+    if index:
+        nav += '<a href="index.html">← 全部案例</a>'
     if prev_case:
         nav += '<a href="%s.html">上一案例 · %s</a>' % (
             prev_case["id"],
@@ -874,8 +938,13 @@ def render_case_page(case, prev_case, next_case, css) -> str:
             html.escape(next_case["meta"].get("title") or next_case["id"]),
         )
     nav += '<span class="grow"></span>'
-    nav += '<a href="%s/%s/decision.md">源文件 decision.md ↗</a>' % (BLOB, base)
+    if base.url("decision.md"):
+        nav += '<a href="%s">源文件 decision.md ↗</a>' % html.escape(base.url("decision.md"), quote=True)
     nav += "</nav>"
+
+    home_href = "index.html" if index else "#"
+    all_cases = '<a href="index.html">全部案例</a>' if index else ""
+    src_url = base.url("decision.md") or "#"
 
     head = (
         '<div class="board-head"><div class="eyebrow"><span class="pulse"></span>%s</div>'
@@ -900,12 +969,12 @@ def render_case_page(case, prev_case, next_case, css) -> str:
 </head>
 <body class="caseview">
 <header class="appbar">
-  <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例工作台</span></a>
+  <a class="brand" href="{home_href}"><span class="mark">LSA</span><span>案例工作台</span></a>
   <div class="case-id"><b>{cid}</b><span>{title}</span></div>
   <nav class="tabbar no-print" role="tablist">{tabs}</nav>
   <div class="app-act no-print">
-    <a href="index.html">全部案例</a>
-    <a href="{blob}/{base}/decision.md">源文件 ↗</a>
+    {all_cases}
+    <a href="{src_url}">源文件 ↗</a>
     <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
   </div>
 </header>
@@ -972,8 +1041,9 @@ def render_case_page(case, prev_case, next_case, css) -> str:
         desc=html.escape((one or title)[:120]),
         css=css,
         cid=cid,
-        base=base,
-        blob=BLOB,
+        home_href=home_href,
+        all_cases=all_cases,
+        src_url=src_url,
         tabs=tab_html,
         grade=html.escape(grade or "—"),
         claim=html.escape(claim),
@@ -1036,7 +1106,10 @@ def render_index(cases, css) -> str:
                 cid=cid,
                 g=html.escape(g),
                 title=html.escape(meta.get("title") or cid),
-                one=field_html((one[:120] + "…") if len(one) > 120 else one, "examples/" + cid),
+                one=field_html(
+                    (one[:120] + "…") if len(one) > 120 else one,
+                    LinkBase("examples/" + cid, BLOB + "/"),
+                ),
                 claim=html.escape(meta.get("claim_status") or "unknown"),
                 decision=html.escape(meta.get("decision") or "unknown"),
                 m=m,
@@ -1124,30 +1197,46 @@ def render_index(cases, css) -> str:
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Render example case decision pages to HTML.")
-    parser.add_argument("--check", action="store_true", help="fail when reports/ is out of date")
-    parser.add_argument("--case", help="render a single case id")
-    parser.add_argument("--out", default=str(REPORTS), help="output directory (default: reports/)")
+    parser = argparse.ArgumentParser(description="Render case decision pages to HTML.")
+    parser.add_argument("--check", action="store_true", help="fail when the rendered pages are out of date")
+    parser.add_argument("--case", help="render a single example case id")
+    parser.add_argument("--case-dir", help="render one case directory to its html/ report")
+    parser.add_argument("--out", help="output directory (default: reports/, or <case-dir>/html)")
     args = parser.parse_args(argv)
 
+    if args.case and args.case_dir:
+        print("--case and --case-dir are mutually exclusive", file=sys.stderr)
+        return 2
     if not CSS_PATH.exists():
         print("missing stylesheet: %s" % CSS_PATH, file=sys.stderr)
         return 2
     css = CSS_PATH.read_text(encoding="utf-8")
-    cases = load_cases(args.case)
-    if not cases:
-        print("no cases found", file=sys.stderr)
-        return 2
 
-    out_dir = Path(args.out)
-    rendered = {}
-    for i, case in enumerate(cases):
-        prev_case = cases[i - 1] if i > 0 else None
-        next_case = cases[i + 1] if i + 1 < len(cases) else None
-        rendered[case["id"] + ".html"] = render_case_page(case, prev_case, next_case, css)
-    if not args.case:
-        rendered["index.html"] = render_index(cases, css)
-    rendered[".nojekyll"] = ""
+    local = bool(args.case_dir)
+    if local:
+        case = load_case_dir(Path(args.case_dir))
+        if case is None:
+            print("not a case directory (need meta.json and decision.md): %s" % args.case_dir, file=sys.stderr)
+            return 2
+        out_dir = Path(args.out) if args.out else case["dir"] / "html"
+        rel = os.path.relpath(case["dir"], out_dir)
+        prefix = "" if rel == "." else Path(rel).as_posix().rstrip("/") + "/"
+        case["links"] = LinkBase("", prefix, allow_parent=True)
+        rendered = {"index.html": render_case_page(case, None, None, css)}
+    else:
+        cases = load_cases(args.case)
+        if not cases:
+            print("no cases found", file=sys.stderr)
+            return 2
+        out_dir = Path(args.out) if args.out else REPORTS
+        rendered = {}
+        for i, case in enumerate(cases):
+            prev_case = cases[i - 1] if i > 0 else None
+            next_case = cases[i + 1] if i + 1 < len(cases) else None
+            rendered[case["id"] + ".html"] = render_case_page(case, prev_case, next_case, css)
+        if not args.case:
+            rendered["index.html"] = render_index(cases, css)
+        rendered[".nojekyll"] = ""
 
     stale = []
     for name, content in rendered.items():
@@ -1163,10 +1252,10 @@ def main(argv=None):
 
     if args.check:
         if stale:
-            print("reports/ is stale: %s" % ", ".join(stale), file=sys.stderr)
-            print("run: python3 scripts/render_case_report.py", file=sys.stderr)
+            print("out of date: %s" % ", ".join(stale), file=sys.stderr)
+            print("re-run without --check to regenerate", file=sys.stderr)
             return 1
-        print("reports/ is up to date (%d files)" % len(rendered))
+        print("up to date (%d files)" % len(rendered))
     return 0
 
 
