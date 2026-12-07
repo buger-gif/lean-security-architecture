@@ -7,34 +7,43 @@
 
 中文是默认版本，英文版见 [README.en.md](README.en.md)；[SKILL.md](SKILL.md) 是给 Agent 的入口。
 
-**把一个安全架构决策做成可复盘的 case：显式模型、机器检查的 Lean 4 论证、假设账本、决策记录。**
+**安全架构评审真正缺的，不是又一个"更安全"的方案，而是能被人检查的结论。** 不变量停在 PPT 和口头承诺里，证明不写前提，评审无法复现，半年后没人说得清当初为什么放行。本项目把每个安全决策做成一个可检查、可复现、可被推翻的 case：显式模型、机器检查的 Lean 4 论证、假设账本、决策记录。
 
 [English](README.en.md) · [Skill 定义](SKILL.md) · [变更日志](CHANGELOG.md) · [宿主支持](docs/hosts.md)
 
-## 诚实定位
+## 它解决什么问题
 
-- **证据上限 L2（模型级）。** Lean 模型没有与生产代码绑定：没有 refinement 证明，也没有差分随机测试（DRT）。L3 不在范围内。
-- **不是认证、不是审计意见、不是合规结论。** 它不证明系统安全，只产出模型级证据，并如实写明假设与覆盖范围。
-- **无担保。** 仓库提供的是方法和一个小规模可检查的模型；结论成立与否取决于模型是否忠实、假设是否为真。
+安全架构评审常见的四种失败。本仓库不给流程承诺，给的是可以打开来查的产物。
 
-本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论状态 evidenced（未实机验证）。* 旧档位只作内部台账与旧 case 迁移，不写进对外主张。
-
-### 结论口径
-
-对外结论只写：`claim_status`（真值）+ `decision`（行动）+ 结论状态与证据阶梯（`asserted / evidenced / independently_verified / certified`），再附有效至、未覆盖 k/N、最便宜绕过成本/半衰期、响应 p90 与接受记录。
-
-`decision_grade` 是 0.3.0 遗留的内部证据台账，只存在于 `meta.json`、证明书与旧 case 的迁移字段，不进入决策页、对外汇报或审批材料；定义与迁移见 `references/method.md` §1.3–§1.6。净收益单独把关（§1.6），与台账档位无关。
-
-## 为什么需要它
-
-安全架构评审常见四类失败，本仓库用具体产物逐一应对，而不是流程承诺。
-
-| 常见失败 | 本仓库的做法 |
+| 失败现场 | 本仓库的替代物 |
 |---|---|
 | 结论是一页 PPT："讨论过了，没问题" | case 文件里有 claim_status、decision、deficit（缺口）和证明书，结论可被证伪 |
 | 口头的"不变量"（如"跨租户写不可能"）从未被检查，或只靠测试 | Lean 4 模型 + CI 编译 + 公理审计 + 非空虚 witness（见证） |
 | 给了证明，但不写成立的前提 | 10 列假设账本：owner、证据等级、有效期、缺失后果 |
 | 评审无法复现，也无法质疑 | case 记录选项、门禁、各验证线结论、证据指针和实际执行的命令 |
+
+产出的不是"总体可控"四个字，而是一个能回答四个问题的目录：**凭什么、依赖哪些前提、覆盖到哪里、什么情况下作废。**
+
+一个真实的使用：WorkBuddy 企业版表面上多买了"托管策略 + 云端检测 + 中央审计"。模型化之后，它的全部增量都依赖"CLI 读到的托管配置可信"，而这条假设被 Lean 反例 `env_tamper_disables_runtime` 反驳，于是结论不是"企业版更安全"，而是 `go-with-controls`（见 [examples/workbuddy-edition-security/](examples/workbuddy-edition-security/README.md)）。
+
+## 方法：先分类，再决定能主张什么
+
+安全结论的上限由**危害类型**决定，不由证明写得多深决定。按 F1–F4 分类：
+
+| 失败类 | 典型场景 | 模型内能证什么（结论上限） | 信任根 |
+|---|---|---|---|
+| **F1 未授权侵入** | 越权、绕过边界、提权 | 某类访问不可达：`proved`，但只到模型，实现未绑定 | 机制：密码学 + 引用监控 |
+| **F2 授权内滥用** | 内部人、合法账号批量导出、爬取、越权查看 | 只能证"效应有界、高风险动作需分离"；不得 `proved`，整体最高 `conditional` | 制度：业务规则 + 风控 + 审计 + 法律 |
+| **F3 欺骗性授权** | 钓鱼、账号接管、支付欺诈 | 只能证"通道分离、带外确认、动作绑定时效与范围"；不得 `proved`，最高 `conditional` | 制度：核验 + 证据 + 处置 + 损失承担 |
+| **F4 非预期行为** | 误判、级联、配置错误、误操作 | 只能证"动作有界、可回滚、幂等"；不得 `proved`，最高 `conditional` | 工程纪律 + 演练 + 回滚 |
+
+由此有三条硬规矩：
+
+- **三类主张不能互相冒充**：证明型回答"路径是否可达"；对抗型回答"绕过一次多少钱、多久发现、谁接受残余"；治理型回答"损失最多多少、多久知道、能不能追、谁赔"。
+- **信任根分两种**：F1 押在密码学与引用监控上；F2–F4 押在**制度四问**——规则可执行、证据可采信、处置可落地、损失可承担。后四问 Lean 证不了，只能进假设账本并带有效期。
+- **治理场景按"警察式运营"写**（授权内滥用、欺诈、误操作）：不承诺"没有犯罪"，承诺"发案可报、案件可查、损失可追、处置可执行"。七环——预防/准入 → 限损 → 发现 → 归因 → 处置 → 救济 → 改进——缺一环就是断点，进 `deficit`；指标必须同时报发现、处置、损失，不报拦截数、规则数或"零事故"。
+
+模型内证明和现实证据是两个条件：Lean 证"逻辑上不可能"，证据证"前提在现实成立"，缺一个都不能写 `proved`（[references/method.md](references/method.md) §2）。完整分类与治理判据见 [references/method.md](references/method.md) §17 与 [references/governance-assurance.md](references/governance-assurance.md)。
 
 ## 产出：一个 case 目录
 
@@ -52,6 +61,20 @@ cases/<case-id>/
 ```
 
 生成物是带占位符的模板；脚手架会替换 case id、标题、owner 和日期，case 校验器会拒绝残留的双花括号占位符。完整文件契约见 [references/workflows.md](references/workflows.md) §6、[references/meta-schema.md](references/meta-schema.md) 与 [assets/templates/case/](assets/templates/case/)，入口索引见 [SKILL.md](SKILL.md)。
+
+## 诚实定位
+
+- **证据上限 L2（模型级）。** Lean 模型没有与生产代码绑定：没有 refinement 证明，也没有差分随机测试（DRT）。L3 不在范围内。
+- **不是认证、不是审计意见、不是合规结论。** 它不证明系统安全，只产出模型级证据，并如实写明假设与覆盖范围。
+- **无担保。** 仓库提供的是方法和一个小规模可检查的模型；结论成立与否取决于模型是否忠实、假设是否为真。
+
+本仓库会主张的句式只有一种：*在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论状态 evidenced（未实机验证）。* 旧档位只作内部台账与旧 case 迁移，不写进对外主张。
+
+### 结论口径
+
+对外结论只写：`claim_status`（真值）+ `decision`（行动）+ 结论状态与证据阶梯（`asserted / evidenced / independently_verified / certified`），再附有效至、未覆盖 k/N、最便宜绕过成本/半衰期、响应 p90 与接受记录。
+
+`decision_grade` 是 0.3.0 遗留的内部证据台账，只存在于 `meta.json`、证明书与旧 case 的迁移字段，不进入决策页、对外汇报或审批材料；定义与迁移见 `references/method.md` §1.3–§1.6。净收益单独把关（§1.6），与台账档位无关。
 
 ## 安装
 
@@ -155,11 +178,11 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 预期行为：
 
-- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，不得声称实现级验证通过（有可复用定理/证据支撑最多到理论档）。
+- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验只检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，不得声称实现级验证通过（有可复用定理/证据支撑最多到理论档）。
 - 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
 - 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
-没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（可到 A，理论最高档）；没有任何可复用定理时最高 B。light case 同样遵守此上限。
+没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（可到理论最高档）；没有任何可复用定理时最高只能到未验证档。light case 同样遵守此上限。
 
 ## 工作流一览
 
@@ -193,7 +216,7 @@ lean-security-architecture/
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / CITATION.cff
 ├── references/                    # 按需阅读，不要一次读完
-├── packs/                         # 19 个定理包（Lean 4 工程）+ SPEC.md 接入规范
+├── packs/                         # 20 个定理包（Lean 4 工程）+ SPEC.md 接入规范
 ├── assets/lean/                   # 141 条 theorem/lemma，13 个含定理模块（--check 核对）
 ├── assets/templates/case/         # case 模板（18 个文件，--lean 另加 lean/）
 ├── assets/templates/lean-theorem-pack/  # 定理包骨架（Lean 4，lake build 即验证）
@@ -204,11 +227,11 @@ lean-security-architecture/
 ├── examples/tenant-isolation/     # 完整 case，含可编译的 Lean 证明
 ├── examples/workbuddy-edition-security/  # 桌面 Agent 双版本安全设计（可复跑 Lean）
 ├── examples/qwenwork-desktop-agent-security/  # 桌面 Agent 三版本安全设计（可复跑 Lean）
-├── examples/mcp-delegation-grant/       # MCP 委托授权边界 demo（pilot/B，可复跑 Lean）
-├── examples/browser-agent-session/      # 浏览器 Agent 会话边界 demo（go-with-controls/A，可复跑 Lean）
-├── examples/nonhuman-identity-oidc/     # 非人身份 CI/CD OIDC demo（go-with-controls/A，可复跑 Lean）
-├── examples/coding-agent-merge/         # 编码 Agent 合并/部署 demo（pilot/B，可复跑 Lean）
-├── examples/agent-memory-boundary/      # Agent 记忆边界 demo（go-with-controls/A，可复跑 Lean）
+├── examples/mcp-delegation-grant/       # MCP 委托授权边界 demo（pilot，可复跑 Lean）
+├── examples/browser-agent-session/      # 浏览器 Agent 会话边界 demo（go-with-controls，可复跑 Lean）
+├── examples/nonhuman-identity-oidc/     # 非人身份 CI/CD OIDC demo（go-with-controls，可复跑 Lean）
+├── examples/coding-agent-merge/         # 编码 Agent 合并/部署 demo（pilot，可复跑 Lean）
+├── examples/agent-memory-boundary/      # Agent 记忆边界 demo（go-with-controls，可复跑 Lean）
 ├── tests/negative/                # cheat.lean、空证明、假定理
 ├── docs/hosts.md、docs/release-checklist.md
 ├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
@@ -234,7 +257,7 @@ lean-security-architecture/
 | [references/links.md](references/links.md) | 公开 Lean/安全项目与规范链接（Cedar、LNSym、seLe4n、Cilium、NIST 等） |
 | [references/theorem-pack-format.md](references/theorem-pack-format.md) | 定理包格式 v1.3（Lean 原生：结构体、状态、版本约束、引用串、扩展规则） |
 | [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) | 定理包正确性语义与门禁（三前提、P0–P4、解析差异建模） |
-| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 19 个已落盘包的总览、依赖图与引用串 |
+| [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) | 20 个已落盘包的总览、依赖图与引用串 |
 | [references/open-source-version-matrix.md](references/open-source-version-matrix.md) | 开源基线/版本门槛矩阵（§0 统计、§5.1 能力 id、§13 解析差异） |
 | [references/theorem-pack-guide.md](references/theorem-pack-guide.md) | 定理包使用、创作、维护、引用规则与评审清单 |
 | [references/theorem-taxonomy.md](references/theorem-taxonomy.md) | 架构分类、基础开源定理选题与已有包索引 |
@@ -304,11 +327,11 @@ python3 scripts/coverage.py --case examples/qwenwork-desktop-agent-security   # 
 
 `examples/` 下另有五个授权/委托类 demo，均带可复跑 Lean 工程、自适应 claims、覆盖向量清单与决策页：
 
-- `examples/mcp-delegation-grant/`：MCP 委托授权（`pilot`，B 档，覆盖 4/10）——audience 绑定、scope 收缩、禁止 token 直通；
-- `examples/browser-agent-session/`：浏览器 Agent 会话（`go-with-controls`，A 档，覆盖 9/20）——高风险动作带外确认四元组、动作域与授权域、会话不可转交；
-- `examples/nonhuman-identity-oidc/`：非人身份 CI/CD OIDC（`go-with-controls`，A 档，覆盖 4/11）——sub 唯一绑定、fork 隔离、吊销台账；
-- `examples/coding-agent-merge/`：编码 Agent 合并/部署（`pilot`，B 档，覆盖 13/18）——自合并拒绝、锁文件与 CI 改需人审、部署分权；
-- `examples/agent-memory-boundary/`：Agent 记忆边界（`go-with-controls`，A 档，覆盖 2/10）——召回 owner 过滤、墓碑与删除传播、来源分级。
+- `examples/mcp-delegation-grant/`：MCP 委托授权（`pilot`，覆盖 4/10）——audience 绑定、scope 收缩、禁止 token 直通；
+- `examples/browser-agent-session/`：浏览器 Agent 会话（`go-with-controls`，覆盖 9/20）——高风险动作带外确认四元组、动作域与授权域、会话不可转交；
+- `examples/nonhuman-identity-oidc/`：非人身份 CI/CD OIDC（`go-with-controls`，覆盖 4/11）——sub 唯一绑定、fork 隔离、吊销台账；
+- `examples/coding-agent-merge/`：编码 Agent 合并/部署（`pilot`，覆盖 13/18）——自合并拒绝、锁文件与 CI 改需人审、部署分权；
+- `examples/agent-memory-boundary/`：Agent 记忆边界（`go-with-controls`，覆盖 2/10）——召回 owner 过滤、墓碑与删除传播、来源分级。
 
 ```bash
 for c in mcp-delegation-grant browser-agent-session nonhuman-identity-oidc coding-agent-merge agent-memory-boundary; do

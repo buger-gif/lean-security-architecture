@@ -5,31 +5,17 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Lean](https://img.shields.io/badge/Lean-4.36.0-5E5086)](assets/lean/lean-toolchain)
 
-**Turn a security architecture decision into a reviewable case: an explicit model, a machine-checked Lean 4 argument, an assumption ledger, and a decision record.**
+**Security architecture reviews rarely fail because someone missed an attack. They fail because the conclusion cannot be checked:** invariants live in slide decks, proofs arrive without premises, reviews cannot be reproduced, and six months later nobody can say why the decision was approved. This repository turns each decision into a reviewable case: an explicit model, a machine-checked Lean 4 argument, an assumption ledger, and a decision record.
 
 _English translation. The default README is [Simplified Chinese](README.md)._
 
 [中文](README.md) · [Skill definition](SKILL.md) · [Changelog](CHANGELOG.md) · [Host support](docs/hosts.md)
 
-## Honest positioning
+**Contents:** [What it solves](#what-it-solves) · [How it thinks](#how-it-thinks) · [What you get](#what-you-get) · [Honest positioning](#honest-positioning) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
 
-- **Ceiling: L2 (model level).** The Lean model is not bound to production code: there is no refinement proof and no differential random testing. L3 is out of scope.
-- **This is not a certification, an audit opinion, or a compliance conclusion.** It does not prove that a system is secure. It produces model-level evidence, with assumptions and coverage stated explicitly.
-- **No warranty.** The repository is a methodology plus a small verified model; its validity depends on the model being faithful and the assumptions being true.
+## What it solves
 
-What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the conclusion state is `evidenced` (not verified in deployment).* The legacy grade field is an internal ledger and legacy-case migration field only, never part of an external claim.
-
-### Conclusion wording
-
-External conclusions carry only: `claim_status` (truth), `decision` (action), and the conclusion/evidence ladder (`asserted / evidenced / independently_verified / certified`), plus validity date, uncovered k/N, cheapest-bypass cost/half-life, response p90, and the acceptance record.
-
-`decision_grade` is a legacy 0.3.0 internal evidence ledger. It lives only in `meta.json`, proof certificates, and legacy-case migration fields; it does not appear on the decision page, in external reports, or in approval material. See `references/method.md` sections 1.3-1.6 for definitions and migration. Net benefit is gated separately (section 1.6).
-
-**Contents:** [Why](#why-this-exists) · [What you get](#what-you-get) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
-
-## Why this exists
-
-Security architecture reviews usually fail in one of four ways. This repository addresses each with a concrete artifact instead of a process promise.
+Security architecture reviews usually fail in one of four ways. This repository answers each with an artifact you can open and check, not a process promise.
 
 | Common failure | What this repository does instead |
 |---|---|
@@ -37,6 +23,29 @@ Security architecture reviews usually fail in one of four ways. This repository 
 | An argued invariant ("no cross-tenant writes") is never checked, or is checked only by tests | A Lean 4 model of the invariant, compiled in CI, with an axiom audit and a non-vacuity witness |
 | A proof is presented without its assumptions | A 10-column assumption ledger with owner, evidence level, expiry date, and failure consequence |
 | The review cannot be repeated or challenged | Every case records options, gates, lane results, evidence pointers, and the exact commands used |
+
+What you get is not the phrase "broadly acceptable". It is a directory that answers four questions: **what the claim is and on what basis, which premises must hold, how far coverage reaches, and what would invalidate the decision.**
+
+A real use: the WorkBuddy enterprise edition appeared to buy more — managed policy, cloud runtime detection, central audit. Once modelled, every increment depended on "the managed config read by the CLI is trustworthy", and that assumption was refuted by the Lean counterexample `env_tamper_disables_runtime`. The decision is therefore not "enterprise is safer" but `go-with-controls` (see [examples/workbuddy-edition-security/](examples/workbuddy-edition-security/README.md)).
+
+## How it thinks: classify first, then decide what you may claim
+
+What you may conclude is capped by the **failure class**, not by how deep the proof goes. Classify F1–F4 first:
+
+| Failure class | Typical scene | What the model can prove (ceiling) | Trust root |
+|---|---|---|---|
+| **F1 Unauthorized intrusion** | privilege escalation, boundary bypass | In-model unreachability of access classes: `proved`, but only up to the model; the implementation is not bound | Mechanism: cryptography + reference monitor |
+| **F2 In-scope abuse** | insiders or valid accounts bulk-exporting, scraping, over-viewing | Only "bounded effect; high-risk actions need separation". Never `proved`; overall max `conditional` | Institution: business rules + risk control + audit + legal |
+| **F3 Deceptive authorization** | phishing, account takeover, payment fraud | Only "channel separation, out-of-band confirmation, time/scope-bound actions". Never `proved`; max `conditional` | Institution: verification + evidence + disposition + loss bearing |
+| **F4 Unintended behavior** | misjudgment, cascades, misconfiguration, mistakes | Only "bounded actions, rollback, idempotency". Never `proved`; max `conditional` | Engineering discipline + drills + rollback |
+
+Three hard rules follow:
+
+- **Three claim types never impersonate each other**: a proof claim answers "is the path reachable"; an adversarial claim answers "what does one bypass cost, how fast is it caught, who accepts the residue"; a governance claim answers "what is the loss cap, how fast do we know, can we attribute it, who pays".
+- **Two kinds of trust root**: F1 rests on cryptography and the reference monitor; F2–F4 rest on the **four institutional questions** — executable rules, admissible evidence, feasible disposition, bearable loss. Lean cannot prove the latter four; they go into the assumption ledger with an expiry.
+- **Governance scenes are written as "police-style operations"** (in-scope abuse, fraud, mistakes): do not promise "no crime"; promise "incidents can be reported, cases can be investigated, losses can be pursued, dispositions can be executed". Seven rings — prevention/admission → damage limiting → detection → attribution → disposition → remedy → improvement. A missing ring is a break and goes into `deficit`; metrics must report detection, disposition and loss together — never just block counts, rule counts, or "zero incidents".
+
+In-model proof and real-world evidence are two conditions: Lean proves "logically impossible"; evidence proves "the premises hold in reality"; without both you cannot write `proved` (see [references/method.md](references/method.md) §2). Full classification and governance criteria: [references/method.md](references/method.md) §17 and [references/governance-assurance.md](references/governance-assurance.md).
 
 ## What you get
 
@@ -54,6 +63,20 @@ cases/<case-id>/
 ```
 
 Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [references/workflows.md](references/workflows.md) §6, [references/meta-schema.md](references/meta-schema.md), and [assets/templates/case/](assets/templates/case/); [SKILL.md](SKILL.md) is the entry index.
+
+## Honest positioning
+
+- **Ceiling: L2 (model level).** The Lean model is not bound to production code: there is no refinement proof and no differential random testing. L3 is out of scope.
+- **This is not a certification, an audit opinion, or a compliance conclusion.** It does not prove that a system is secure. It produces model-level evidence, with assumptions and coverage stated explicitly.
+- **No warranty.** The repository is a methodology plus a small verified model; its validity depends on the model being faithful and the assumptions being true.
+
+What the project does claim: *under model M and assumptions A, proposition P is machine-checked; coverage is k/n; the conclusion state is `evidenced` (not verified in deployment).* The legacy grade field is an internal ledger and legacy-case migration field only, never part of an external claim.
+
+### Conclusion wording
+
+External conclusions carry only: `claim_status` (truth), `decision` (action), and the conclusion/evidence ladder (`asserted / evidenced / independently_verified / certified`), plus validity date, uncovered k/N, cheapest-bypass cost/half-life, response p90, and the acceptance record.
+
+`decision_grade` is a legacy 0.3.0 internal evidence ledger. It lives only in `meta.json`, proof certificates, and legacy-case migration fields; it does not appear on the decision page, in external reports, or in approval material. See `references/method.md` sections 1.3-1.6 for definitions and migration. Net benefit is gated separately (section 1.6).
 
 ## Install
 
@@ -182,7 +205,7 @@ A theorem pack is a **Lean 4 project**: statements, proofs, the versions and ope
 
 `packs/` contains **20 landed packs** (1 core + 9 theory + 6 adapters + 4 scenarios): 169 entries / 1070 theorems, in **format v1.3**; `secarch-identity-binding`, `secarch-audit-integrity` and `secarch-governance` are candidates (below the ≥2-adapter consumption bar).
 
-- **Pack catalog (start here)**: [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) (17-pack overview, dependency graph, citation strings)
+- **Pack catalog (start here)**: [references/theorem-pack-catalog.md](references/theorem-pack-catalog.md) (20-pack overview, dependency graph, citation strings)
 - **Usage and authoring**: [references/theorem-pack-guide.md](references/theorem-pack-guide.md)
 - **Format spec v1.3**: [references/theorem-pack-format.md](references/theorem-pack-format.md)
 - **Correctness semantics and gates**: [references/theorem-pack-correctness.md](references/theorem-pack-correctness.md) (three premises, P0–P4, parsing-difference modeling)
@@ -201,7 +224,7 @@ lean-security-architecture/
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / CITATION.cff
 ├── references/                    # loaded on demand, not up front
-├── packs/                         # 17 theorem packs (Lean 4 projects) + SPEC.md integration spec
+├── packs/                         # 20 theorem packs (Lean 4 projects) + SPEC.md integration spec
 ├── assets/lean/                   # 141 theorems/lemmas across 13 theorem-bearing modules (checked by --check)
 ├── assets/templates/case/         # case templates (18 files, plus lean/ for --lean)
 ├── assets/templates/lean-theorem-pack/  # theorem pack skeleton (Lean 4, validated by lake build)
@@ -212,11 +235,11 @@ lean-security-architecture/
 ├── examples/tenant-isolation/     # complete case with a compiling Lean proof
 ├── examples/workbuddy-edition-security/  # desktop-agent editions review with compiling Lean
 ├── examples/qwenwork-desktop-agent-security/  # desktop-agent three-edition review with compiling Lean
-├── examples/mcp-delegation-grant/       # MCP delegation-boundary demo (pilot/B, re-runnable Lean)
-├── examples/browser-agent-session/      # browser-agent session boundary demo (go-with-controls/A)
-├── examples/nonhuman-identity-oidc/     # non-human-identity CI/CD OIDC demo (go-with-controls/A)
-├── examples/coding-agent-merge/         # coding-agent merge/deploy demo (pilot/B)
-├── examples/agent-memory-boundary/      # agent memory boundary demo (go-with-controls/A)
+├── examples/mcp-delegation-grant/       # MCP delegation-boundary demo (pilot, re-runnable Lean)
+├── examples/browser-agent-session/      # browser-agent session boundary demo (go-with-controls)
+├── examples/nonhuman-identity-oidc/     # non-human-identity CI/CD OIDC demo (go-with-controls)
+├── examples/coding-agent-merge/         # coding-agent merge/deploy demo (pilot)
+├── examples/agent-memory-boundary/      # agent memory boundary demo (go-with-controls)
 ├── tests/negative/                # cheat.lean, empty proof, fake theorem
 ├── docs/hosts.md, docs/release-checklist.md
 ├── evals/description-queries.jsonl   # trigger/no-trigger queries for the skill description
@@ -310,7 +333,7 @@ Coverage is 14/18 (4 out of scope: sensitive detection, policy integrity, MCP/GU
 
 ### Five new demos: MCP delegation, browser session, non-human identity OIDC, coding-agent merge, memory boundary (re-runnable)
 
-`examples/` also ships five authorization/delegation demos, each with a compiling Lean project, adaptive claims, a coverage-vector inventory and a decision page: MCP delegation (`pilot`, grade B, 4/10), browser-agent session (`go-with-controls`, A, 9/20), non-human identity OIDC (`go-with-controls`, A, 4/11), coding-agent merge/deploy (`pilot`, B, 13/18), and agent memory boundary (`go-with-controls`, A, 2/10). See [references/examples.md](references/examples.md) examples G–K, threat sources in [references/threat-scenarios.md](references/threat-scenarios.md) §8–§12, and the computer-use taxonomy in [references/computer-use-agents.md](references/computer-use-agents.md).
+`examples/` also ships five authorization/delegation demos, each with a compiling Lean project, adaptive claims, a coverage-vector inventory and a decision page: MCP delegation (`pilot`, 4/10), browser-agent session (`go-with-controls`, 9/20), non-human identity OIDC (`go-with-controls`, 4/11), coding-agent merge/deploy (`pilot`, 13/18), and agent memory boundary (`go-with-controls`, 2/10). See [references/examples.md](references/examples.md) examples G–K, threat sources in [references/threat-scenarios.md](references/threat-scenarios.md) §8–§12, and the computer-use taxonomy in [references/computer-use-agents.md](references/computer-use-agents.md).
 
 ```bash
 for c in mcp-delegation-grant browser-agent-session nonhuman-identity-oidc coding-agent-merge agent-memory-boundary; do
@@ -331,7 +354,7 @@ done
 ## Versioning and compatibility
 
 - **Version 0.8.1** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
-- **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 19 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
+- **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 20 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
 - **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
 - **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).
 - **Platforms:** CI covers Linux and macOS. Windows is not tested; Git Bash with Python and elan is expected to work but unverified.
