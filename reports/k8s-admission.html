@@ -4,279 +4,467 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Which container escapes does the admission PEP block? · 结论页</title>
-<meta name="description" content="Which container escapes does the admission PEP block?">
-<style>/* 案例结论页（reports/）样式：与 demo-1 驾驶舱同一套纸色与排版。
-   由 scripts/render_case_report.py 内联进每个 HTML，页面本身不依赖任何外部资源。 */
+<title>Which container escapes does the admission PEP block? · 结论工作台</title>
+<meta name="description" content="只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。未实机验证，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§">
+<style>/* Lean 安全架构 · 案例结论工作台
+ *
+ * 视觉基线取自 templates/report/demo-1-cockpit.html（暖纸色 + 深海军蓝），
+ * 结构改为一屏三栏的评审工作台：顶栏标签切换，左栏阅读路径，中栏结论，
+ * 右栏证据与缺口。所有页面共享这一份样式，生成时内联进 HTML。
+ */
 
-:root{
-  --paper:#f5f3ec;
-  --card:#fffefa;
-  --ink:#16221c;
-  --muted:#65716a;
-  --faint:#8b948d;
-  --line:#e5e1d6;
-  --line-strong:#d4cec0;
-  --navy:#0e323d;
-  --rust:#b64a32;
-  --amber:#a3761d;
-  --green:#236147;
-  --blue:#2d5e7a;
-  --violet:#5e5066;
-  --tone-green:#236147;
-  --tone-rust:#b64a32;
-  --tone-blue:#2d5e7a;
-  --tone-amber:#a3761d;
-  --tone-violet:#5e5066;
-  --tone-navy:#0e323d;
-  --tone-ink:#48564e;
-  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-  --mono:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
-  --shadow:0 12px 32px rgba(19,31,25,.08);
-  --radius:14px;
+:root {
+  --paper: #f5f3ec;
+  --paper-2: #f0ede3;
+  --card: #fffefa;
+  --ink: #16221c;
+  --ink-2: #2c3a33;
+  --muted: #65716a;
+  --line: #e5e1d6;
+  --line-strong: #d4cec0;
+  --navy: #0e323d;
+  --navy-2: #16434f;
+  --rust: #b64a32;
+  --amber: #a3761d;
+  --green: #236147;
+  --blue: #2d5e7a;
+  --violet: #5e5066;
+  --shadow: 0 10px 26px rgba(19, 31, 25, 0.07);
+  --shadow-sm: 0 2px 8px rgba(19, 31, 25, 0.05);
+  --sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --tone-green: #2f7d5c;
+  --tone-rust: #b64a32;
+  --tone-blue: #2d5e7a;
+  --tone-amber: #a3761d;
+  --tone-violet: #5e5066;
+  --tone-ink: #3c4a43;
+  --tone-navy: #0e323d;
 }
 
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0;
-  color:var(--ink);
-  font:15px/1.8 var(--sans);
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
   background:
-    radial-gradient(1200px 600px at 82% -8%, rgba(182,74,50,.07), transparent 60%),
-    radial-gradient(900px 520px at 8% 4%, rgba(35,97,71,.06), transparent 62%),
+    radial-gradient(1100px 520px at 12% -8%, #fffdf6 0%, rgba(255, 253, 246, 0) 60%),
+    radial-gradient(900px 420px at 100% 0%, #eef0e4 0%, rgba(238, 240, 228, 0) 55%),
     var(--paper);
+  color: var(--ink);
+  font: 15px/1.66 var(--sans);
+  -webkit-font-smoothing: antialiased;
 }
-a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(14,50,61,.25)}
-a:hover{border-bottom-color:var(--navy)}
-code,.mono{font-family:var(--mono)}
-code{font-size:.9em;background:#efeade;padding:.12em .38em;border-radius:4px;word-break:break-word}
-b,strong{font-weight:650}
+a { color: var(--navy); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code, pre { font-family: var(--mono); }
+code { background: #ece7da; border-radius: 4px; padding: 1px 5px; font-size: 0.88em; color: #2c3a33; }
+p { margin: 0 0 10px; }
+h1, h2, h3, h4 { color: var(--ink); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+img { max-width: 100%; }
 
-.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+/* ============================== 共用 ============================== */
 
-/* ---------- top bar ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(245,243,236,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.topbar-in{display:flex;align-items:center;gap:14px;height:62px;max-width:1120px;margin:0 auto;padding:0 28px}
-.brand{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);border-bottom:0}
-.brand .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--navy);color:#f5f3ec;font-family:var(--mono);font-size:10px;letter-spacing:.06em}
-.top-id{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.03em}
-.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
-.ghost-btn,.print-btn{
-  appearance:none;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);
-  font:500 12px var(--sans);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+.grow { flex: 1; }
+.eyebrow {
+  display: flex; align-items: center; gap: 9px;
+  font: 600 11px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted);
 }
-.ghost-btn{border-bottom:1px solid var(--line-strong)}
-.ghost-btn:hover,.print-btn:hover{border-color:var(--navy);color:var(--navy)}
-.print-btn{background:var(--navy);border-color:var(--navy);color:#f5f3ec}
-.print-btn:hover{color:#fff;opacity:.92}
-
-/* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:40px;align-items:center;padding:46px 0 30px;border-bottom:1px solid var(--line)}
-.eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
-.eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 4px rgba(182,74,50,.14)}
-h1{font-size:clamp(26px,3.4vw,40px);line-height:1.16;letter-spacing:-.02em;font-weight:650;margin:0 0 12px}
-.lead{font-size:15px;color:var(--muted);max-width:760px;margin:0 0 14px}
-.oneliner{margin:0;max-width:760px;font-size:16px;line-height:1.85}
-.oneliner code{background:#eee9dd}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
-.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);background:var(--card)}
-.chip b{color:var(--ink);font-weight:600}
-
-.seal-wrap{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:12px}
-.seal{width:196px;height:196px;border-radius:50%;position:relative;display:grid;place-items:center;border:1px dashed var(--line-strong);background:radial-gradient(circle at 50% 42%,#fffefa 0 58%,transparent 59%)}
-.seal::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed rgba(212,206,192,.7)}
-.seal-in{width:152px;height:152px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
-.seal-grade{font-size:66px;line-height:1;font-weight:650;color:var(--navy);letter-spacing:-.04em}
-.seal-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-.seal-note{font-size:11px;line-height:1.5;color:var(--muted);text-align:center;max-width:200px}
-.seal-note b{color:var(--rust);font-weight:600}
-
-/* ---------- stats ---------- */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 0 6px}
-.stat{padding:12px 16px;border-left:2px solid var(--line-strong);background:linear-gradient(90deg,rgba(255,254,250,.7),transparent)}
-.stat b{display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em}
-.stat span{font-size:11.5px;color:var(--muted)}
-.stat.alert b{color:var(--rust)}
-.stat.ok b{color:var(--green)}
-
-/* ---------- six questions ---------- */
-.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:40px 0 14px}
-.section-head h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
-.kicker{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
-.section-head .hint{font-size:12px;color:var(--faint);text-align:right;max-width:340px}
-
-.q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.q-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-height:132px;display:flex;flex-direction:column;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
-.q-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
-.q-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone,var(--tone-ink))}
-.q-head{display:flex;align-items:center;gap:8px;margin:2px 0 7px}
-.q-idx{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
-.q-label{font-size:12.5px;font-weight:600;letter-spacing:.01em}
-.q-text{margin:0;font-size:13px;line-height:1.7;color:#26332b}
-.q-text code{font-size:11.5px}
-.q-foot{margin-top:auto;padding-top:9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
-.q-foot b{color:var(--muted);font-weight:600}
-.q-card.empty .q-text{color:var(--faint);font-style:italic}
-
-.decision-strip{display:flex;flex-wrap:wrap;gap:18px 26px;margin:18px 0 0;padding:12px 16px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,254,250,.55);font-size:12px;color:var(--muted)}
-.decision-strip b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:2px}
-.decision-strip span{color:var(--ink);font-weight:550}
-
-/* ---------- article ---------- */
-.doc{margin-top:44px}
-.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px 30px 22px;margin:0 0 18px}
-.sec > h2{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.4;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
-.sec > h2 .sec-no{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:500;letter-spacing:.06em}
-.sec > h3{font-size:14.5px;margin:22px 0 6px;font-weight:650;color:var(--navy)}
-.sec > h4{font-size:13px;margin:18px 0 4px;font-weight:650;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
-.sec p{margin:10px 0;max-width:96ch}
-.sec ul,.sec ol{margin:10px 0;padding-left:22px;max-width:96ch}
-.sec li{margin:4px 0}
-.sec li::marker{color:var(--faint)}
-.sec > :first-child{margin-top:0}
-.sec > :last-child{margin-bottom:0}
-
-blockquote.note{margin:16px 0;padding:12px 16px;border-left:3px solid var(--amber);background:#fbf6e9;border-radius:4px;font-size:13.5px;color:#4c3f22}
-blockquote.note p{margin:4px 0}
-blockquote.note code{background:#f3ead2}
-
-.tbl{width:100%;border-collapse:separate;border-spacing:0;margin:14px 0 6px;font-size:12.5px;line-height:1.65;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:table}
-.tbl th{background:#f7f3e9;text-align:left;font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap;vertical-align:bottom}
-.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-.tbl tr:last-child td{border-bottom:0}
-.tbl tbody tr:hover{background:#fcfbf6}
-.tbl td:first-child{font-weight:550}
-.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-
-.codefig{margin:16px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbf9f2}
-.codefig figcaption{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:7px 12px;border-bottom:1px solid var(--line);background:#f6f2e7}
-.codefig pre{margin:0;padding:14px 16px;overflow-x:auto;font:12px/1.7 var(--mono);color:#2b3a31}
-pre.mermaid-src{background:#f7f3e9;border:1px dashed var(--line-strong);border-radius:10px;padding:14px 16px;font:12px/1.75 var(--mono);color:#4a5560;overflow-x:auto}
-
-.badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
-.badge.block{color:var(--rust);background:#fdf1ee}
-.badge.high{color:#8c5a12;background:#fbf3df}
-.badge.mid{color:var(--muted);background:#f3f1e9}
-.badge.good{color:var(--green);background:#eef5ef}
-
-.meter{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
-.meter .bar{width:120px;height:5px;border-radius:99px;background:#e9e4d6;overflow:hidden}
-.meter .bar i{display:block;height:100%;background:var(--navy)}
-
-/* ---------- footer ---------- */
-.foot{margin:38px 0 60px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 22px;font-size:11.5px;color:var(--faint)}
-.foot a{color:var(--muted)}
-.foot .grow{flex:1}
-
-/* ---------- index ---------- */
-.index-hero{padding:52px 0 26px;border-bottom:1px solid var(--line)}
-.index-hero h1{margin-bottom:10px}
-.index-hero .lead{font-size:15.5px}
-.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:26px 0 10px}
-.case-card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 16px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
-.case-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
-.case-top{display:flex;align-items:center;gap:10px}
-.case-grade{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);font-size:17px;font-weight:650;color:var(--navy);background:#fbf9f2;flex:none}
-.case-grade.g-A{color:var(--green);border-color:#c9dbce;background:#f1f7f2}
-.case-grade.g-B{color:var(--amber);border-color:#e3d7b7;background:#fbf6e7}
-.case-grade.g-C{color:var(--rust);border-color:#e8cfc7;background:#fdf2ee}
-.case-id{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.03em}
-.case-title{font-size:15px;line-height:1.5;font-weight:650;margin:0;letter-spacing:-.01em}
-.case-line{font-size:12.5px;line-height:1.7;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.case-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
-.case-meta .chip{font-size:9.5px;padding:2px 7px}
-.case-open{font-size:12px;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:4px;border-bottom:0}
-.case-open::after{content:"→"}
-
-.notes{margin:34px 0 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.note-card{background:rgba(255,254,250,.6);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;font-size:12.5px;line-height:1.75;color:var(--muted)}
-.note-card h3{margin:0 0 6px;font-size:12px;color:var(--ink);letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono);font-weight:600}
-.note-card p{margin:0 0 6px}
-.note-card p:last-child{margin:0}
-.note-card code{font-size:11px}
-
-/* ---------- responsive ---------- */
-@media (max-width:920px){
-  .hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
-  .seal-wrap{align-self:start;align-items:flex-start;flex-direction:row;gap:16px}
-  .seal{width:150px;height:150px}
-  .seal-in{width:116px;height:116px}
-  .seal-grade{font-size:48px}
-  .seal-note{text-align:left;max-width:260px}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .top-id{display:none}
-  .sec{padding:20px 18px}
-  .section-head{flex-direction:column;align-items:flex-start}
-  .section-head .hint{text-align:left}
+.pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--rust);
+  box-shadow: 0 0 0 4px rgba(182, 74, 50, 0.14);
+  flex: none;
 }
-@media (max-width:560px){
-  .wrap,.topbar-in{padding:0 16px}
-  .topbar-in{height:56px;gap:8px}
-  .ghost-btn{display:none}
-  h1{font-size:24px}
-  .stats{grid-template-columns:1fr 1fr;gap:8px}
-  .stat b{font-size:20px}
-  .q-grid{grid-template-columns:1fr}
-  .seal-wrap{flex-direction:column;align-items:flex-start;gap:10px}
-  .stats{gap:0}
-  .stat{padding:10px 8px}
-  .tbl-wrap{font-size:11px}
-  .codefig pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+.kicker { font: 600 10px/1.4 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); }
+.hint { font-size: 11.5px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+  padding: 3px 10px; font-size: 11px; color: var(--muted); white-space: nowrap;
 }
-@media print{
-  body{background:#fff}
-  .topbar,.print-btn,.ghost-btn,.no-print{display:none!important}
-  .sec,.q-card,.case-card,.decision-strip{break-inside:avoid}
-  .hero{padding-top:0}
-  a{border-bottom:0}
+.chip b { color: var(--ink); font-weight: 600; font-family: var(--mono); font-size: 10.5px; }
+.badge {
+  display: inline-block; border-radius: 5px; padding: 1px 7px;
+  font: 600 10px/1.6 var(--mono); letter-spacing: 0.03em; white-space: nowrap;
+}
+.badge.block { background: #f7e5df; color: #8c3521; }
+.badge.high { background: #f8efd9; color: #7d5a12; }
+.badge.good { background: #e2efe6; color: #1f5a3c; }
+.badge.neutral { background: #e8ebe7; color: #4b544e; }
+.meter { display: inline-flex; align-items: center; gap: 7px; font: 10.5px var(--mono); color: var(--muted); }
+.meter .bar { width: 64px; height: 5px; border-radius: 99px; background: #e7e2d5; overflow: hidden; }
+.meter .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--navy), #2f7d5c); }
+.empty { color: var(--muted); font-size: 12.5px; }
+
+/* ============================== 索引页 ============================== */
+
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  height: 62px; background: rgba(245, 243, 236, 0.9);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar-in { max-width: 1180px; margin: 0 auto; padding: 0 28px; height: 100%; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); }
+.brand:hover { text-decoration: none; }
+.brand .mark {
+  width: 27px; height: 27px; border-radius: 5px; background: var(--navy); color: #fff;
+  display: grid; place-items: center; font: 700 9.5px/1 var(--mono); letter-spacing: 0.08em;
+}
+.top-id { font: 11px var(--mono); color: var(--muted); letter-spacing: 0.04em; }
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.ghost-btn, .print-btn {
+  display: inline-block; border: 1px solid var(--line-strong); background: var(--card);
+  border-radius: 7px; padding: 6px 12px; font-size: 11.5px; color: var(--ink);
+  cursor: pointer; font-family: var(--sans);
+}
+.ghost-btn:hover, .print-btn:hover { border-color: var(--navy); text-decoration: none; }
+.print-btn { background: var(--navy); border-color: var(--navy); color: #fff; white-space: nowrap; }
+
+.index-hero { padding: 54px 0 26px; border-bottom: 1px solid var(--line); }
+.index-hero h1 { margin: 14px 0 12px; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spacing: -0.035em; font-weight: 650; }
+.index-hero .lead { max-width: 780px; font-size: 15px; color: var(--ink-2); }
+.index-hero .chips { margin-top: 16px; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 26px 0; }
+.stat { background: var(--card); padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.stat span { font-size: 11.5px; color: var(--muted); }
+.stat.alert b { color: var(--rust); }
+.stat.ok b { color: var(--green); }
+
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 34px 0 14px; }
+.section-head h2 { margin: 4px 0 0; font-size: 22px; letter-spacing: -0.02em; }
+.section-head .hint { max-width: 420px; text-align: right; }
+
+.case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.case-card {
+  display: flex; flex-direction: column; gap: 9px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 18px 15px; color: var(--ink);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.case-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--line-strong); text-decoration: none; }
+.case-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.case-grade { font: 700 12px/1 var(--mono); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+.case-grade.g-A { background: #e2efe6; color: #1f5a3c; }
+.case-grade.g-B { background: #f8efd9; color: #7d5a12; }
+.case-grade.g-C { background: #f7e5df; color: #8c3521; }
+.case-grade.g-S { background: #e3edf2; color: #1f4f66; }
+.case-id { font: 10.5px var(--mono); color: var(--muted); }
+.case-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.case-line { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.case-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: auto; padding-top: 6px; }
+.case-open { font: 600 11px var(--mono); color: var(--navy); letter-spacing: 0.02em; }
+.case-open::after { content: " →"; }
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 30px 0 10px; }
+.note-card { background: rgba(255, 254, 250, 0.6); border: 1px dashed var(--line-strong); border-radius: 12px; padding: 18px; }
+.note-card h3 { margin: 0 0 6px; font-size: 13.5px; }
+.note-card p { font-size: 12.5px; color: var(--ink-2); }
+
+.foot { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; border-top: 1px solid var(--line); margin-top: 34px; padding: 16px 0 40px; font-size: 11.5px; color: var(--muted); }
+
+/* ============================== 工作台外壳 ============================== */
+
+body.caseview { overflow: hidden; }
+
+.appbar {
+  height: 56px; display: flex; align-items: center; gap: 18px;
+  padding: 0 16px; background: var(--navy); color: #e8efe9;
+  position: relative; z-index: 30;
+}
+.appbar .brand { color: #e9f1ea; font-size: 12.5px; white-space: nowrap; }
+.appbar .brand .mark { background: rgba(255, 255, 255, 0.13); }
+.case-id { display: flex; flex-direction: column; line-height: 1.3; border-left: 1px solid rgba(255, 255, 255, 0.16); padding-left: 16px; min-width: 0; }
+.case-id b { font: 600 10.5px/1.35 var(--mono); color: #fff; letter-spacing: 0.02em; }
+.case-id span { font-size: 10.5px; color: rgba(255, 255, 255, 0.5); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabbar { display: flex; align-items: stretch; gap: 2px; margin: 0 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabbar::-webkit-scrollbar { display: none; }
+.tab {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  height: 56px; padding: 0 13px; color: rgba(255, 255, 255, 0.6);
+  font: 12.5px var(--sans); border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.tab:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+.tab.active { color: #fff; border-bottom-color: #e8a87c; }
+.tab .n { font: 9.5px/1 var(--mono); padding: 2px 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.62); }
+.tab.active .n { background: rgba(232, 168, 124, 0.22); color: #f4d2ba; }
+.app-act { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.app-act a { color: rgba(255, 255, 255, 0.66); font-size: 11px; white-space: nowrap; }
+.app-act a:hover { color: #fff; text-decoration: none; }
+.app-act .print-btn { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); color: #fff; padding: 5px 10px; font-size: 11px; }
+.app-act .print-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.4); }
+
+.shell { display: grid; grid-template-columns: 222px minmax(0, 1fr) 282px; height: calc(100vh - 56px); }
+
+/* 左栏：阅读路径 */
+.rail { background: #f1eee4; border-right: 1px solid var(--line); overflow: auto; padding: 16px 12px 32px; }
+.rail-sum { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 12px; }
+.rail-seal { text-align: center; margin-bottom: 10px; }
+.rail-facts { display: grid; gap: 5px; font-size: 11px; }
+.rail-facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-top: 1px dashed var(--line); padding-top: 5px; }
+.rail-facts div:first-child { border-top: 0; padding-top: 0; }
+.rail-facts span { color: var(--muted); white-space: nowrap; }
+.rail-facts b { font: 600 10.5px var(--mono); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-title { font: 600 9.5px/1.4 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 20px 6px 7px; }
+.rail-item {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  display: block; width: 100%; text-align: left; font-family: var(--sans);
+  color: var(--ink-2); padding: 7px 10px; margin: 1px 0;
+  border-left: 2px solid transparent; border-radius: 0 7px 7px 0;
+}
+.rail-item b { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.rail-item b .n { font: 9.5px var(--mono); color: var(--muted); }
+.rail-item span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.45; }
+.rail-item:hover { background: rgba(14, 50, 61, 0.05); }
+.rail-item.active { background: rgba(14, 50, 61, 0.075); border-left-color: var(--rust); }
+.rail-item.active b { color: var(--navy); }
+.rail-src { display: flex; flex-direction: column; }
+.rail-src a { font-size: 11px; color: var(--muted); padding: 5px 6px; border-bottom: 1px dashed var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-src a:hover { color: var(--navy); text-decoration: none; }
+.rail-note { margin-top: 18px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.55; }
+
+/* 中栏：结论板 */
+.board { min-width: 0; display: flex; flex-direction: column; }
+.board-head { padding: 24px 34px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 254, 250, 0.72), rgba(255, 254, 250, 0)); }
+.board-head h1 { margin: 8px 0 6px; font-size: clamp(23px, 2.2vw, 30px); line-height: 1.18; letter-spacing: -0.03em; font-weight: 650; max-width: 900px; }
+.board-head .oneliner { margin: 4px 0 12px; max-width: 860px; font-size: 13.5px; color: var(--ink-2); }
+.board-head .chips { margin-top: 2px; }
+.board-scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px 34px 64px; }
+.board-foot { border-top: 1px solid var(--line); background: var(--card); padding: 9px 34px; display: flex; align-items: center; gap: 18px; font-size: 11px; color: var(--muted); flex: none; }
+.board-foot a { color: var(--ink-2); font-weight: 600; }
+.board-foot a:hover { color: var(--navy); }
+
+.tabpanel { display: none; }
+.tabpanel.active { display: block; animation: panel-in 0.22s ease; }
+@keyframes panel-in { from { transform: translateY(5px); } to { transform: none; } }
+
+/* 通用块 */
+.blk, .docblock {
+  background: var(--card); border: 1px solid var(--line); border-radius: 11px;
+  padding: 20px 22px; margin: 0 0 14px; box-shadow: var(--shadow-sm);
+}
+.blk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.blk-head h2 { margin: 3px 0 0; font-size: 16px; letter-spacing: -0.01em; line-height: 1.35; }
+.blk-body > :last-child, .docbody > :last-child { margin-bottom: 0; }
+
+/* 统计条 */
+.stats.compact { margin: 0 0 14px; grid-template-columns: repeat(4, 1fr); }
+.stats.compact .stat { padding: 13px 16px; }
+.stats.compact .stat b { font-size: 22px; }
+
+/* 六问卡片 */
+.q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 10px; }
+.q-card {
+  position: relative; background: #fffef9; border: 1px solid var(--line); border-radius: 9px;
+  padding: 14px 14px 12px; min-height: 150px; display: flex; flex-direction: column;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.q-card::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone, var(--ink)); }
+.q-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.q-grid .q-card:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; }
+.q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.q-idx { font: 600 9.5px/1 var(--mono); color: var(--muted); background: #f1ede1; border-radius: 4px; padding: 3px 5px; }
+.q-label { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
+.q-text { margin: 0; font-size: 12px; line-height: 1.62; color: var(--ink-2); }
+.q-text code { font-size: 10.5px; }
+.q-foot { margin-top: auto; padding-top: 9px; font: 9.5px var(--mono); color: var(--muted); letter-spacing: 0.02em; }
+.q-foot b { font-weight: 600; color: var(--ink-2); }
+
+/* 决策条 */
+.decision-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-top: 12px; }
+.decision-strip div { background: #fbf7ec; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.decision-strip b { font: 600 9.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.decision-strip span { font-size: 11.5px; line-height: 1.5; }
+
+/* 覆盖与缺口 */
+.cov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.cov-cell { border: 1px solid var(--line); border-radius: 8px; padding: 12px 13px; background: #fdfbf4; }
+.cov-cell span { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
+.cov-cell b { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+.cov-cell em { font-style: normal; font-size: 10.5px; color: var(--muted); display: block; margin-top: 2px; }
+
+/* 表格 */
+.tbl-wrap { overflow-x: auto; margin: 6px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+.tbl { width: 100%; border-collapse: collapse; background: var(--card); font-size: 11.5px; line-height: 1.55; }
+.tbl th { text-align: left; background: #f7f3e9; color: var(--muted); font: 600 10px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 11px; border-bottom: 1px solid var(--line); vertical-align: bottom; white-space: nowrap; }
+.tbl td { padding: 8px 11px; border-bottom: 1px solid #efeadf; vertical-align: top; color: var(--ink-2); }
+.tbl td.nw { white-space: nowrap; }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl tbody tr:hover td { background: #fcfbf5; }
+.tbl code { font-size: 10px; padding: 1px 4px; }
+.deficit-tbl td:nth-child(2), .deficit-tbl td:nth-child(3), .deficit-tbl th:nth-child(2), .deficit-tbl th:nth-child(3) { white-space: nowrap; }
+
+/* 正文（decision.md 各节与佐证文档） */
+.sec, .docblock { }
+.sec-head { font-size: 15px; }
+.sec-no { display: inline-block; font: 600 10px/1 var(--mono); color: var(--rust); background: #f7e9e2; border-radius: 4px; padding: 3px 6px; margin-right: 8px; vertical-align: 2px; }
+.doc-h { font-size: 12.5px; margin: 18px 0 7px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--navy); letter-spacing: 0.01em; }
+.doc-h:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
+.doc-h + p, .doc-h + ul, .doc-h + ol, .doc-h + .tbl-wrap { margin-top: 6px; }
+.docbody p, .blk-body p { font-size: 13px; color: var(--ink-2); }
+.docbody li, .blk-body li { font-size: 12.5px; line-height: 1.62; color: var(--ink-2); margin: 2px 0; }
+.docbody ul, .blk-body ul, .docbody ol, .blk-body ol { margin: 6px 0 10px; padding-left: 19px; }
+.docbody code, .blk-body code { font-size: 10.5px; }
+.docbody h4, .blk-body h4 { font-size: 12px; margin: 14px 0 5px; color: var(--ink); }
+blockquote.note {
+  margin: 10px 0; padding: 10px 13px; border-left: 3px solid var(--amber);
+  background: #fbf6e9; border-radius: 0 7px 7px 0; color: #4a4331;
+}
+blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; }
+.codefig { margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.codefig figcaption { font: 600 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: #f7f3e9; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.codefig pre { margin: 0; padding: 12px 14px; overflow: auto; font-size: 11px; line-height: 1.55; background: #fbfaf6; color: #33403a; }
+.mermaid-src { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ============================== 右栏：证据 ============================== */
+
+.inspector { background: #f7f4ea; border-left: 1px solid var(--line); overflow: auto; padding: 18px 16px 40px; }
+.ins-title { font: 600 9.5px/1.4 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 20px 2px 7px; }
+.ins-title:first-child { margin-top: 0; }
+.ins-block { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 7px; }
+.ins-block span { display: block; font: 10px var(--mono); letter-spacing: 0.02em; color: var(--muted); margin-bottom: 2px; }
+.ins-block b { display: block; font-size: 12px; font-weight: 600; line-height: 1.5; }
+.ins-block b code { font-size: 10px; }
+.deficit { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deficit li { background: var(--card); border: 1px solid var(--line); border-left: 2px solid var(--amber); border-radius: 0 7px 7px 0; padding: 8px 10px; }
+.deficit li span { display: block; font-size: 11px; line-height: 1.5; color: var(--ink-2); }
+.deficit li em { display: block; font-style: normal; font: 9.5px var(--mono); color: var(--muted); margin-top: 3px; }
+.ins-note { margin-top: 18px; padding: 10px 11px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
+.ins-src { display: grid; gap: 1px; }
+.ins-src a { font-size: 11px; color: var(--ink-2); padding: 4px 2px; border-bottom: 1px dashed var(--line); display: flex; justify-content: space-between; gap: 8px; }
+.ins-src a:hover { color: var(--navy); text-decoration: none; }
+.ins-src a::after { content: "↗"; color: var(--muted); }
+.ins-src a:hover::after { color: var(--navy); }
+
+/* 印章 */
+.seal-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.seal {
+  position: relative; width: 168px; height: 168px; border-radius: 50%;
+  display: grid; place-items: center; border: 1px solid var(--line-strong);
+  background: repeating-radial-gradient(circle at 50% 50%, #fbf8ee 0 12px, #f6f2e5 12px 13px);
+}
+.seal::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px dashed var(--line-strong); }
+.seal-in {
+  position: relative; width: 126px; height: 126px; border-radius: 50%;
+  background: var(--card); box-shadow: 0 6px 18px rgba(19, 31, 25, 0.1);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+}
+.seal-grade { font-size: 56px; font-weight: 650; line-height: 1; color: var(--navy); letter-spacing: -0.04em; }
+.seal-cap { font: 600 9px/1.5 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.seal-note { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.5; }
+.seal-note b { color: var(--rust); font-weight: 600; }
+.seal.mini { width: 86px; height: 86px; }
+.seal.mini::before { inset: 5px; }
+.seal.mini .seal-in { width: 64px; height: 64px; }
+.seal.mini .seal-grade { font-size: 27px; }
+.seal.mini .seal-cap { font-size: 7px; letter-spacing: 0.1em; }
+
+/* ============================== 响应式 ============================== */
+
+@media (max-width: 1240px) {
+  .shell { grid-template-columns: 204px minmax(0, 1fr) 258px; }
+  .board-head, .board-scroll { padding-left: 26px; padding-right: 26px; }
+  .board-foot { padding-left: 26px; padding-right: 26px; }
+}
+@media (max-width: 1080px) {
+  .shell { grid-template-columns: 196px minmax(0, 1fr); }
+  .inspector { display: none; }
+  .case-id span { max-width: 170px; }
+}
+@media (max-width: 980px) {
+  .case-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .notes { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  body.caseview { overflow: auto; }
+  .appbar { gap: 10px; padding: 0 12px; }
+  .case-id { display: none; }
+  .tabbar { margin: 0; }
+  .app-act a:first-child { display: none; }
+  .shell { display: block; height: auto; }
+  .rail { display: none; }
+  .board-head { padding: 18px 18px 12px; }
+  .board-scroll { overflow: visible; padding: 14px 18px 40px; }
+  .board-foot { padding: 8px 18px; }
+  .q-grid { grid-template-columns: 1fr; }
+  .seal-wrap { display: none; }
+}
+@media (max-width: 640px) {
+  .topbar-in, .wrap { padding-left: 16px; padding-right: 16px; }
+  .top-id, .top-actions .ghost-btn { display: none; }
+  .appbar { gap: 8px; }
+  .appbar .brand span:last-child { display: none; }
+  .app-act { display: none; }
+  .tabbar { flex: 1; }
+  .stats.compact { grid-template-columns: repeat(2, 1fr); }
+  .index-hero { padding-top: 34px; }
+  .stats { gap: 0; border-radius: 10px; }
+  .stat { padding: 12px 13px; }
+  .stat b { font-size: 21px; }
+  .board-head h1 { font-size: 22px; }
+  .tab { padding: 0 9px; font-size: 12px; }
+  .tab .n { display: none; }
+  .blk, .docblock { padding: 15px 14px; }
+  .tbl { font-size: 11px; }
+}
+
+/* ============================== 打印 ============================== */
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; }
+  body.caseview { overflow: visible; }
+  .appbar, .rail, .inspector, .board-foot, .print-btn, .ghost-btn, .top-actions { display: none !important; }
+  .shell { display: block; height: auto; }
+  .board { display: block; }
+  .board-head { border: 0; padding: 0 0 12px; }
+  .board-scroll { overflow: visible; height: auto; padding: 0; }
+  .tabpanel { display: block !important; }
+  .tabpanel + .tabpanel { margin-top: 22px; padding-top: 16px; border-top: 2px solid #111; }
+  .blk, .docblock, .q-card { box-shadow: none; break-inside: avoid-page; }
+  .q-card { min-height: 0; }
+  a { color: #111; text-decoration: none; }
+  .tbl th { background: #eee; }
+  .seal { break-inside: avoid; }
 }</style>
 </head>
-<body>
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例结论库</span></a>
-    <span class="top-id">k8s-admission</span>
-    <div class="top-actions no-print">
-      <a class="ghost-btn" href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision.md">源文件 ↗</a>
-      <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
-    </div>
+<body class="caseview">
+<header class="appbar">
+  <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例工作台</span></a>
+  <div class="case-id"><b>k8s-admission</b><span>Which container escapes does the admission PEP block?</span></div>
+  <nav class="tabbar no-print" role="tablist"><button class="tab active" data-tab="decision" type="button">决策<span class="n">8</span></button><button class="tab" data-tab="tradeoff" type="button">权衡</button><button class="tab" data-tab="bypass" type="button">旁路</button><button class="tab" data-tab="governance" type="button">治理</button><button class="tab" data-tab="evidence" type="button">证据</button><button class="tab" data-tab="source" type="button">原文<span class="n">5</span></button></nav>
+  <div class="app-act no-print">
+    <a href="index.html">全部案例</a>
+    <a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision.md">源文件 ↗</a>
+    <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
   </div>
 </header>
-<main class="wrap">
-  <section class="hero">
-    <div>
-      <div class="eyebrow"><span class="pulse"></span>安全架构评审 · 结论等级 A · 理论最高档 · 未实机验证</div>
-      <h1>Which container escapes does the admission PEP block?</h1>
-      
-      <div class="chips"><span class="chip">claim <b>conditional</b></span><span class="chip">decision <b>go-with-controls</b></span><span class="chip">覆盖 <b>6/18</b></span><span class="chip">缺口 <b>3</b></span><span class="chip">选项 <b>3</b></span></div>
-    </div>
-    <aside class="seal-wrap" aria-label="结论等级">
-      <div class="seal">
-        <div class="seal-in">
-          <div class="seal-grade">A</div>
-          <div class="seal-cap">结论等级</div>
-        </div>
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-sum">
+      <div class="rail-seal"><div class="seal mini"><div class="seal-in"><div class="seal-grade">A</div><div class="seal-cap">等级</div></div></div></div>
+      <div class="rail-facts">
+        <div><span>claim</span><b>conditional</b></div>
+        <div><span>decision</span><b>go-with-controls</b></div>
+        <div><span>覆盖</span><b>6/18</b></div>
+        <div><span>缺口</span><b>3</b></div>
       </div>
-      <div class="seal-note"><b>未实机验证</b> · 理论最高档</div>
-    </aside>
-  </section>
-
-  <section class="stats"><div class="stat "><b>6</b><span>已建模攻击路径（共 18）</span></div><div class="stat alert"><b>0</b><span>实机验证证据</span></div><div class="stat alert"><b>3</b><span>未覆盖缺口</span></div><div class="stat "><b>3</b><span>对比选项</span></div></section>
-
-  <section>
-    <div class="section-head">
-      <div><span class="kicker">安全六问</span><h2>一页里能查到的结论</h2></div>
-      <div class="hint">每个字段都来自 decision.md 的头部或 §0，不做二次概括。右列计数来自 meta.json。</div>
     </div>
-    <div class="q-grid"><article class="q-card" style="--tone:var(--tone-green)"><div class="q-head"><span class="q-idx">01</span><span class="q-label">决策</span></div><p class="q-text">只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。未实机验证，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-blue)"><div class="q-head"><span class="q-idx">02</span><span class="q-label">信任根</span></div><p class="q-text">安全押在所有 Pod 经准入链、策略由 GitOps 锁定；被绕过（静态 Pod/直连 etcd）即全盘失效。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-rust)"><div class="q-head"><span class="q-idx">03</span><span class="q-label">最大风险点</span></div><p class="q-text">未覆盖运行时字段、镜像供应链与台账腐化可能绕过准入。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-amber)"><div class="q-head"><span class="q-idx">04</span><span class="q-label">挡不住怎么办</span></div><p class="q-text">12 条未建模靠运行时检测、镜像签名、漂移告警兜底（E0/E1）；sre-runtime 接受（H-5），2027-03-31 前补齐（E2）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-violet)"><div class="q-head"><span class="q-idx">05</span><span class="q-label">什么会推翻</span></div><p class="q-text">准入可被绕过或承担控制被证伪 → 降 unknown。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">06</span><span class="q-label">兜得住吗</span></div><p class="q-text">豁免滥用与误伤靠台账双签 + staging 误拒演练 + 回滚 Warn 兜底（E0/E1，未演练）；归因靠 C10 台账/审计事件（F11，E-5 待采）；单起损失与赔付来源未量化（deficit ②）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">07</span><span class="q-label">能不能上</span></div><p class="q-text">台账、演练、培训未补齐则降试点。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-navy)"><div class="q-head"><span class="q-idx">08</span><span class="q-label">结论状态</span></div><p class="q-text">有证据 · 条件性</p><div class="q-foot">source · <b>meta.json</b></div></article></div>
-    
-  </section>
-
-  <article class="doc"><section class="sec"><h2><span class="sec-no">1</span>选型：为什么是 O2</h2><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
-  O0[&quot;O0 现状：无强制准入&quot;] --&gt;|&quot;kill：HC1 / HC4 不满足&quot;| X0[&quot;淘汰&quot;]
-  O1[&quot;O1 最小闭环：只拒 6 条 modeled&quot;] --&gt;|&quot;score 3.30 · HC1 / HC2 / HC4 不满足&quot;| X1[&quot;淘汰&quot;]
-  O2[&quot;O2 准入 + 运行时不变量 + 例外台账&quot;] --&gt;|&quot;score 3.60 · HC1–HC4 通过（HC2 条件）&quot;| PICK[&quot;选定 O2&quot;]</code></pre></figure><p>O1 加权分高于 O0，但两者都被硬约束淘汰：O0 无强制拒绝且覆盖未测量；O1 放 12 条 unmodeled 无台账、无例外流程。O2 是唯一四项全满足的选项，加权排序在成本权重上调时翻转，故门槛而非分数定案（<code>decision-matrix.md</code> §1/§3–§5）。</p></section><section class="sec"><h2><span class="sec-no">2</span>方案与信任边界</h2><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+    <div class="rail-title">阅读路径</div>
+    <button class="rail-item active" data-goto="decision" type="button"><b>决策</b><span>六问、结论条、场景</span></button><button class="rail-item" data-goto="tradeoff" type="button"><b>权衡</b><span>决策矩阵、取舍、敏感性</span></button><button class="rail-item" data-goto="bypass" type="button"><b>旁路</b><span>三道门、滥用路径、反例</span></button><button class="rail-item" data-goto="governance" type="button"><b>治理</b><span>运营线、治理线、退出卡</span></button><button class="rail-item" data-goto="evidence" type="button"><b>证据</b><span>覆盖、缺口、假设、锚点</span></button><button class="rail-item" data-goto="source" type="button"><b>原文</b><span>decision.md 逐节全文</span></button>
+    <div class="rail-title">源文件</div>
+    <div class="rail-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision.md">decision.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/tradeoff.md">tradeoff.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision-matrix.md">decision-matrix.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/lanes/ops.md">lanes/ops.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/lanes/governance.md">lanes/governance.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/meta.json">meta.json</a></div>
+    <div class="rail-note">结论以 decision.md 为准；本页只做排版，不改写、不补结论。数字来自 meta.json。</div>
+  </aside>
+  <main class="board">
+    <div class="board-head"><div class="eyebrow"><span class="pulse"></span>安全架构评审 · 结论等级 A · 理论最高档 · 未实机验证</div><h1>Which container escapes does the admission PEP block?</h1><p class="oneliner">只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。未实机验证，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。</p><div class="chips"><span class="chip">claim <b>conditional</b></span><span class="chip">decision <b>go-with-controls</b></span><span class="chip">覆盖 <b>6/18</b></span><span class="chip">缺口 <b>3</b></span><span class="chip">选项 <b>3</b></span></div></div>
+    <div class="board-scroll" id="board-scroll">
+      <section class="tabpanel active" id="panel-decision" data-panel="decision"><section class="blk"><div class="blk-head"><div><span class="kicker">安全六问</span><h2>一页能查到的判断</h2></div><span class="hint">头部 / §0 / meta.json</span></div><div class="stats compact"><div class="stat "><b>6/18</b><span>已建模攻击路径</span></div><div class="stat alert"><b>0</b><span>实机验证证据</span></div><div class="stat alert"><b>3</b><span>未关闭缺口</span></div><div class="stat "><b>3</b><span>对比选项</span></div></div><div class="q-grid"><article class="q-card" style="--tone:var(--tone-green)"><div class="q-head"><span class="q-idx">01</span><span class="q-label">决策</span></div><p class="q-text">只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。未实机验证，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-blue)"><div class="q-head"><span class="q-idx">02</span><span class="q-label">信任根</span></div><p class="q-text">安全押在所有 Pod 经准入链、策略由 GitOps 锁定；被绕过（静态 Pod/直连 etcd）即全盘失效。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-rust)"><div class="q-head"><span class="q-idx">03</span><span class="q-label">最大风险点</span></div><p class="q-text">未覆盖运行时字段、镜像供应链与台账腐化可能绕过准入。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-amber)"><div class="q-head"><span class="q-idx">04</span><span class="q-label">挡不住怎么办</span></div><p class="q-text">12 条未建模靠运行时检测、镜像签名、漂移告警兜底（E0/E1）；sre-runtime 接受（H-5），2027-03-31 前补齐（E2）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-violet)"><div class="q-head"><span class="q-idx">05</span><span class="q-label">什么会推翻</span></div><p class="q-text">准入可被绕过或承担控制被证伪 → 降 unknown。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">06</span><span class="q-label">兜得住吗</span></div><p class="q-text">豁免滥用与误伤靠台账双签 + staging 误拒演练 + 回滚 Warn 兜底（E0/E1，未演练）；归因靠 C10 台账/审计事件（F11，E-5 待采）；单起损失与赔付来源未量化（deficit ②）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">07</span><span class="q-label">能不能上</span></div><p class="q-text">台账、演练、培训未补齐则降试点。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-navy)"><div class="q-head"><span class="q-idx">08</span><span class="q-label">结论状态</span></div><p class="q-text">有证据 · 条件性</p><div class="q-foot">source · <b>meta.json</b></div></article></div></section></section><section class="tabpanel" id="panel-tradeoff" data-panel="tradeoff"><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">2</span>方案与信任边界</h2></div></div><div class="blk-body"><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
   subgraph B1[&quot;信任边界 B1：提交侧 → 平台控制面&quot;]
     C1[&quot;C1 kube-apiserver（PEP）&quot;]
     C2[&quot;C2 ValidatingAdmissionPolicy（PDP）&quot;]
@@ -288,16 +476,56 @@ pre.mermaid-src{background:#f7f3e9;border:1px dashed var(--line-strong);border-r
   C2 --&gt;|&quot;F5 判定&quot;| C1
   C1 --&gt;|&quot;F7 持久化 / 调度&quot;| C5[&quot;C5 kubelet / CRI&quot;]
   C5 --&gt;|&quot;F8 创建容器&quot;| C6[&quot;C6 受保护资源：运行时 / 内核&quot;]
-  C2 -.-&gt;|&quot;F11 决策事件&quot;| C10[&quot;C10 审计 + 例外台账&quot;]</code></pre></figure><ul><li>一句话：PEP 在 B1 上拦 Pod 创建/更新，交 PDP 判 6 个声明字段并 fail-closed；12 条 unmodeled 由 C6/C7/C8/C9 的运行期、网络、供应链、身份控制兜底。</li><li><strong>信任根</strong>：所有 Pod 必过 C1 准入、策略由 C4 GitOps 锁定；静态 Pod 或直连 etcd 绕过即全盘失效。</li><li>省略：<code>F10</code>、<code>B2/B3/B4</code> 及完整组件表、边界表、「图元素 → 模型 → 定理/PO → 证据」映射见证书 §3.1–§3.4。</li></ul></section><section class="sec"><h2><span class="sec-no">3</span>门禁与风险</h2><blockquote class="note"><p>P1 ❌ 组织治理 · P2 ⚠️ 平台版本 · P3 ⚠️ 身份凭证 · P4 ⚠️ 网络部署 · P5 ⚠️ 数据合规 · P6 ❌ 运维可观测 · P7 ❌ 人员能力</p></blockquote><div class="tbl-wrap"><table class="tbl"><thead><tr><th>未关闭项</th><th>Owner</th><th>关闭日期</th><th>未关闭的后果</th></tr></thead><tbody><tr><td>P1 例外台账 + 双签 + ≤90 天清理（deficit ①）</td><td>platform-security</td><td>2026-12-18</td><td>HC1 不满足，不得上线</td></tr><tr><td>P6 误拒/回滚演练（HC2）</td><td>sre-runtime</td><td>2026-12-18</td><td>降 <code>pilot</code></td></tr><tr><td>P7 手册、例外流程与培训</td><td>platform-security</td><td>2026-12-18</td><td>团队绕过流程</td></tr><tr><td>12 条承担控制证据仅 E0/E1（deficit ②）</td><td>sre-runtime</td><td>2027-03-31</td><td>保持 <code>conditional</code>，不得声称实现级验证通过；关键假设缺 E2 即 S5 未满足</td></tr><tr><td>无 I≥I2 非作者评审（deficit ③，当前自证 I1）</td><td>security-architecture-review</td><td>2027-06-30</td><td>不满足实现级验证的 S6；理论档不设独立评审门槛，自证允许但 I1 已如实披露</td></tr></tbody></table></div><p><strong>净收益：正</strong> —— top 威胁 U1（privileged/hostPath 逃逸）在 O0 放行、本方案由 6 条 modeled 策略拒绝；U2–U5 与 12 条 unmodeled 不变现状、登记为承担缺口；目标达成部分达成（§4 G-1–G-5）；结构性不可达无（EX-3 属不覆盖）。支撑 go-with-controls（§13.2）。</p><p><strong>Top 残余风险</strong>（逐项兜底、Owner 与复审见证书 §12）：准入链可被静态 Pod/直写 etcd 绕过、12 条承担控制的证据停在 E0/E1、strict 策略误伤关键组件。</p></section><section class="sec"><h2><span class="sec-no">4</span>证据索引</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>你想确认</th><th>去看</th></tr></thead><tbody><tr><td>证明强度与五类义务</td><td>证书 §1、§8</td></tr><tr><td>假设、证据等级与现行条件</td><td>证书 §5、§7、§11</td></tr><tr><td>覆盖了哪些攻击面、反例试过什么</td><td>证书 §9、§10</td></tr><tr><td>净收益与目标达成（正/零/负、达成/部分达成/未达成/不在范围、结构性不可达三分法）</td><td>证书 §13.2</td></tr><tr><td>距 S 还差哪些验收项（7 项）</td><td>证书 §13.1（S1/S4/S5/S6/S7/S8/S9 逐项状态与证据指针）</td></tr><tr><td>实施与运维风险、复审条件</td><td>证书 §12、§14</td></tr><tr><td>选型过程、打分与取舍</td><td><code>decision-matrix.md</code>、<code>tradeoff.md</code></td></tr></tbody></table></div></section><section class="sec"><h2><span class="sec-no">5</span>落地与下一步</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>事项</th><th>内容</th><th>Owner</th></tr></thead><tbody><tr><td>改动点</td><td>VAP strict 策略 + binding；例外台账模板；运行时审计规则</td><td>platform-security</td></tr><tr><td>接口与依赖</td><td>kube-apiserver + ValidatingAdmissionPolicy（钉版本）、GitOps 策略源、审计管道</td><td>platform-security</td></tr><tr><td>上线顺序</td><td>staging dry-run → 2 staging + 1 非关键生产灰度 → 全量；先 <code>Warn</code> 后 <code>Enforce</code></td><td>sre-runtime</td></tr><tr><td>回滚与观测</td><td>binding 降 <code>Warn</code> → 观察一个发布周期 → 移除；观测拒绝率、P99 延迟、台账超期数、误拒数</td><td>sre-runtime</td></tr><tr><td>验证命令</td><td><code>python3 scripts/check_case.py --case examples/k8s-admission</code>；<code>python3 scripts/coverage.py --check</code></td><td>platform-security</td></tr></tbody></table></div><p>有效至 <code>2027-06-30</code>（或首次审计后，以先到者为准）；模型、前置条件或覆盖清单任一变化即重跑并更新本页与 meta.json。本页是决策报告，不是系统安全的证明。</p></section>
-  </article>
-
-  <footer class="foot">
-    <span>本页由 <code>scripts/render_case_report.py</code> 从 decision.md + meta.json 生成，结论以源文件为准。</span>
-    <span>评审结论不是渗透测试、代码审计或认证结论；模型未与实现绑定。</span>
-    <span class="grow"></span>
-    <span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/README.md">README</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/assumptions.md">assumptions.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/proof-certificate.md">proof-certificate.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/meta.json">meta.json</a></span>
-  </footer>
-  <nav class="foot"><a href="index.html">← 全部案例</a><a href="coding-agent-merge.html">上一案例 · 编码 Agent 能否直接合并与部署：生成内容与执行权必须分离吗？</a><a href="mcp-delegation-grant.html">下一案例 · MCP 委托授权边界评审</a><span class="grow"></span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision.md">源文件 decision.md ↗</a></nav>
-</main>
+  C2 -.-&gt;|&quot;F11 决策事件&quot;| C10[&quot;C10 审计 + 例外台账&quot;]</code></pre></figure><ul><li>一句话：PEP 在 B1 上拦 Pod 创建/更新，交 PDP 判 6 个声明字段并 fail-closed；12 条 unmodeled 由 C6/C7/C8/C9 的运行期、网络、供应链、身份控制兜底。</li><li><strong>信任根</strong>：所有 Pod 必过 C1 准入、策略由 C4 GitOps 锁定；静态 Pod 或直连 etcd 绕过即全盘失效。</li><li>省略：<code>F10</code>、<code>B2/B3/B4</code> 及完整组件表、边界表、「图元素 → 模型 → 定理/PO → 证据」映射见证书 §3.1–§3.4。</li></ul></div></section><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · decision-matrix.md</span><h2>决策矩阵 · 权重、评分与敏感性</h2></div></div><div class="docbody"><p>硬约束先行：先判定 HC1–HC4，再对通过门槛的选项做加权评分。O0 也必须评分并显式计入成本，不做“免费基线”。</p><h3 class="doc-h">1. 硬约束（Gate，先于评分）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>编号</th><th>硬约束（不可谈判）</th><th>来源</th><th>O0</th><th>O1</th><th>O2</th></tr></thead><tbody><tr><td class="nw">HC1</td><td>生产命名空间中 6 条 modeled 向量必须由准入层强制拒绝；12 条 unmodeled 向量必须逐条登记承担控制、Owner 与复审日期</td><td><code>decision-brief.md</code> §2 合规约束</td><td>✗ 无强制拒绝，仅人工评审</td><td>✗ 只拒绝 6 条，12 条无台账</td><td>✓ 依赖 P1/P6，见证书 §2</td></tr><tr><td class="nw">HC2</td><td>可用性：staging 误拒演练完成、例外流程可修正误拒，关键平台组件不因策略不可用</td><td><code>decision-brief.md</code> §4 成功标准</td><td>✓ 不改变现状</td><td>✗ 无例外流程与演练</td><td>✓ 条件：P6 在 2026-12-18 前完成</td></tr><tr><td class="nw">HC3</td><td>预算与窗口：≤10 人日、不新增托管控制面组件、2026-12-18 变更冻结前可交付</td><td><code>decision-brief.md</code> §2 预算 / 时间</td><td>✓</td><td>✓ 估算 2–3 人日</td><td>✓ 估算 8–10 人日，复用既有审计管道</td></tr><tr><td class="nw">HC4</td><td>证据可复跑：覆盖数字由 <code>coverage.py --check</code> 复跑；unmodeled 进 out_of_scope；无 Lean 不得越级主张</td><td><code>decision-brief.md</code> §2 证据约束</td><td>✗ 覆盖未测量</td><td>✗ 12 条未登记</td><td>✓ 6/18 可复跑 + out_of_scope 12 条</td></tr></tbody></table></div><p><strong>门槛判定</strong></p><ul><li>O0：淘汰。HC1（无强制拒绝）与 HC4（覆盖未测量、12 条无登记）不满足。</li><li>O1：淘汰。HC1（12 条无承担控制台账）、HC2（无例外流程与误拒演练）、HC4（12 条未登记）不满足。</li><li>O2：唯一四项全满足的选项；HC2 为条件满足，条件是 P6 演练在 2026-12-18 前完成并留证，否则按 <code>decision-brief.md</code> §5 降为 <code>pilot</code>。</li></ul><blockquote class="note"><p>硬约束的严格程度本身是决策设计的一部分：把“12 条未建模是否有承担控制”提升为门槛而非加权项，会直接改变排序。该设计需独立 reviewer 确认（见 <code>review.md</code> RV-1）。</p></blockquote><h3 class="doc-h">2. 选项</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>选项</th><th>一句话</th><th>机制</th><th>选项卡</th></tr></thead><tbody><tr><td class="nw">O0</td><td>维持现状（基线）</td><td>不新增强制 PEP；依赖既有审计告警与人工评审</td><td><code>options/O0-status-quo/option-card.md</code></td></tr><tr><td class="nw">O1</td><td>最小改动</td><td>在既有准入链只加严 6 条 modeled 向量的静态拒绝；不建台账、不做运行期补偿</td><td><code>options/O1-minimal/option-card.md</code></td></tr><tr><td class="nw">O2</td><td>目标架构</td><td>准入拒绝 6 条 modeled + 运行期不变量校验 + 12 条承担控制登记 + 例外台账</td><td><code>options/O2-target/option-card.md</code></td></tr></tbody></table></div><p>三个选项机制不同：O0 无强制 PEP；O1 单一强制点（准入静态拒绝）；O2 准入 + 运行期双控制并引入例外台账这一治理机制。</p><h3 class="doc-h">3. 评分（1–5，5 最优；成本类反向计分）</h3><p>权重：安全强度 30% / 残余风险 20% / 成本 20% / 交付 15% / 可逆性 15%，合计 1.00。</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>标准</th><th>权重</th><th>O0</th><th>O1</th><th>O2</th><th>计分方向</th></tr></thead><tbody><tr><td>S1 安全强度</td><td>0.30</td><td>1</td><td>3</td><td>5</td><td>正向（消除的向量/承担控制越多越高）</td></tr><tr><td>S2 残余风险</td><td>0.20</td><td>1</td><td>2</td><td>4</td><td>正向（残余风险越低越高）</td></tr><tr><td>S3 成本</td><td>0.20</td><td>5</td><td>4</td><td>2</td><td><strong>反向</strong>（6 − 成本等级，成本越高分越低）</td></tr><tr><td>S4 交付</td><td>0.15</td><td>5</td><td>4</td><td>3</td><td>正向（冻结前可交付性越高越高）</td></tr><tr><td>S5 可逆性</td><td>0.15</td><td>5</td><td>4</td><td>3</td><td>正向（type2 内回滚成本越低越高）</td></tr><tr><td><strong>加权总分</strong></td><td>1.00</td><td><strong>3.00</strong></td><td><strong>3.30</strong></td><td><strong>3.60</strong></td><td></td></tr></tbody></table></div><h3>3.1 每分来源</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>标准</th><th>O0</th><th>O1</th><th>O2</th></tr></thead><tbody><tr><td class="nw">S1</td><td>无向量被强制阻断，仅靠人工评审（<code>options/O0</code> §2）</td><td>只阻断 6/18 modeled（清单 v0.1.0），12 条无系统控制</td><td>6 条强制阻断 + 12 条逐条指定承担控制（<code>decision.md</code> 补偿控制表）</td></tr><tr><td class="nw">S2</td><td>12 条 unmodeled 无登记、无证据（<code>assumptions.md</code> H-5 E0）</td><td>残余风险集中在 12 条，且无例外台账（H-6 E0）</td><td>承担控制有 Owner 与台账设计，但证据仅 E0/E1（<code>lanes/evidence.md</code>）</td></tr><tr><td class="nw">S3</td><td>相对增量 0 人日</td><td>估算 2–3 人日（复用 GitOps 与既有准入链；<code>tradeoff.md</code> §3）</td><td>估算 8–10 人日 + 持续 ≤1 人日/月（审计规则、台账、演练）</td></tr><tr><td class="nw">S4</td><td>无需交付，始终“完成”</td><td>冻结前可完成</td><td>依赖 P6 演练与台账，2026-12-18 前时间紧（HC2 条件）</td></tr><tr><td class="nw">S5</td><td>无变更，回滚成本 0</td><td>撤销策略对象即可，但已放行工作负载需重建</td><td>需同时回退策略、运行期检测规则与台账，属 type2（<code>decision-brief.md</code> §3）</td></tr></tbody></table></div><h3 class="doc-h">4. 敏感性分析（±10%）</h3><p>权重扰动（保持合计 1.00，从其它标准挪 0.10）：</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>场景</th><th>权重变化</th><th>O0</th><th>O1</th><th>O2</th><th>排序</th></tr></thead><tbody><tr><td>A：安全权重上调</td><td>S1 0.40 / S3 0.10</td><td>2.60</td><td>3.20</td><td>3.90</td><td>O2 &gt; O1 &gt; O0</td></tr><tr><td>B：成本权重上调</td><td>S3 0.30 / S1 0.20</td><td>3.40</td><td>3.40</td><td>3.30</td><td>O0 = O1 &gt; O2（翻转）</td></tr><tr><td>C：残余风险权重上调</td><td>S2 0.30 / S1 0.20</td><td>3.00</td><td>3.20</td><td>3.50</td><td>O2 &gt; O1 &gt; O0</td></tr></tbody></table></div><p>分数扰动：</p><ul><li>O2 的 S4 由 3 降为 2：加权 3.45，仍第一。</li><li>O2 的 S1 由 5 降为 4 且 S3 由 2 降为 1（成本估算上浮且需新增组件）：加权 3.10，降到第三，O1 第一。</li></ul><p>结论：加权排序<strong>不稳定</strong>——成本权重上调或 O2 成本估算上浮时排序翻转。因此本决策不依赖加权分单独成立，而以 HC 门槛为准；同时必须持续复核 HC1 的严格性与 O2 成本估算（见 §6 翻转条件）。</p><h3 class="doc-h">5. Dominance 与被淘汰项</h3><ul><li>O2 是否支配 O1：<strong>否</strong>。O2 在 S1（5&gt;3）、S2（4&gt;2）更好，但 S3（2&lt;4）、S4（3&lt;4）、S5（3&lt;4）更差，构成 Pareto 非支配关系。</li><li>O0 为何不能直接淘汰：它是有成本的基线（暴露 6 条 modeled 配置、12 条无登记），必须显式评分并说明“维持现状的代价”，否则无法解释为何现在决策。</li><li>淘汰依据：O0 与 O1 不是被分数淘汰，而是被 HC1/HC2/HC4 门槛淘汰。若门槛被放宽，O1 可回到候选（见 §6）。</li></ul><h3 class="doc-h">6. 翻转条件（任一出现即重新决策）</h3><ul><li>FC-1：组织重新定义 HC1（接受 12 条 unmodeled 无承担控制台账即可上线）→ 场景 B 排序生效，O1 可能反超，应重新比较。</li><li>FC-2：O2 成本估算超过 15 人日或需新增托管组件 → O2 的 S3=1、S4=2，加权 3.10 &lt; O1 3.30，转 O1 pilot。</li><li>FC-3：<code>A-ADMISSION-ENFORCED</code>（H-1）被证否，发现绕过准入链路径 → O1/O2 对 6 条 modeled 的阻断同时失效，暂停上线并重新建模。</li><li>FC-4：staging 演练显示关键平台组件误拒且无法通过例外台账消除 → HC2 不满足，O2 降 <code>pilot</code>。</li></ul><h3 class="doc-h">7. 与 G1 门槛的对应</h3><ul><li>[x] 选项 ≥3 且含 O0 与两个机制不同项（无强制 PEP / 准入静态 / 准入 + 运行期 + 台账）</li><li>[x] 选项卡五要素齐全（收益 / 成本 / 前置条件 / 证据 / 残余风险）</li><li>[x] 权重与评分可追溯（§3.1 每分来源）</li><li>[x] 敏感性分析完成（§4 ±10% 与分数扰动）</li><li>[x] 结论写入 <code>decision.md</code> 与 <code>meta.json</code></li></ul></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · tradeoff.md</span><h2>取舍论证 · 收益、成本与机会成本</h2></div></div><div class="docbody"><h3 class="doc-h">1. 五个取舍问题</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>取舍问题</th><th>选择</th><th>被放弃的收益</th><th>兜底方式</th><th>若兜底失效的后果</th></tr></thead><tbody><tr><td class="nw">Q1</td><td>严格准入 vs 发布速度</td><td>选严格准入（6 条 modeled 强制拒绝）</td><td>研发不能再提交 privileged/host* 配置，需改用平台模板，发布多一步校验</td><td>平台命名空间模板 + 例外台账（双签、≤90 天）</td><td>例外滥用会重新打开 6 条 modeled 向量，残余风险 RR-3 升级</td></tr><tr><td class="nw">Q2</td><td>集中控制 vs 团队自治</td><td>选集中控制（GitOps 策略源 + 平台安全审批）</td><td>业务团队失去自定义 securityContext 的自由</td><td>例外流程 + 每季度豁免复核</td><td>团队绕过流程手工提 PR，策略漂移未被发现（H-7 失效）</td></tr><tr><td class="nw">Q3</td><td>模型覆盖 vs 交付期限</td><td>接受 6/18 模型覆盖，不为凑覆盖拖延交付</td><td>12 条 unmodeled 无法进入模型内证明</td><td>逐条登记承担控制 + 运行期检测 + 审计</td><td>承担控制证据停在 E0/E1，12 条实际风险高于声明（RR-2）</td></tr><tr><td class="nw">Q4</td><td>控制强度 vs 可用性</td><td>选“拒绝 + fail-closed”，但保留台账化例外</td><td>误拒可能阻塞发布或平台组件升级</td><td>staging 误拒演练 + 回滚步骤 + 关键组件命名空间例外</td><td>误拒关键组件导致发布中断或控制面不可用（RR-4）</td></tr><tr><td class="nw">Q5</td><td>一次性加固 vs 持续运维成本</td><td>选一次性加固 + 有界持续运维（≤1 人日/月）</td><td>长期只能维持低强度运行期检测，不做全面行为建模</td><td>季度审计 + 台账过期清理 + 证据升级到 E2</td><td>运维投入不足导致检测规则腐化（RR-2）</td></tr></tbody></table></div><h3 class="doc-h">2. 安全收益量化</h3><ul><li>本方案覆盖的向量：<code>6/18</code>（来源 <code>python3 scripts/coverage.py --case examples/k8s-admission</code>；向量文件 <code>assets/vectors/k8s-escape.yaml</code> v0.1.0）。这是该清单口径，不是系统整体安全比例。</li><li>主要收益：把 T1/T2 通过 Pod spec 声明 <code>privileged</code>、<code>hostIPC</code>、<code>hostPID</code>、<code>hostNetwork</code>、<code>hostPathRoot</code>、<code>runAsRoot</code> 取得节点级能力的路径，从“可能”变为准入层强制拒绝；对应资产库模型命题 <code>strict_blocks_all_modeled_vectors</code>（资产库定理，仅覆盖 6 条 modeled，不绑定本集群）。</li><li>禁止该 6 类配置后，攻击者要逃逸必须转向 12 条 unmodeled 向量（能力集合、运行时行为、供应链等），这些路径已逐条指定承担控制，但当前证据 E0/E1，不能算作“已消除”。</li><li>未覆盖收益：内核 0day、镜像供应链投毒、凭据外泄横向移动不在本方案范围内（见 <code>threat-model.md</code> §7）。</li></ul><h3 class="doc-h">3. 成本量级</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>成本项</th><th>量级</th><th>来源/口径</th><th>一次性/持续</th></tr></thead><tbody><tr><td>工程实现</td><td>8–10 人日（估算）</td><td>策略对象编写 2 人日 + 审计规则 2 人日 + 台账流程 2 人日 + staging 演练 2–4 人日；按 2 名平台工程师折算</td><td>一次性</td></tr><tr><td>运行延迟</td><td>目标 P99 ≤ 50ms 增量（待压测，非实测）</td><td>准入求值为本地策略对象，无外部调用；实际数值需 staging 压测确认，未测前不写入结论</td><td>持续</td></tr><tr><td>运维负担</td><td>≤1 人日/月（台账复核 + 告警处置）</td><td>例外条目预估 &lt;20 条；季度复审</td><td>持续</td></tr><tr><td>培训与推广</td><td>2 人日（估算）</td><td>平台模板发布会 + 手册评审</td><td>一次性</td></tr></tbody></table></div><blockquote class="note"><p>无来源的成本数字未用于评分；表中“估算”仅用于 <code>decision-matrix.md</code> §3 的 S3，不作为承诺。</p></blockquote><h3 class="doc-h">4. 机会成本</h3><ul><li>做本决策，团队本季度放弃的其它工作：一项日志脱敏改造（约 5 人日）被推迟到下一季度。</li><li>若三个月后再做，代价变化：例外台账与审计规则可复用，但变更窗口过去后需再等一个窗口；期间 12 条 unmodeled 仍无承担控制登记。</li></ul><h3 class="doc-h">5. 兜底与退出策略</h3><ul><li>试点范围：先在 2 个 staging 命名空间 + 1 个非关键生产命名空间（灰度），确认误拒为 0 后再扩到生产。</li><li>观测指标与阈值：准入拒绝率（按策略命中 ID 分布）、准入延迟 P99 增量、例外台账到期未关闭数（阈值 0）、关键平台组件误拒数（阈值 0）。</li><li>回滚条件：出现关键平台组件无法调度、或 apiserver 错误率超过变更前基线、或发现绕过路径。</li><li>回滚步骤：① 将 ValidatingAdmissionPolicyBinding 的 enforcement 降为 <code>Warn</code>（保留审计）→ ② 观察 1 个发布周期 → ③ 若无异常再移除策略对象；④ 台账条目冻结并保留审计导出。</li><li>回滚后保留：审计事件、异常请求样本、回滚操作记录（用于复审与后续重新上线）。</li></ul><h3 class="doc-h">6. 结论</h3><ul><li>净收益判断：正向但<strong>有条件</strong>——6 条 modeled 向量获得强制阻断，12 条 unmodeled 首次有登记与 Owner；条件成立依赖 P1（例外台账）与 P6（误拒演练）在 2026-12-18 前完成，以及承担控制证据从 E0/E1 升到 E2。</li><li>该结论支撑 <code>decision.md</code> 中的 decision：<code>go-with-controls</code>；若条件不成立则降为 <code>pilot</code>。</li></ul></div></article></section><section class="tabpanel" id="panel-bypass" data-panel="bypass"><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · threat-model.md</span><h2>威胁模型 · 滥用路径、反例入口与未覆盖</h2></div></div><div class="docbody"><h3 class="doc-h">4. 滥用路径（Abuse Case）</h3><ol><li><strong>U1</strong>：T1/T2 提交 <code>privileged: true</code> 的 Pod，或组合 <code>hostPID + hostNetwork + hostPath</code>，直接取得节点级控制。</li><li><strong>U2</strong>：借用合法豁免通道绕过准入：给命名空间打 <code>pod-security.kubernetes.io/enforce=privileged</code> 标签、或把自己加进豁免名单（本方案要求豁免必须台账化并双签）。</li><li><strong>U3</strong>：准入之后改变运行态：ephemeral container、resize、运行期改 securityContext，或利用控制器/静态 Pod 路径绕过 apiserver 准入。</li><li><strong>U4</strong>：供应链替换镜像标签，使“准入时校验的镜像”与“实际运行的镜像”不一致。</li><li><strong>U5</strong>：滥用 ServiceAccount 令牌调用 apiserver，或利用 <code>automountServiceAccountToken</code> 默认挂载扩大权限。</li></ol><h3 class="doc-h">5. 向量映射（与 assets/vectors 对齐）</h3><ul><li>向量文件：<code>assets/vectors/k8s-escape.yaml</code>（版本 0.1.0；本 case 不复制其内容，避免双源漂移；哈希由 <code>coverage.py</code> 打印）。</li><li>映射表（<code>modeled_by</code> 必须能在 Lean 模型中找到同名定义或 <code>#check</code>；模型文件 <code>assets/lean/Scenarios/K8sAdmission.lean</code> 属资产库，不是本 case 的证明入口）：</li></ul><div class="tbl-wrap"><table class="tbl"><thead><tr><th>向量 ID</th><th>向量名</th><th>已建模？</th><th>建模位置 / 未建模理由</th></tr></thead><tbody><tr><td>k8s-001</td><td>privileged</td><td>是</td><td><code>EscapeVector.privileged</code> / <code>Pod.privileged</code></td></tr><tr><td>k8s-002</td><td>hostIPC</td><td>是</td><td><code>EscapeVector.hostIPC</code> / <code>Pod.hostIPC</code></td></tr><tr><td>k8s-003</td><td>hostPID</td><td>是</td><td><code>EscapeVector.hostPID</code> / <code>Pod.hostPID</code></td></tr><tr><td>k8s-004</td><td>hostNetwork</td><td>是</td><td><code>EscapeVector.hostNetwork</code> / <code>Pod.hostNetwork</code></td></tr><tr><td>k8s-005</td><td>hostPathRoot</td><td>是</td><td><code>EscapeVector.hostPathRoot</code> / <code>Pod.hostPathRoot</code></td></tr><tr><td>k8s-006</td><td>runAsRoot</td><td>是</td><td><code>EscapeVector.runAsRoot</code> / <code>Pod.runAsRoot</code></td></tr><tr><td>k8s-007</td><td>capabilities</td><td>否</td><td>集合语义与默认值依赖运行时，单个布尔字段无法表达；准入层只能部分判定</td></tr><tr><td>k8s-008</td><td>allowPrivilegeEscalation</td><td>否</td><td>是否可提权取决于镜像内 setuid 文件与文件能力，准入层看不到</td></tr><tr><td>k8s-009</td><td>seccompProfile</td><td>否</td><td>过滤效果取决于 syscall 集合与运行时实现，需要运行时证据</td></tr><tr><td>k8s-010</td><td>appArmorProfile</td><td>否</td><td>依赖节点是否加载对应 profile，属集群状态而非 Pod 字段</td></tr><tr><td>k8s-011</td><td>sysctls</td><td>否</td><td>仅部分命名空间化 sysctl 安全，效果依赖内核版本与节点配置</td></tr><tr><td>k8s-012</td><td>hostPort</td><td>否</td><td>属网络暴露面而非容器逃逸，依赖 CNI 与节点防火墙</td></tr><tr><td>k8s-013</td><td>mountPropagation</td><td>否</td><td>传播语义依赖挂载源与运行时，准入层无法判定最终可见范围</td></tr><tr><td>k8s-014</td><td>procMount</td><td>否</td><td>默认 /proc 掩码由 kubelet 与运行时实现，非纯策略字段</td></tr><tr><td>k8s-015</td><td>ephemeralContainers</td><td>否</td><td>在准入之后通过 resize/调试容器引入，需审计运行时事件</td></tr><tr><td>k8s-016</td><td>serviceAccountToken</td><td>否</td><td>自动挂载令牌带来集群 API 权限，属身份凭据泄露而非容器逃逸</td></tr><tr><td>k8s-017</td><td>imageSupplyChain</td><td>否</td><td>镜像内容与签名无法在准入层证明，需要供应链证据与镜像扫描</td></tr><tr><td>k8s-018</td><td>hostUsers</td><td>否</td><td>用户命名空间默认共享宿主用户，效果依赖内核与运行时支持情况</td></tr></tbody></table></div><h3 class="doc-h">6. 反例尝试入口</h3><ul><li>结构性绕过：组合字段（单字段全 false 但能力/提权仍可逃逸）、命名空间标签豁免、直接创建 Pod 的控制器路径、kubelet 静态 Pod。</li><li>配置型绕过：webhook/VAP <code>failurePolicy=Ignore</code> 时 fail-open、策略对象被 GitOps 之外的手工修改、启动参数关闭准入插件。</li><li>供应链绕过：镜像标签替换、多架构镜像/旁路仓库、签名验证只覆盖部分镜像。</li><li>尝试结果统一写入 <code>proof-certificate.md</code> §10 与 <code>lanes/attack.md</code> §2；失败尝试同样保留。</li></ul><h3 class="doc-h">7. 未覆盖声明</h3><ul><li>明确不覆盖：内核 0day/CVE 利用链、镜像构建环境与供应链投毒溯源、凭据外泄后的横向移动与事件响应、多集群/多地域差异、主机与物理运维、运行时内存取证、读取返回内容/错误码/时序/侧信道。</li><li>由哪个控制承担：12 条 unmodeled 向量由 <code>decision.md</code> “补偿控制”表逐条指定的运行期检测、节点基线、NetworkPolicy、镜像签名、SA 令牌策略、审计承担；每条有 Owner 与证据等级（当前 E0/E1，见 <code>lanes/evidence.md</code>）。</li><li>该控制的证据在哪：<code>lanes/evidence.md</code> §1 与 <code>proof-certificate.md</code> §11；缺 E2 证据的项已登记为 <code>meta.json.deficit</code>。</li></ul></div></article></section><section class="tabpanel" id="panel-governance" data-panel="governance"><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · ops.md</span><h2>运营线 · 探测、告警、退出卡</h2></div></div><div class="docbody"><h3 class="doc-h">1. 上线形态</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>交付物</td><td>① ValidatingAdmissionPolicy + Binding（strict 6 条 modeled）；② 运行时不变量校验规则（审计/巡检 Job）；③ 12 条承担控制登记表；④ 例外台账与审批流程；⑤ 角色手册与模板</td></tr><tr><td>部署范围</td><td>第一阶段：2 个 staging 命名空间 + 1 个非关键生产命名空间（灰度）；第二阶段：生产命名空间（除台账化白名单）</td></tr><tr><td>变更方式</td><td>分批：先 <code>Warn</code>（只审计不拒绝）观察 1 个发布周期，再切 <code>Deny</code>；例外与白名单随批次同步建立</td></tr><tr><td>依赖组件</td><td>kube-apiserver 及其准入链、ValidatingAdmissionPolicy（版本支持）、GitOps 策略仓库、既有审计管道、既有 CNI 与镜像策略组件（不新增托管控制面）</td></tr><tr><td>变更窗口</td><td>2026-12-04 至 2026-12-18（冻结前）；冻结后只允许紧急修复</td></tr><tr><td>责任边界</td><td>platform-security 负责策略与台账；sre-runtime 负责运行期检测；network-security 负责网络策略；supply-chain 负责镜像签名；identity-security 负责 SA 令牌策略</td></tr></tbody></table></div><h3 class="doc-h">2. 七类前置条件（P1–P7）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>编号</th><th>类别</th><th>前置条件</th><th>Owner</th><th>验证方式</th><th>缺失后果</th><th>补齐动作</th></tr></thead><tbody><tr><td class="nw">P1</td><td>组织</td><td>例外审批双签（platform-security + security-architecture-review）与到期清理责任</td><td>platform-security</td><td>审批记录 + 台账抽样</td><td>HC1 不满足，不得上线</td><td>建立台账模板与首轮审批</td></tr><tr><td class="nw">P2</td><td>平台</td><td>集群版本支持 ValidatingAdmissionPolicy；准入链可用；策略对象可 dry-run</td><td>platform-security</td><td>版本命令 + 策略对象 dry-run</td><td>6 条 modeled 无强制点</td><td>升级/切换等价准入组件</td></tr><tr><td class="nw">P3</td><td>身份</td><td>例外申请者身份可审计；SA 令牌不默认挂载、audience/有效期受控</td><td>identity-security</td><td>令牌配置抽查 + 审计事件</td><td>豁免滥用无法归因</td><td>配置 audience 与 automount 关闭</td></tr><tr><td class="nw">P4</td><td>网络</td><td>apiserver 到准入 Webhook/VAP 的连通性与证书；CNI 支持 NetworkPolicy</td><td>network-security</td><td>连通性测试 + NetworkPolicy 演练</td><td>fail-close 导致发布中断</td><td>预置高可用与超时策略</td></tr><tr><td class="nw">P5</td><td>数据</td><td>审计日志留存 ≥180 天、敏感字段脱敏</td><td>platform-security</td><td>日志留存检查 + 抽样</td><td>事后无法复盘逃逸</td><td>调整留存与脱敏规则</td></tr><tr><td class="nw">P6</td><td>运维</td><td>staging 误拒演练与回滚演练完成并留记录</td><td>sre-runtime</td><td>演练记录 + 回滚单</td><td>HC2 不满足，O2 降 pilot</td><td>在冻结前完成演练</td></tr><tr><td class="nw">P7</td><td>人员</td><td>策略手册、例外流程与误报处理培训</td><td>platform-security</td><td>培训记录 + 手册评审</td><td>团队绕过流程</td><td>发布手册与培训</td></tr></tbody></table></div><blockquote class="note"><p>七类缺一即不得上线；在证书 §2 与 <code>decision.md</code> 中同步。当前状态：P1/P6/P7 未完成（见 <code>proof-certificate.md</code> §2），其余为条件满足。</p></blockquote><h3 class="doc-h">3. 可观测性与验收指标</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>指标</th><th>口径</th><th>阈值</th><th>观测位置</th><th>超阈值动作</th></tr></thead><tbody><tr><td>准入拒绝率（按策略 ID）</td><td>每策略每小时拒绝次数 / 总创建请求</td><td>不设硬阈值；突增 3 倍即排查</td><td>准入审计事件</td><td>排查误拒或攻击尝试</td></tr><tr><td>准入延迟 P99 增量</td><td>启用策略前后对比</td><td>≤50ms（目标，待压测确认）</td><td>apiserver 指标</td><td>回退到 Warn 并优化</td></tr><tr><td>例外台账到期未关闭数</td><td>台账中到期日已过且未关闭条目</td><td>0</td><td>台账与审计</td><td>立即关闭或升级审批</td></tr><tr><td>关键平台组件误拒数</td><td>CNI/监控/日志组件创建失败数</td><td>0</td><td>调度与事件</td><td>立即回滚并修正例外</td></tr><tr><td>运行时不变量命中数</td><td>12 条承担控制的检测告警数</td><td>无基线，按周对比</td><td>检测规则/审计</td><td>升级调查</td></tr><tr><td>覆盖声明漂移</td><td><code>coverage.py</code> 输出与本 case meta 差异</td><td>必须一致</td><td>CI 校验</td><td>阻断合并，按 §14 复审</td></tr></tbody></table></div><h3 class="doc-h">4. 回滚</h3><ul><li>触发条件：关键平台组件因策略无法调度；apiserver 错误率超过变更前基线；发现绕过路径；策略对象异常导致大面积拒绝。</li><li>回滚步骤（可直接执行）： 1. 将 ValidatingAdmissionPolicyBinding 的 enforcement 由 <code>Deny</code> 降为 <code>Warn</code>（保留审计，不删除策略对象）。 2. 观察 1 个发布周期，确认误拒归零。 3. 若仍需回退，移除策略对象（由 GitOps 回滚 commit），保留审计与台账。 4. 导出异常请求样本与回滚操作记录，登记到 <code>lanes/evidence.md</code>。</li><li>回滚演练结果：<strong>未演练</strong>（E0，P6）。在完成演练前不得进入 Deny 阶段。</li><li>回滚后如何保留审计证据：审计日志留存 ≥180 天；台账条目冻结；回滚记录纳入复审材料。</li></ul><h3 class="doc-h">5. 成本</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>项</th><th>量级</th><th>来源</th></tr></thead><tbody><tr><td>人日</td><td>8–10 人日（估算）</td><td>策略对象 2 + 审计规则 2 + 台账 2 + 演练 2–4，按 2 名工程师折算</td></tr><tr><td>计算/存储</td><td>可忽略（策略求值本地；审计事件沿用既有管道）</td><td>不新增托管组件</td></tr><tr><td>持续运维</td><td>≤1 人日/月（估算）</td><td>台账复核 + 告警处置，按 &lt;20 条例外估算</td></tr></tbody></table></div><h3 class="doc-h">6. 完成标志</h3><ul><li>[x] 七类前置条件齐全且有 Owner</li><li>[x] 指标阈值可观测</li><li>[ ] 回滚步骤演练过（未演练，E0）</li><li>[x] 成本量级有来源（估算口径已注明）</li><li>[x] 已同步 <code>proof-certificate.md</code> §2</li></ul></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · governance.md</span><h2>治理线 · 决策人、复审、合规</h2></div></div><div class="docbody"><h3 class="doc-h">1. 治理检查点（G0–G4）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>门禁</th><th>检查内容</th><th>状态</th><th>证据</th></tr></thead><tbody><tr><td>G0 问题界定</td><td>决策简报六要素齐全；不做决定也是选项；“6/18 vs 整体安全”口径已写清</td><td>pass</td><td><code>decision-brief.md</code> §0–§7</td></tr><tr><td>G1 方案比较</td><td>≥3 个机制不同选项且含 O0；HC1–HC4 先行；权重可追溯；敏感性分析完成</td><td>pass</td><td><code>decision-matrix.md</code> §1–§4</td></tr><tr><td>G2 证明与证据</td><td>PO 全状态；本 case 无自有 Lean，V1 结论 inconclusive；关键假设 ≥E2 不满足 → 不可声称实现级验证通过（理论档已成立）</td><td>pass（以理论档收口）</td><td><code>proof-certificate.md</code> §8–§11、<code>lanes/logic.md</code></td></tr><tr><td>G3 风险与代价</td><td>残余风险与 deficit 有 Owner/期限；回滚未演练已显式标注</td><td>pass（带 open 项）</td><td>证书 §12 + <code>meta.json.deficit</code></td></tr><tr><td>G4 决策表述</td><td>三维度分离、用语合规、可复述；四方一致</td><td>pass（条件性）</td><td><code>decision.md</code> + 本节 §5</td></tr></tbody></table></div><h3 class="doc-h">2. P1–P7 检查</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>编号</th><th>前置条件类别</th><th>当前状态</th><th>缺口/证据</th></tr></thead><tbody><tr><td class="nw">P1</td><td>组织</td><td>未满足</td><td>例外台账未建立（deficit 1）</td></tr><tr><td class="nw">P2</td><td>平台</td><td>条件满足</td><td>待策略对象 dry-run（E-4）</td></tr><tr><td class="nw">P3</td><td>身份</td><td>条件满足</td><td>待令牌配置抽查（E-4/E-6）</td></tr><tr><td class="nw">P4</td><td>网络</td><td>条件满足</td><td>待连通性测试（E-4）</td></tr><tr><td class="nw">P5</td><td>数据</td><td>条件满足</td><td>待日志留存与脱敏抽样（E-4）</td></tr><tr><td class="nw">P6</td><td>运维</td><td>未满足</td><td>误拒/回滚演练未执行（deficit 1）</td></tr><tr><td class="nw">P7</td><td>人员</td><td>未满足</td><td>手册与培训未完成</td></tr></tbody></table></div><blockquote class="note"><p>七类缺一不得上线。P1/P6/P7 未满足 → 本 case 只能 <code>conditional</code> + <code>go-with-controls</code>，不得写 <code>go</code>。</p></blockquote><h3 class="doc-h">3. 例外台账（机制与检查）</h3><ul><li>台账字段：例外 ID、范围（命名空间/工作负载/字段）、理由、补偿控制、Owner、审批人（双签）、生效日期、到期日期（≤90 天）、关闭证据。</li><li>检查节奏：每周自动扫描到期条目；每季度全量复核；到期未关闭即视为策略违规并升级。</li><li>反滥用：例外只能经 GitOps 受保护分支变更；手工 <code>kubectl</code> 修改由漂移检测告警并回滚（H-7）。</li><li>当期状态：<strong>台账未建立（E0）</strong>，本条为 HC1 与 P1 的未满足项；建立后须回填 <code>proof-certificate.md</code> §2 与 <code>meta.json.deficit</code>。</li></ul><h3 class="doc-h">4. 结论用语检查（禁止清单）</h3><p>不得出现：</p><ul><li>“已证明安全”“系统安全”“绝对隔离”“零信任已实现”</li><li>“100% 覆盖”“无风险”“可认证”“合规达标”（除非有独立合规证据并明确范围）</li><li>把 <code>claim_status = conditional</code> 写成“线上已验证”，或把资产库定理写成本集群证明</li></ul><p>允许的表述模板：</p><blockquote class="note"><p>在 <code>&lt;模型边界&gt;</code> 内，资产库定理 <code>&lt;定理名&gt;</code> 已由 Lean 机器检查（资产库构建与公理审计通过）；该结论只覆盖 6 条 modeled 向量，不覆盖 12 条 unmodeled，也不绑定本集群配置。 当前决策为 <code>go-with-controls</code>，决策等级 <code>B</code>，覆盖 <code>6/18</code>（来源 <code>coverage.py</code>），未建模 12 条见 <code>meta.coverage.out_of_scope</code>。</p></blockquote><h3 class="doc-h">5. 四方一致性核对</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>项</th><th>meta.json</th><th>proof-certificate.md</th><th>decision.md</th><th>一致？</th></tr></thead><tbody><tr><td>claim_status</td><td>conditional</td><td>§13 / §0</td><td>三维度表</td><td>是</td></tr><tr><td>decision</td><td>go-with-controls</td><td>§13 / §0</td><td>三维度表</td><td>是</td></tr><tr><td>deficit</td><td>3 条（台账/证据/复核）</td><td>§12 / §13</td><td>缺口与前置条件</td><td>是</td></tr><tr><td>内部档位（meta/证明书）</td><td>理论档（未实机验证）</td><td>§13 / §0</td><td>决策建议档位（非三维度）</td><td>是</td></tr><tr><td>coverage</td><td>6/18，vectors 与 out_of_scope 12 条</td><td>§9</td><td>覆盖与缺口</td><td>是</td></tr><tr><td>deficit</td><td>3 条（台账/证据/复核）</td><td>§12 / §13</td><td>关键前置条件</td><td>是</td></tr></tbody></table></div><h3 class="doc-h">6. 独立复核与利益冲突</h3><ul><li>V1 owner：platform-security；V2 owner：platform-security（同一角色，solo 模式）。</li><li>是否同一人：是（<code>lane_mode=solo</code>，人类角色层面由 platform-security 兼任，无独立第三方）。</li><li>补偿措施：由 V5（security-architecture-review 角色）独立复核全部 PO、反例记录与用语；但该复核本身尚未签署（E-7），因此不能声称满足实现级验证 S6 的 I≥I2 非作者评审（理论档不设独立评审门槛，自证 I1 已如实披露）。</li><li>利益冲突声明：本 case 当前为自证（I1）；见 <code>review.md</code> §2。</li></ul><h3 class="doc-h">7. 复核意见与回应</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>复核意见</th><th>严重度</th><th>回应</th><th>状态</th></tr></thead><tbody><tr><td class="nw">R-1</td><td>HC1 把“12 条 unmodeled 有承担控制台账”设为硬约束，是否过强、是否应改为加权项？</td><td>中</td><td>保持硬约束：否则无法解释为何 12 条无登记也可上线；若组织放宽，按决策矩阵 FC-1 重新决策</td><td>open（待独立 reviewer 确认）</td></tr><tr><td class="nw">R-2</td><td>12 条承担控制证据仅 E0/E1，<code>conditional</code> 是否写轻了？</td><td>高</td><td>已在假设账本 H-5 与证书 §12 显式标注；保持 <code>conditional</code> + B，不得升级；证据升 E2 前不得改口径</td><td>closed（口径已限）</td></tr><tr><td class="nw">R-3</td><td>回滚未演练，为何仍给 <code>go-with-controls</code>？</td><td>高</td><td>条件：P6 演练 2026-12-18 前完成；未完成则降 pilot（kill criteria 已写）</td><td>open（依赖 P6）</td></tr></tbody></table></div><blockquote class="note"><p>未关闭的高严重度意见（R-3）阻止把结论升级；但不阻止 <code>conditional</code> + <code>go-with-controls</code> 这一“带条件”表述。</p></blockquote><h3 class="doc-h">8. 复审登记</h3><ul><li>复审日期：2027-03-31（首次季度复审）；决策有效期至 2027-06-30 或首次审计后（以先到者为准）。</li><li>触发条件：模型/清单版本或哈希变化；H-1/H-2 被证否；P1/P6 未按期完成；生产出现新的逃逸事件；例外台账到期未关闭数 &gt;0。</li><li>复审责任人：platform-security（case owner）；独立复核 security-architecture-review。</li><li>复审时重跑：<code>python3 scripts/coverage.py --check</code>、<code>python3 scripts/check_case.py --case examples/k8s-admission</code>；若资产库模型变更，另行重跑资产库构建与公理审计（资产库证据，不计入本 case）。</li></ul><h3 class="doc-h">9. 完成标志</h3><ul><li>[x] G0–G4 均有状态与证据</li><li>[x] 用语检查通过（扫描本 case 全文）</li><li>[ ] 高严重度复核意见全部关闭（R-3 依赖 P6）</li><li>[x] 四方一致</li><li>[x] 复审已登记</li></ul></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · review.md</span><h2>评审 · 未关闭事项与分歧</h2></div></div><div class="docbody"><h3 class="doc-h">6. 结论</h3><ul><li>[ ] 通过（G4 可签署）</li><li>[x] 有条件通过（条件：① P1 例外台账、② P6 误拒/回滚演练、③ 12 条 unmodeled 证据升 E2、④ 非作者 I≥I2 复核签署 E-7；四项在 2026-12-18 前完成①②，2027-03-31 前完成③，2027-06-30 前完成④）</li><li>判级：<strong>理论档（理论最高档，未实机验证）</strong>；距实现级验证未满足 7 项：S1 真值仍 <code>conditional</code>、S4 覆盖仅 6/18、S5 关键假设仅 E0/E1 且无 I≥I2、S6 无 I≥I2 非作者评审、S7 前置条件 P1/P6/P7 未补齐、S8 无实现级验证、S9 决策仍 <code>go-with-controls</code>（逐项见 <code>proof-certificate.md</code> §13.1）。</li><li>允许表述：“在声明的模型、清单口径与假设下通过检查（理论最高档，未实机验证）”；禁止表述：“已证明安全”“可上线”“已通过验证”“独立验证通过”。</li><li>[ ] 不通过（原因：——）</li></ul><p>reviewer 角色签名：security-architecture-review（独立复核代理，待复核协调人指派非作者签署） 日期：2026-12-04</p></div></article></section><section class="tabpanel" id="panel-evidence" data-panel="evidence"><section class="blk"><div class="blk-head"><div><span class="kicker">meta.json</span><h2>覆盖与证据</h2></div><span class="hint">复审依据</span></div><div class="cov-grid"><div class="cov-cell"><span>已建模 / 威胁总数</span><b>6 / 18</b><em>coverage.modeled / total</em></div><div class="cov-cell"><span>实机验证证据</span><b>无</b><em>coverage.measured</em></div><div class="cov-cell"><span>未关闭缺口</span><b>3 项</b><em>deficit[]</em></div><div class="cov-cell"><span>对比选项</span><b>3 个</b><em>options[]</em></div></div><p class="hint" style="margin-top:10px">覆盖按案例的 vectors 台账计数；“有证据”指实机验证，目前九个案例都是 0；缺口逐项销账，不按百分比折算。</p></section><section class="blk"><div class="blk-head"><div><span class="kicker">meta.json · deficit</span><h2>未关闭缺口</h2></div><span class="hint">共 3 项，关一项销一项</span></div><div class="tbl-wrap"><table class="tbl deficit-tbl"><thead><tr><th>缺口</th><th>责任人</th><th>截止</th></tr></thead><tbody><tr><td>例外台账尚未建立（HC1/P1 未满足）：命名空间例外、豁免与到期复核仍是手工评审，没有可审计台账。</td><td>platform-security</td><td>2026-12-18</td></tr><tr><td>12 条未建模向量的承担控制只有 E0/E1 证据，未达到 S 档要求的「关键假设 ≥E2 且至少一项由 I≥I2 独立验证」：运行时检测与节点基线尚未复跑。</td><td>sre-runtime</td><td>2027-03-31</td></tr><tr><td>本 case 尚无 I≥I2 非作者评审：当前为作者自证（I1）。A 档不设独立评审门槛（自证允许但须如实披露 I1 与 COI），S 档要求非作者评审 I≥I2 + COI。</td><td>security-architecture-review</td><td>2027-06-30</td></tr></tbody></table></div></section><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · assumptions.md</span><h2>假设清单与推翻条件</h2></div></div><div class="docbody"><h3 class="doc-h">0. 使用说明</h3><ul><li>不在 Lean 中证明的内容，一律进本账本；没有登记的“隐含假设”视为缺陷。</li><li>依赖等级：<code>关键</code> = 结论直接依赖，缺失即不成立；<code>一般</code> = 弱依赖，影响成本或残余风险。依赖等级与证据等级独立评定。</li><li>证据门槛：<code>关键假设</code>——实现级验证要求 ≥E2 且至少一项由 I≥I2 独立验证；理论档要求 ≥E1（E0 关键假设必须进 <code>deficit</code>，<code>claim_status</code> 降为 <code>conditional</code>）；<code>一般假设</code> ≥E1。</li><li>证据等级：<code>E0</code> 无证据 / <code>E1</code> 单点观察 / <code>E2</code> 可复现测试或构建 / <code>E3</code> 独立复现或形式化。</li><li>独立性：<code>独立</code> = Owner 之外的复现；<code>自证</code> = 同一作者自评。自证不得用于实现级验证关键假设的独立复现；理论档不设独立评审门槛，自证允许但须如实披露 I1/I0 与 COI。</li><li>本 case 无 <code>lean/</code> 证明入口；资产库模型见 <code>assets/lean/Scenarios/K8sAdmission.lean</code>，其定理只覆盖 6 条 modeled 向量，<strong>不绑定</strong>本集群配置、不覆盖 12 条 unmodeled 向量。</li><li>本文件对应结论为 <strong>理论档（理论最高档，未实机验证）</strong>；关键假设 H-2/H-5/H-6 仅 E0，已按规则进 <code>deficit</code> 且 <code>claim_status=conditional</code>；实现级验证门槛（关键假设 ≥E2 且至少一项 I≥I2、非作者评审 I≥I2）未满足，见 <code>proof-certificate.md</code> §13.1。</li></ul><h3 class="doc-h">1. 账本</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>假设</th><th>影响 PO</th><th>依赖等级</th><th>证据等级</th><th>独立性</th><th>验证方式</th><th>Owner</th><th>失效后果</th><th>复审日期</th></tr></thead><tbody><tr><td>H-1（<code>A-ADMISSION-ENFORCED</code>）</td><td>所有 Pod 创建/更新路径都经过 kube-apiserver 准入链；不存在 kubelet 静态 Pod、启动参数关闭、聚合层或直接 etcd 写入等绕过路径</td><td>PO-1, PO-3</td><td>关键</td><td class="nw">E1</td><td>自证</td><td>审计 apiserver 启动参数与准入插件链（<code>--enable-admission-plugins</code>）、静态 Pod 目录巡检、<code>kubectl get --raw</code> 抽查等价物；结果未采集，E0→E1 待补</td><td>platform-security</td><td>PO-1 不再成立；6/18 的“被阻止”结论失效，触发 kill criteria，回到 O0</td><td>2027-03-31</td></tr><tr><td class="nw">H-2</td><td>准入失败语义为 fail-closed：webhook/VAP 不可用时请求被拒绝（<code>failurePolicy=Fail</code>），且策略对象由 GitOps 锁定</td><td class="nw">PO-4</td><td>关键</td><td class="nw">E0</td><td>自证</td><td>读取策略对象与 webhook 配置并核对 <code>failurePolicy</code>；断网演练验证请求被拒；未执行</td><td>platform-security</td><td>可产生逃逸 Pod 且无审计阻断，PO-4 失效；fail-open 被证实时相关主张 <code>refuted</code>，决策进入排除档（被排除）</td><td>2026-12-18</td></tr><tr><td class="nw">H-3</td><td>资产库模型的 6 个布尔字段与本清单 6 条 modeled 向量一一映射（<code>EscapeVector.privileged</code> 等），且清单版本冻结在 v0.1.0</td><td class="nw">PO-1</td><td>关键</td><td class="nw">E2</td><td>自证</td><td><code>assets/vectors/k8s-escape.yaml</code> 的 <code>modeled_by</code> 与 <code>assets/lean/Scenarios/K8sAdmission.lean</code> 的定义对照；<code>coverage.py</code> 可复跑</td><td>platform-security</td><td>映射错位，PO-1 与 §9 覆盖声明同时失效</td><td>2027-03-31</td></tr><tr><td class="nw">H-4</td><td>向量清单版本与 SHA-256 锁定：<code>v0.1.0</code> / <code>b9ed6e51ff06a90e885042f0f1b5569d242fe7399a86252702f3d29b85602ab4</code></td><td class="nw">PO-5</td><td>关键</td><td class="nw">E2</td><td>独立</td><td><code>python3 scripts/coverage.py --case examples/k8s-admission</code> 打印哈希并与证据链比对</td><td>platform-security</td><td>覆盖数字与哈希不再对应，需按证书 §14 复审</td><td>2027-03-31</td></tr><tr><td class="nw">H-5</td><td>12 条 unmodeled 向量的承担控制存在且 Owner 接受：运行时检测（sre-runtime）、NetworkPolicy（network-security）、镜像签名（supply-chain）、SA 令牌（identity-security）、节点基线（sre-runtime）、审计（platform-security）</td><td class="nw">PO-2</td><td>关键</td><td class="nw">E0</td><td>自证</td><td>逐条采集配置与测试证据；当前仅设计登记，未采集，故 E0（已进 deficit ②）</td><td>sre-runtime</td><td>PO-2 部分失效；12 条无兜底，<code>claim_status</code> 降 <code>unknown</code>，决策降为未验证档（unavailable），不得声称实现级验证通过</td><td>2027-03-31</td></tr><tr><td class="nw">H-6</td><td>例外台账在上线前建立：每条例外含 Owner、到期日（≤90 天）、补偿控制、双签人与审计链接</td><td class="nw">PO-3</td><td>关键</td><td class="nw">E0</td><td>自证</td><td>台账登记表与首轮审批样例；未建立，故 E0（已进 deficit ①）</td><td>platform-security</td><td>HC1 不满足，不得上线；<code>decision</code> 打回 pilot</td><td>2026-12-18</td></tr><tr><td class="nw">H-7</td><td>策略对象与例外变更只经 GitOps 受保护分支，人工 <code>kubectl edit</code> 会被配置漂移检测告警并回滚</td><td class="nw">PO-3</td><td>一般</td><td class="nw">E0</td><td>自证</td><td>漂移检测规则与告警演练；未执行（低于一般假设 ≥E1 门槛）</td><td>sre-runtime</td><td>例外可被静默扩大，残余风险 RR-3 升级</td><td>2027-03-31</td></tr><tr><td class="nw">H-8</td><td>本 case 结论仅作“清单口径 + 模型边界”内的参考，不把资产库定理当作本集群的证明，也不用作实现级验证依据</td><td>PO-1, PO-5</td><td>关键</td><td class="nw">E2</td><td>自证</td><td>证书 §6 / §8.7 与 <code>lanes/logic.md</code> 的措辞一致性检查</td><td>security-architecture-review</td><td>若被误用为“已证明安全”，属于结论越级，必须撤回表述</td><td>2027-06-30</td></tr></tbody></table></div><blockquote class="note"><p>行数按需增删；<code>影响 PO</code> 必须能在 <code>proof-certificate.md</code> §8 的 PO 表中找到对应编号；H-1 即威胁模型中的 <code>A-ADMISSION-ENFORCED</code>。</p><p>依赖等级判定说明：H-1/H-2/H-5/H-6 原账本已标注“关键假设”，迁移后保持 <code>关键</code>；H-3/H-4/H-8 在原账本中即已满足关键假设的证据门槛（结论直接依赖且 ≥E2），迁移后同为 <code>关键</code>；H-7 为弱依赖，迁移后为 <code>一般</code>。假设 ID 一律不变，<code>A-ADMISSION-ENFORCED</code> 只是 ID，不是等级。</p></blockquote><h3 class="doc-h">2. 证据明细</h3><h3>H-1</h3><ul><li>证据方式：<code>kubectl -n kube-system get pods -o wide</code> 抽查静态 Pod；读取 apiserver 准入插件配置与启动参数；抽样审计事件确认创建路径都经过准入。命令与输出尚未采集（E0），采集后写入 <code>lanes/evidence.md</code> E-4。</li><li>采集时间：待定（目标 2026-12-18 前）</li><li>采集人角色：platform-security</li><li>原始证据位置：<code>lanes/evidence.md</code></li><li>反证条件：发现任一生产 Pod 创建路径绕过准入链且持续存在，即判定 H-1 失效。</li></ul><h3>H-2</h3><ul><li>证据方式：读取 ValidatingAdmissionPolicyBinding 与 webhook 配置的 <code>failurePolicy</code>；在 staging 注入故障验证请求被拒。</li><li>反证条件：控制面故障时仍有 Pod 成功创建，或存在 <code>failurePolicy=Ignore</code> 的等价配置。</li><li>说明：该假设仅 E0，已进 <code>deficit</code>，<code>claim_status</code> 因之保持 <code>conditional</code>；实现级验证要求证据 ≥E2，采集后见 <code>lanes/evidence.md</code> E-8 至 E-12。</li></ul><h3>H-3 / H-4</h3><ul><li>证据方式：<code>python3 scripts/coverage.py --case examples/k8s-admission</code> 输出 6/18、版本、SHA-256；对照 <code>modeled_by</code> 与 Lean 定义。</li><li>反证条件：清单版本/哈希变化；<code>modeled_by</code> 指向不存在的定义。</li></ul><h3>H-5</h3><ul><li>证据方式：逐条采集 12 条承担控制的配置与测试记录（E0/E1 → E2），登记为 E-8 至 E-12，并由 I≥I2 复核复跑。</li><li>反证条件：某条 unmodeled 向量既无强制阻断也无运行期检测，或 Owner 拒绝承担。</li></ul><h3 class="doc-h">3. 失效与复审</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>假设</th><th>失效触发条件</th><th>发现方式</th><th>处置动作</th></tr></thead><tbody><tr><td class="nw">H-1</td><td>发现绕过准入链的生产路径</td><td>审计/巡检/渗透测试</td><td><code>claim_status</code> 降 unknown，决策降为未验证档，暂停上线、重新建模</td></tr><tr><td class="nw">H-2</td><td>存在 fail-open 配置或故障演练失败</td><td>配置审计 + 故障演练</td><td>相关主张 <code>refuted</code> → 内部档位降为被排除，先修配置再评估</td></tr><tr><td>H-3 / H-4</td><td>清单版本或映射变化</td><td><code>coverage.py</code> 输出变化</td><td>覆盖声明失效，按 §14 复审</td></tr><tr><td class="nw">H-5</td><td>承担控制缺失或 Owner 未接受</td><td>证据采集</td><td><code>claim_status</code> 降 unknown；12 条进 out_of_scope 但无承担层，不得上线</td></tr><tr><td class="nw">H-6</td><td>台账未建立或过期例外未清理</td><td>台账巡检</td><td>不得上线，<code>decision</code> 打回 pilot</td></tr><tr><td class="nw">H-7</td><td>出现漂移未被检测</td><td>漂移告警演练</td><td>残余风险升级，补检测（H-7 为一般假设，未达门槛已计入 RR-3）</td></tr><tr><td class="nw">H-8</td><td>结论被越级表述</td><td>评审/复核</td><td>撤回表述并修正 meta 与 decision</td></tr></tbody></table></div><h3 class="doc-h">4. 与结论的对应关系</h3><ul><li>关键假设 H-3/H-4/H-8 已达 E2；关键假设 H-1 为 E1（满足理论档 ≥E1 门槛）；关键假设 H-2/H-5/H-6 仅 E0，已按规则进 <code>deficit</code> 且 <code>claim_status=conditional</code>（理论档成立条件）。</li><li>一般假设 H-7 仅 E0，低于“一般假设 ≥E1”门槛，计入残余风险 RR-3，不支撑结论。</li><li>若 H-1 失效：<code>claim_status</code> 由 <code>conditional</code> 降为 <code>unknown</code>，决策降为未验证档，并更新 <code>proof-certificate.md</code> §13；若 H-2 被证实 fail-open：相关主张 <code>refuted</code>，决策进入排除档（被排除），<code>decision=no-go</code>。</li><li>若 H-5/H-6 在 2026-12-18 前未补齐：<code>decision</code> 由 <code>go-with-controls</code> 打回 <code>pilot</code>。</li><li>更正本账本后必须同步：<code>meta.json</code>（claim_status / decision_grade / deficit）、<code>proof-certificate.md</code> §7 与 §13、<code>decision.md</code>。</li></ul></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · proof-certificate.md</span><h2>证明摘要与锚点</h2></div></div><div class="docbody"><h3 class="doc-h">0. 结论卡（Conclusion Card）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>维度</th><th>取值</th></tr></thead><tbody><tr><td>claim_status</td><td><code>conditional</code>（6 条已建模被拒；12 条未建模未证）</td></tr><tr><td>decision</td><td><code>go-with-controls</code>（有条件采纳）</td></tr><tr><td>decision_grade</td><td><code>A</code>（理论最高档；未实机验证，覆盖 6/18，不满足 S 档）</td></tr><tr><td>deficit</td><td>三项：例外台账未建（P1/H-6）、承担控制证据不足（H-5）、无独立评审（自证 I1）</td></tr><tr><td>覆盖</td><td><code>6/18</code> = 33.3%（coverage.py 可复跑；清单 v0.1.0、哈希 b9ed6e51…02ab4）</td></tr><tr><td>评审 / 有效期</td><td>自证（I1）、COI 已披露、无独立评审（E-7 待签）；A 档不设独立评审门槛；有效期 2027-06-30</td></tr><tr><td>下一步</td><td>三项前置（P1/P6/P7）2026-12-18 前补齐；承担控制（H-5）2027-03-31 前升级</td></tr></tbody></table></div><p><strong>定理速览（4 条；资产库模型仅作参考，非本 case 证明入口）</strong></p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>定理</th><th>证明什么（人话）</th><th>不证明什么</th><th>公理</th></tr></thead><tbody><tr><td>1</td><td><code>strict_blocks_all_modeled_vectors</code></td><td>strict 拒全部 6 条已建模向量</td><td>12 条未建模、真实集群无绕过、引擎实现</td><td>资产库白名单</td></tr><tr><td>2</td><td><code>strict_no_escape</code></td><td>strict 下无已建模逃逸被接纳</td><td>同上；模型外攻击面</td><td>资产库白名单</td></tr><tr><td>3</td><td><code>strict_witness</code></td><td>存在被接纳的合法 Pod（非空虚）</td><td>真实业务不被误伤</td><td>资产库白名单</td></tr><tr><td>4</td><td><code>lax_admits_escape</code></td><td>lax 会接纳逃逸，两策略可区分</td><td>strict 已在本集群部署</td><td>资产库白名单</td></tr></tbody></table></div><h3>0.3 负信息带（NIL，6 类；明细锚点见下表）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>类别</th><th>计数</th><th>最需知道的一条（Owner / due）</th><th>锚点</th></tr></thead><tbody><tr><td>证明义务未完成（PO 未证）</td><td>3</td><td>3 项义务未完成（sre-runtime / 2027-03-31）</td><td>§8.0、§8.1–8.5</td></tr><tr><td>模型外未覆盖</td><td>12</td><td>12 条未建模，11 条仅文档级证据（sre-runtime / 2027-03-31）</td><td>§9</td></tr><tr><td>覆盖未测量</td><td>1</td><td>未测量（清单 6/18 已建模）</td><td>§9</td></tr><tr><td>假设未达门槛</td><td>4</td><td>4 条仅文档级证据（H-2/H-5/H-6/H-7 为 E0），未达 S 档</td><td>§7</td></tr><tr><td>前置条件缺口</td><td>7</td><td>7 项前置均未满足；首要为例外台账未建（platform-security / 2026-12-18）</td><td>§2、§12</td></tr><tr><td>反例 / 高残余风险</td><td>7</td><td>4 条反例未判定（EX-2/3/4/5）＋3 项高影响残余风险（RR-1/2/6）</td><td>§10、§12</td></tr></tbody></table></div><h3 class="doc-h">7. 假设账本（Assumption Ledger）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>假设</th><th>影响 PO</th><th>依赖等级</th><th>证据等级</th><th>独立性</th><th>验证方式</th><th>Owner</th><th>失效后果</th><th>复审日期</th></tr></thead><tbody><tr><td>H-1（<code>A-ADMISSION-ENFORCED</code>）</td><td>所有 Pod 创建/更新路径都经过准入链，无可绕过的静态 Pod/启动参数/聚合层/直写 etcd 路径</td><td>PO-1, PO-3</td><td>关键</td><td class="nw">E1</td><td>自证</td><td>审计启动参数与准入插件链、静态 Pod 巡检；未采集（E0→E1 待补）</td><td>platform-security</td><td>PO-1 失效，<code>claim_status</code> 降 unknown，触发 kill criteria</td><td>2027-03-31</td></tr><tr><td class="nw">H-2</td><td>准入失败语义 fail-closed，策略对象由 GitOps 锁定</td><td class="nw">PO-4</td><td>关键</td><td class="nw">E0</td><td>自证</td><td>配置审计 + 断网故障演练；未执行（E0 已进 deficit）</td><td>platform-security</td><td>可创建逃逸 Pod；fail-open 被证实则主张 <code>refuted</code>、决策进入 C 档（被排除）</td><td>2026-12-18</td></tr><tr><td class="nw">H-3</td><td>6 个布尔字段与清单 6 条 modeled 一一映射，清单冻结在 v0.1.0</td><td class="nw">PO-1</td><td>关键</td><td class="nw">E2</td><td>自证</td><td><code>modeled_by</code> 与 Lean 定义对照；<code>coverage.py</code> 可复跑</td><td>platform-security</td><td>PO-1 与 §9 覆盖声明失效</td><td>2027-03-31</td></tr><tr><td class="nw">H-4</td><td>清单版本与 SHA-256 锁定（v0.1.0 / <code>b9ed6e51…02ab4</code>）</td><td class="nw">PO-5</td><td>关键</td><td class="nw">E2</td><td>独立</td><td><code>coverage.py --case</code> 打印哈希并与证据链比对</td><td>platform-security</td><td>覆盖数字失效，按 §14 复审</td><td>2027-03-31</td></tr><tr><td class="nw">H-5</td><td>12 条 unmodeled 的承担控制存在且 Owner 接受</td><td class="nw">PO-2</td><td>关键</td><td class="nw">E0</td><td>自证</td><td>逐条采集配置与测试证据（E-8 至 E-12）；未采集（E0 已进 deficit）</td><td>sre-runtime</td><td><code>claim_status</code> 降 unknown，决策降为 B 档（unavailable），不得升 S</td><td>2027-03-31</td></tr><tr><td class="nw">H-6</td><td>例外台账在上线前建立（Owner/到期/补偿控制/双签）</td><td class="nw">PO-3</td><td>关键</td><td class="nw">E0</td><td>自证</td><td>台账模板 + 首轮审批样例；未建立（E0 已进 deficit）</td><td>platform-security</td><td>HC1 不满足，<code>decision</code> 打回 pilot</td><td>2026-12-18</td></tr><tr><td class="nw">H-7</td><td>策略与台账变更只经 GitOps 受保护分支，手工变更会被漂移检测告警并回滚</td><td class="nw">PO-3</td><td>一般</td><td class="nw">E0</td><td>自证</td><td>漂移检测规则 + 告警演练；未执行（低于一般假设 ≥E1 门槛）</td><td>sre-runtime</td><td>例外可被静默扩大，RR-3 升级</td><td>2027-03-31</td></tr><tr><td class="nw">H-8</td><td>本 case 结论仅作清单口径参考，不把资产库定理当作本集群证明</td><td>PO-1, PO-5</td><td>关键</td><td class="nw">E2</td><td>自证</td><td>证书 §6/§8.7 与 <code>lanes/logic.md</code> 措辞一致性检查</td><td>security-architecture-review</td><td>结论越级，需撤回表述</td><td>2027-06-30</td></tr></tbody></table></div><blockquote class="note"><p>完整账本见 <code>assumptions.md</code>；本表只保留影响结论的假设，编号一致。依赖等级：<code>关键</code> = 结论直接依赖，缺失即不成立；<code>一般</code> = 弱依赖，影响成本或残余风险。证据门槛：关键假设 S 档需 ≥E2 且至少一项由 I≥I2 独立验证，A 档需 ≥E1（E0 关键假设进 <code>deficit</code> 且 <code>claim_status=conditional</code>）；一般假设 ≥E1。H-3/H-4/H-8 达 E2；H-1 为 E1（A 档门槛已满足）；H-2/H-5/H-6 为 E0，已进 deficit 且 claim_status=conditional；H-7 为一般假设且仅 E0，计入 RR-3、不支撑结论。</p></blockquote><h3 class="doc-h">9. 覆盖性论证（Coverage Argument）</h3><ul><li>向量文件：<code>assets/vectors/k8s-escape.yaml</code></li><li>版本：<code>0.1.0</code>（从文件读，不手写）</li><li>文件哈希（SHA-256）：<code>b9ed6e51ff06a90e885042f0f1b5569d242fe7399a86252702f3d29b85602ab4</code>（由 <code>python3 scripts/coverage.py --case examples/k8s-admission</code> 输出）</li><li>分子 / 分母：<code>6</code> / <code>18</code></li><li>百分比：<code>33.3%</code></li><li>out-of-scope 清单：</li></ul><div class="tbl-wrap"><table class="tbl"><thead><tr><th>向量 ID</th><th>原因</th><th>承担层 / Owner</th><th>证据等级</th><th>复审到期</th></tr></thead><tbody><tr><td>k8s-007 capabilities</td><td>集合语义与默认值依赖运行时</td><td>运行期能力审计 + PSS（sre-runtime）</td><td>E0（计划 E-8）</td><td>2027-03-31</td></tr><tr><td>k8s-008 allowPrivilegeEscalation</td><td>取决于镜像 setuid/文件能力</td><td>镜像扫描 + 运行期检测（supply-chain/sre-runtime）</td><td>E0（计划 E-8）</td><td>2027-03-31</td></tr><tr><td>k8s-009 seccompProfile</td><td>过滤效果取决于 syscall 集合与运行时</td><td>运行时默认 seccomp + 观测（sre-runtime）</td><td>E0（计划 E-8）</td><td>2027-03-31</td></tr><tr><td>k8s-010 appArmorProfile</td><td>依赖节点 profile 加载状态</td><td>节点 profile 巡检（sre-runtime）</td><td>E0（计划 E-9）</td><td>2027-03-31</td></tr><tr><td>k8s-011 sysctls</td><td>效果依赖内核版本与节点配置</td><td>节点基线巡检（sre-runtime）</td><td>E0（计划 E-9）</td><td>2027-03-31</td></tr><tr><td>k8s-012 hostPort</td><td>网络暴露面，依赖 CNI/防火墙</td><td>NetworkPolicy（network-security）</td><td>E0（计划 E-10）</td><td>2027-03-31</td></tr><tr><td>k8s-013 mountPropagation</td><td>传播语义依赖挂载源与运行时</td><td>运行期挂载审计（sre-runtime）</td><td>E0（计划 E-9）</td><td>2027-03-31</td></tr><tr><td>k8s-014 procMount</td><td>/proc 掩码由 kubelet/运行时实现</td><td>运行时默认掩码核验（sre-runtime）</td><td>E0（计划 E-9）</td><td>2027-03-31</td></tr><tr><td>k8s-015 ephemeralContainers</td><td>准入之后经 resize/调试容器引入</td><td>RBAC 收紧 + 审计告警（identity-security）</td><td>E0（计划 E-11）</td><td>2027-03-31</td></tr><tr><td>k8s-016 serviceAccountToken</td><td>身份凭据泄露而非容器逃逸</td><td>默认不挂载 + audience/有效期（identity-security）</td><td>E1（计划升 E2，E-11）</td><td>2027-03-31</td></tr><tr><td>k8s-017 imageSupplyChain</td><td>无法在准入层证明镜像内容</td><td>镜像签名验证 + 扫描（supply-chain）</td><td>E0（计划 E-12）</td><td>2027-03-31</td></tr><tr><td>k8s-018 hostUsers</td><td>依赖内核/运行时用户命名空间支持</td><td>节点支持核验（sre-runtime）</td><td>E0（计划 E-9）</td><td>2027-03-31</td></tr></tbody></table></div><ul><li>口径说明：<code>conditional</code> 仅指“清单 v0.1.0 口径 + 模型边界内，strict 拒绝 6 条 modeled”；覆盖 6/18 不构成系统整体安全覆盖率，也不等于 100%。12 条未建模已进 out_of_scope 与承担控制表，不在“已解决”之列。</li></ul><h3 class="doc-h">13. 结论（Conclusion）</h3><p>模型：<code>SecurityArch.Scenarios.K8sAdmission</code>（资产库，L1 参考，非本 case 入口）；假设集：§7 的 H-1…H-8；覆盖：<code>6/18</code>（33.3%，out-of-scope 见 §9）。</p><p><strong>主要失败类</strong>：F1 未授权侵入主导（strict 在模型内拒绝 6 条 modeled，故 claim_status=conditional、grade A 理论档成立）；F2 授权内滥用与 F4 非预期次要（豁免滥用、策略误配不在模型内，只靠台账/演练/回读限损，不写「挡住」）；F3 不适用。F1 主导不改变档位，但 12 条 unmodeled 与实机验证缺失使 A 只能停在理论档。</p><p><strong>信任根</strong>：所有 Pod 创建必经的准入链 + GitOps 锁定的策略源；准入被绕过（静态 Pod、直连 etcd）则结论失效（RR-1）。12 条未建模项的运行时兜底与登记接受见 §12。</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>维度</th><th>取值</th><th>一句理由</th></tr></thead><tbody><tr><td>claim_status</td><td><code>conditional</code></td><td>模型内 6 条 modeled 被拒；12 条 unmodeled 未证、承担控制仅 E0/E1</td></tr><tr><td>decision</td><td><code>go-with-controls</code></td><td>采用 O2，P1/P6/P7 于 2026-12-18 前完成才生效，否则降 <code>pilot</code></td></tr><tr><td>deficit</td><td>3 项</td><td>台账未建 / 承担控制 E0-E1 / 无 I≥I2 非作者评审；owner/due 见 §12 与 <code>meta.json</code></td></tr><tr><td>decision_grade（建议档位，不是真值）</td><td><code>A</code></td><td>理论最高档（模型级已成立、未实机验证）；覆盖 6/18 的未测部分、承担控制 E0/E1、无 I≥I2 非作者评审均已登记；A 档不要求覆盖实测 100%、不设独立评审门槛，距 S 差 7 项</td></tr></tbody></table></div><p>对外表述只允许“在声明条件下理论成立（结论 A 档，理论最高档，未实机验证）”一类句式，禁止“已证明安全”“可上线”“已通过验证”；允许/禁止对照见 <code>references/certificate-template.md</code> §13。</p><p><strong>声明</strong>：本结论仅覆盖 §6 模型边界内；不构成“系统安全”“已证明安全”“合规达标”的结论。</p><h3>13.1 S 档升级验收清单（S1–S9，报告必须携带）</h3><blockquote class="note"><p>当前等级 A（理论最高档）；按 <a href="https://github.com/buger-gif/lean-security-architecture/blob/main/references/method.md">references/method.md</a> §1.5 的 S1–S9 逐项核对，未满足项即“距 S 差”。等级只由最弱一项决定。A 档不要求覆盖实测 100%、不设独立评审门槛；S 档才要求。</p></blockquote><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>验收项</th><th>S 档门槛</th><th>当前状态</th><th>证据指针 / 复跑命令</th><th>Owner</th><th>due</th><th>closing evidence</th></tr></thead><tbody><tr><td class="nw">S1</td><td>真值</td><td><code>claim_status=proved</code></td><td>未满足（conditional）</td><td>§0；§8 六条 modeled 已证（资产库参考）</td><td>governance</td><td>2027-03-31</td><td>12 条 unmodeled 的承担控制补证或缩主张后重评</td></tr><tr><td class="nw">S2</td><td>机器检查完整</td><td>关键 PO 全 proved、非空虚 + 区分力</td><td>满足（引用资产库 7 定理作模型级机器检查；本 case 无自有 Lean，§8.6/§8.7 已声明）</td><td>§5、§8；<code>coverage.py</code> 可复跑</td><td>lean-owner</td><td>—</td><td>—</td></tr><tr><td class="nw">S3</td><td>公理干净</td><td>公理 ⊆ 白名单、无 <code>sorryAx</code></td><td>满足（资产库公理审计；本 case 无自有 Lean 入口）</td><td>§8 审计输出（资产库证据）</td><td>lean-owner</td><td>—</td><td>—</td></tr><tr><td class="nw">S4</td><td>覆盖实测 100%</td><td><code>measured=true</code>、100%、<code>out_of_scope</code> 空</td><td>未满足（6/18，12 条 unmodeled，已逐条列出 owner）</td><td>§9；<code>coverage.py --check</code></td><td>coverage-owner</td><td>2027-03-31</td><td>向量清单版本 + SHA-256，逐向量标 modeled/unmodeled</td></tr><tr><td class="nw">S5</td><td>现实证据</td><td>关键假设 ≥E2 且至少一项 I≥I2</td><td>未满足（承担控制 E0/E1，无 I≥I2 复跑）</td><td>§7、§11</td><td>security-review</td><td>2027-03-31</td><td>采集 E-4/E-8…E-12 并由 I≥I2 复跑</td></tr><tr><td class="nw">S6</td><td>非作者评审</td><td>非作者 I≥I2 + COI 披露</td><td>未满足（自证 I1，无 I≥I2 签署）</td><td><code>review.md</code></td><td>governance</td><td>2027-06-30</td><td>安排非作者 I≥I2 评审并披露 COI</td></tr><tr><td class="nw">S7</td><td>前置条件</td><td>P1–P7 无硬缺口、V4 无阻断</td><td>未满足（P1/P6/P7 未完成，HC1/HC2）</td><td>§2；review V4/V5</td><td>platform-security</td><td>2026-12-18</td><td>建例外台账、完成 staging 演练与培训</td></tr><tr><td class="nw">S8</td><td>实现级验证</td><td>证明↔实现/版本绑定，或等价实机验证（代码审查/单测/遥测/红队）</td><td>未满足（无绑定、无实机复跑；E-4/E-7 未采集）</td><td>§11；<code>lanes/evidence.md</code></td><td>platform-security</td><td>2027-03-31</td><td>策略对象/集群配置版本绑定 + 拒绝路径单测/遥测/红队记录</td></tr><tr><td class="nw">S9</td><td>决策与报告自洽</td><td><code>decision=go</code>、净收益为正、反例四类无 open defeater、三处一致</td><td>未满足（go-with-controls；EX-2/EX-3 未闭合）</td><td>§0、§10、§13.2</td><td>security-owner</td><td>2027-03-31</td><td>关闭 P1/P6/P7 与承担控制证据后转 go，并核对三处一致</td></tr></tbody></table></div><p><strong>一句话验收结论</strong>：当前等级 A（理论最高档）；距 S 未满足 7 项：S1 真值仍 conditional、S4 覆盖仅 6/18（12 条 unmodeled 已列 owner）、S5 关键假设仅 E0/E1 且无 I≥I2、S6 无 I≥I2 非作者评审、S7 P1/P6/P7 未完成、S8 无实现级验证、S9 决策仍 go-with-controls。A 档不要求覆盖实测 100% 与独立评审，故这些缺口不阻断 A 档，但阻断 S 档。</p><h3>13.2 净收益与目标达成（Net Benefit and Goal Attainment）</h3><blockquote class="note"><p>本节是 A/S 档的必填项（method §1.6）；定性结论须可复核，引用 §4 目标映射、§9 覆盖、§10 反例。</p></blockquote><p><strong>原始威胁路径（现状 O0）</strong>：§5 与 <code>threat-model.md</code> 的 U1–U5——U1 提交 <code>privileged</code>/<code>hostPID</code>+<code>hostNetwork</code>/<code>hostPath</code> 配置获得节点级能力（k8s-001/004/005/006）；U2 借 PSS 标签/豁免名单绕过准入；U3 准入后运行态变化（ephemeral/静态 Pod）；U4 镜像标签替换；U5 SA 令牌滥用。</p><p><strong>现状（O0）结果</strong>：无强制准入 PEP，6 条 modeled 配置可被提交并创建、仅能事后审计发现；12 条 unmodeled 无盘点、无 Owner（§5）→ U1 成功，U2–U5 无统一控制。</p><p><strong>本方案结果（声明模型与假设内）</strong>：strict VAP 拒绝 6 条 modeled 向量（PO-1，资产库模型参考）；U2 由例外台账 + 双签 + ≤90 天到期治理（H-6/E-5，E0）；U3 由运行时不变量校验（C7）；U4 由镜像签名验证（C9，RR-6）；U5 由 SA 令牌策略（P3）。除 6 条 modeled 外，其余结果均为登记假设、证据 E0/E1，未验证。</p><p><strong>净收益判定：正</strong>——对 top 威胁路径 U1，现状直接放行、本方案在声明模型与假设下拒绝（6/18 modeled）；对 U2–U5 与 12 条 unmodeled 向量，本方案不改变现状、如实登记为承担控制缺口，不计入“已挡”；未引入更宽的可利用路径（例外台账是新增 TCB，腐化风险 RR-3 已登记并有到期与双签控制）。判定支撑 <code>decision=go-with-controls</code>。</p><p><strong>目标达成判定：部分达成</strong>（按 §4 逐条，四值：达成/部分达成/未达成/不在范围；不得用等级字母表示目标状态）：G-1 部分达成（模型内已拒 6 条，集群侧 E-4 未采集）；G-2 部分达成（逐条登记承担控制，未消除）；G-3 部分达成（台账未建立，deficit ①）；G-4 部分达成（fail-closed 未演练，P6）；G-5 达成（<code>coverage.py</code> 可复跑，E2）。不计入已达成的：12 条 unmodeled 的“已消除”、供应链完整性。</p><p><strong>结构性不可达三分法处置</strong>：<strong>无结构性不可达申报</strong>。以下均属“本方案不覆盖”而非结构性不可达，已登记 §12 与 §9、不计入已挡：12 条 unmodeled 向量（承担控制另记）、例外/豁免旁路（EX-3）、静态 Pod/直连 etcd 绕过（RR-1，H-1 失效场景）、镜像供应链完整性（RR-6）。以下属“不在范围”，不计入目标达成：内核 0day/CVE、内存取证、侧信道与时序、多集群差异、主机运维（§6/§7/§9 不覆盖清单）。</p></div></article></section><section class="tabpanel" id="panel-source" data-panel="source"><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">1</span>选型：为什么是 O2</h2></div></div><div class="blk-body"><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+  O0[&quot;O0 现状：无强制准入&quot;] --&gt;|&quot;kill：HC1 / HC4 不满足&quot;| X0[&quot;淘汰&quot;]
+  O1[&quot;O1 最小闭环：只拒 6 条 modeled&quot;] --&gt;|&quot;score 3.30 · HC1 / HC2 / HC4 不满足&quot;| X1[&quot;淘汰&quot;]
+  O2[&quot;O2 准入 + 运行时不变量 + 例外台账&quot;] --&gt;|&quot;score 3.60 · HC1–HC4 通过（HC2 条件）&quot;| PICK[&quot;选定 O2&quot;]</code></pre></figure><p>O1 加权分高于 O0，但两者都被硬约束淘汰：O0 无强制拒绝且覆盖未测量；O1 放 12 条 unmodeled 无台账、无例外流程。O2 是唯一四项全满足的选项，加权排序在成本权重上调时翻转，故门槛而非分数定案（<code>decision-matrix.md</code> §1/§3–§5）。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">2</span>方案与信任边界</h2></div></div><div class="blk-body"><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+  subgraph B1[&quot;信任边界 B1：提交侧 → 平台控制面&quot;]
+    C1[&quot;C1 kube-apiserver（PEP）&quot;]
+    C2[&quot;C2 ValidatingAdmissionPolicy（PDP）&quot;]
+  end
+  U[&quot;用户 / 工作负载&quot;] --&gt;|&quot;F1 Pod spec&quot;| C1
+  CT[&quot;控制器&quot;] --&gt;|&quot;F2 生成的 Pod&quot;| C1
+  C4[&quot;C4 GitOps 策略源&quot;] --&gt;|&quot;F3 策略对象&quot;| C2
+  C1 --&gt;|&quot;F4 准入请求&quot;| C2
+  C2 --&gt;|&quot;F5 判定&quot;| C1
+  C1 --&gt;|&quot;F7 持久化 / 调度&quot;| C5[&quot;C5 kubelet / CRI&quot;]
+  C5 --&gt;|&quot;F8 创建容器&quot;| C6[&quot;C6 受保护资源：运行时 / 内核&quot;]
+  C2 -.-&gt;|&quot;F11 决策事件&quot;| C10[&quot;C10 审计 + 例外台账&quot;]</code></pre></figure><ul><li>一句话：PEP 在 B1 上拦 Pod 创建/更新，交 PDP 判 6 个声明字段并 fail-closed；12 条 unmodeled 由 C6/C7/C8/C9 的运行期、网络、供应链、身份控制兜底。</li><li><strong>信任根</strong>：所有 Pod 必过 C1 准入、策略由 C4 GitOps 锁定；静态 Pod 或直连 etcd 绕过即全盘失效。</li><li>省略：<code>F10</code>、<code>B2/B3/B4</code> 及完整组件表、边界表、「图元素 → 模型 → 定理/PO → 证据」映射见证书 §3.1–§3.4。</li></ul></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">3</span>门禁与风险</h2></div></div><div class="blk-body"><blockquote class="note"><p>P1 ❌ 组织治理 · P2 ⚠️ 平台版本 · P3 ⚠️ 身份凭证 · P4 ⚠️ 网络部署 · P5 ⚠️ 数据合规 · P6 ❌ 运维可观测 · P7 ❌ 人员能力</p></blockquote><div class="tbl-wrap"><table class="tbl"><thead><tr><th>未关闭项</th><th>Owner</th><th>关闭日期</th><th>未关闭的后果</th></tr></thead><tbody><tr><td>P1 例外台账 + 双签 + ≤90 天清理（deficit ①）</td><td>platform-security</td><td>2026-12-18</td><td>HC1 不满足，不得上线</td></tr><tr><td>P6 误拒/回滚演练（HC2）</td><td>sre-runtime</td><td>2026-12-18</td><td>降 <code>pilot</code></td></tr><tr><td>P7 手册、例外流程与培训</td><td>platform-security</td><td>2026-12-18</td><td>团队绕过流程</td></tr><tr><td>12 条承担控制证据仅 E0/E1（deficit ②）</td><td>sre-runtime</td><td>2027-03-31</td><td>保持 <code>conditional</code>，不得声称实现级验证通过；关键假设缺 E2 即 S5 未满足</td></tr><tr><td>无 I≥I2 非作者评审（deficit ③，当前自证 I1）</td><td>security-architecture-review</td><td>2027-06-30</td><td>不满足实现级验证的 S6；理论档不设独立评审门槛，自证允许但 I1 已如实披露</td></tr></tbody></table></div><p><strong>净收益：正</strong> —— top 威胁 U1（privileged/hostPath 逃逸）在 O0 放行、本方案由 6 条 modeled 策略拒绝；U2–U5 与 12 条 unmodeled 不变现状、登记为承担缺口；目标达成部分达成（§4 G-1–G-5）；结构性不可达无（EX-3 属不覆盖）。支撑 go-with-controls（§13.2）。</p><p><strong>Top 残余风险</strong>（逐项兜底、Owner 与复审见证书 §12）：准入链可被静态 Pod/直写 etcd 绕过、12 条承担控制的证据停在 E0/E1、strict 策略误伤关键组件。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">4</span>证据索引</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>你想确认</th><th>去看</th></tr></thead><tbody><tr><td>证明强度与五类义务</td><td>证书 §1、§8</td></tr><tr><td>假设、证据等级与现行条件</td><td>证书 §5、§7、§11</td></tr><tr><td>覆盖了哪些攻击面、反例试过什么</td><td>证书 §9、§10</td></tr><tr><td>净收益与目标达成（正/零/负、达成/部分达成/未达成/不在范围、结构性不可达三分法）</td><td>证书 §13.2</td></tr><tr><td>距 S 还差哪些验收项（7 项）</td><td>证书 §13.1（S1/S4/S5/S6/S7/S8/S9 逐项状态与证据指针）</td></tr><tr><td>实施与运维风险、复审条件</td><td>证书 §12、§14</td></tr><tr><td>选型过程、打分与取舍</td><td><code>decision-matrix.md</code>、<code>tradeoff.md</code></td></tr></tbody></table></div></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">5</span>落地与下一步</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>事项</th><th>内容</th><th>Owner</th></tr></thead><tbody><tr><td>改动点</td><td>VAP strict 策略 + binding；例外台账模板；运行时审计规则</td><td>platform-security</td></tr><tr><td>接口与依赖</td><td>kube-apiserver + ValidatingAdmissionPolicy（钉版本）、GitOps 策略源、审计管道</td><td>platform-security</td></tr><tr><td>上线顺序</td><td>staging dry-run → 2 staging + 1 非关键生产灰度 → 全量；先 <code>Warn</code> 后 <code>Enforce</code></td><td>sre-runtime</td></tr><tr><td>回滚与观测</td><td>binding 降 <code>Warn</code> → 观察一个发布周期 → 移除；观测拒绝率、P99 延迟、台账超期数、误拒数</td><td>sre-runtime</td></tr><tr><td>验证命令</td><td><code>python3 scripts/check_case.py --case examples/k8s-admission</code>；<code>python3 scripts/coverage.py --check</code></td><td>platform-security</td></tr></tbody></table></div><p>有效至 <code>2027-06-30</code>（或首次审计后，以先到者为准）；模型、前置条件或覆盖清单任一变化即重跑并更新本页与 meta.json。本页是决策报告，不是系统安全的证明。</p></div></section></section>
+    </div>
+    <nav class="board-foot no-print"><a href="index.html">← 全部案例</a><a href="coding-agent-merge.html">上一案例 · 编码 Agent 能否直接合并与部署：生成内容与执行权必须分离吗？</a><a href="mcp-delegation-grant.html">下一案例 · MCP 委托授权边界评审</a><span class="grow"></span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision.md">源文件 decision.md ↗</a></nav>
+  </main>
+  <aside class="inspector">
+    <div class="ins-title">判断依据</div>
+    <div class="ins-block"><span>结论状态</span><b>有证据 · 条件性</b></div><div class="ins-block"><span>claim</span><b>conditional</b></div><div class="ins-block"><span>decision</span><b>go-with-controls · Go with controls</b></div><div class="ins-block"><span>结论等级</span><b>A · 理论最高档</b></div><div class="ins-block"><span>覆盖</span><b>6/18 · 未实机验证</b></div><div class="ins-block"><span>有效期</span><b>未声明</b></div>
+    <div class="ins-title">缺口跟踪（3 项）</div>
+    <ul class="deficit"><li><span>例外台账尚未建立（HC1/P1 未满足）：命名空间例外、豁免与到期复核仍是手工评审，没有可审计台账。</span><em>platform-security · 2026-12-18</em></li><li><span>12 条未建模向量的承担控制只有 E0/E1 证据，未达到 S 档要求的「关键假设 ≥E2 且至少一项由 I≥I2 独立验证」：运行时检测与节点基线尚未复跑。</span><em>sre-runtime · 2027-03-31</em></li><li><span>本 case 尚无 I≥I2 非作者评审：当前为作者自证（I1）。A 档不设独立评审门槛（自证允许但须如实披露 I1 与 COI），S 档要求非作者评审 I≥I2 + COI。</span><em>security-architecture-review · 2027-06-30</em></li></ul>
+    <div class="ins-title">相关文档</div>
+    <div class="ins-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/decision.md"><span>decision.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/README.md"><span>README.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/threat-model.md"><span>threat-model.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/assumptions.md"><span>assumptions.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/proof-certificate.md"><span>proof-certificate.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/review.md"><span>review.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/k8s-admission/meta.json"><span>meta.json</span></a></div>
+    <div class="ins-note">读法：先看「决策」的六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
+  </aside>
+</div>
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.tab');
+  var panels = document.querySelectorAll('.tabpanel');
+  var rails = document.querySelectorAll('.rail-item');
+  var scroller = document.getElementById('board-scroll');
+  function activate(name, updateHash) {
+    tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.tab === name); });
+    panels.forEach(function (p) { p.classList.toggle('active', p.dataset.panel === name); });
+    rails.forEach(function (r) { r.classList.toggle('active', r.dataset.goto === name); });
+    if (scroller) { scroller.scrollTop = 0; }
+    if (updateHash) {
+      if (history.replaceState) { history.replaceState(null, '', '#' + name); }
+      else { location.hash = name; }
+    }
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { activate(t.dataset.tab, true); }); });
+  rails.forEach(function (r) { r.addEventListener('click', function () { activate(r.dataset.goto, true); }); });
+  var initial = (location.hash || '').replace('#', '');
+  if (initial && document.getElementById('panel-' + initial)) { activate(initial, false); }
+})();
+</script>
 </body>
 </html>

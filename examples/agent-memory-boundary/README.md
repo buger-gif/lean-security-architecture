@@ -7,7 +7,7 @@
 >
 > **迁移注（旧口径）**：本案例沿用旧版决策页与证书结构，未按治理型保证逐项标注失败类与七环；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
 
-**HTML 结论页**：[reports/agent-memory-boundary.html](../../reports/agent-memory-boundary.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+**HTML 工作台**：[reports/agent-memory-boundary.html](../../reports/agent-memory-boundary.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
 
 ## 结论
 

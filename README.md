@@ -11,7 +11,7 @@
 
 > **[在线看结论](https://buger-gif.github.io/lean-security-architecture/)** · [English](README.en.md) · [Skill 定义](SKILL.md) · [变更日志](CHANGELOG.md) · [宿主支持](docs/hosts.md)
 >
-> 九个示例案例的结论页已做成 HTML（决策条、六问、正文论证、源文件链接），由各案例的 `decision.md` 生成；离线可直接打开 `reports/index.html`。
+> 九个示例案例的结论已做成 HTML 工作台：决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，内容直接取自各案例的 `decision.md` 与 `tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md`；离线可直接打开 `reports/index.html`。
 
 ## 它解决什么问题
 
@@ -223,7 +223,7 @@ lean-security-architecture/
 ├── assets/templates/case/         # case 模板（18 个文件，--lean 另加 lean/）
 ├── assets/templates/lean-theorem-pack/  # 定理包骨架（Lean 4，lake build 即验证）
 ├── assets/templates/report/       # 三套 HTML 评审报告模板（驾驶舱 / 档案 / 工作台）
-├── assets/templates/report/case-report.css  # 案例结论页的样式（生成时内联）
+├── assets/templates/report/case-report.css  # 案例工作台的样式（生成时内联）
 ├── assets/vectors/                # k8s-escape.yaml：18 条逃逸向量，6 条建模
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py、check_case.py、check.sh 及辅助脚本
@@ -235,7 +235,7 @@ lean-security-architecture/
 ├── examples/nonhuman-identity-oidc/     # 非人身份 CI/CD OIDC demo（go-with-controls，可复跑 Lean）
 ├── examples/coding-agent-merge/         # 编码 Agent 合并/部署 demo（pilot，可复跑 Lean）
 ├── examples/agent-memory-boundary/      # Agent 记忆边界 demo（go-with-controls，可复跑 Lean）
-├── reports/                       # 9 个案例的 HTML 结论页 + index（由 decision.md 生成）
+├── reports/                       # 9 个案例的 HTML 工作台 + index（六条阅读路径）
 ├── tests/negative/                # cheat.lean、空证明、假定理
 ├── docs/hosts.md、docs/release-checklist.md
 ├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
@@ -273,7 +273,7 @@ lean-security-architecture/
 | [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明；含 `SecurityArch` 场景包（6 个含定理模块、68 条）与 `assets/lean` 全库 141 条定理 |
 | [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | 定理包骨架：目录、构建、改名步骤 |
 | [assets/templates/report/README.md](assets/templates/report/README.md) | 三套 HTML 评审报告模板：数据契约、复制步骤、截图与 ID 映射 |
-| [reports/index.html](reports/index.html) | 九个示例案例的 HTML 结论页（GitHub Pages 可直接浏览）；由 `scripts/render_case_report.py` 从 `decision.md` 生成 |
+| [reports/index.html](reports/index.html) | 九个示例案例的 HTML 工作台（决策 / 权衡 / 旁路 / 治理 / 证据 / 原文，GitHub Pages 可直接浏览）；由 `scripts/render_case_report.py` 从案例文档生成 |
 | [docs/hosts.md](docs/hosts.md) | 宿主兼容矩阵与验证状态 |
 | [docs/release-checklist.md](docs/release-checklist.md) | 发布前检查项 |
 

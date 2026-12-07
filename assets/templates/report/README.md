@@ -76,22 +76,33 @@ treat this directory as a starting point rather than a theme package.
 
 ## Case conclusion pages (generated)
 
-`reports/` at the repository root turns each `examples/<case>/decision.md` into
-a self-contained HTML page in the same visual system (cockpit palette, grade
-seal, six-question grid, then the full argument). The markdown stays the single
-source of truth:
+`reports/` at the repository root turns every `examples/<case>/` package into a
+self-contained HTML workbench. The markdown stays the single source of truth;
+the generator only assembles and styles it:
 
 ```bash
 python3 scripts/render_case_report.py          # write reports/
 python3 scripts/render_case_report.py --check  # CI: fail if reports/ is stale
 ```
 
-Only the head of each case (decision line and six questions) is lifted into the
-hero; sections `## 1 … ## 6` and the appendices render as-is, with tables,
-callouts and figures preserved. Mermaid fences are shown as labelled source,
-not executed — keep the palette and layout fixed, as this directory does.
-`case-report.css` holds the shared style and is inlined at build time. GitHub
-Pages publishes `reports/` on push to `main` (`.github/workflows/pages.yml`).
+Each page has six reading paths:
+
+| Tab | Content |
+| --- | --- |
+| 决策 | 六问卡（决策、信任根、最大风险点、挡不住、会推翻、结论状态…），请批/决策人/复审/有效条件条，以及 `decision.md` 的 §1 |
+| 权衡 | `decision.md` 的选项段，加上 `decision-matrix.md`（权重、评分、敏感性）与 `tradeoff.md` |
+| 旁路 | `decision.md` 的三道门/旁路面，加上 `threat-model.md` 的滥用路径、向量映射、反例入口与未覆盖声明 |
+| 治理 | `decision.md` 的退出、条件、签字，加上 `lanes/ops.md`、`lanes/governance.md`，以及 `review.md` 的未关闭事项与结论 |
+| 证据 | `meta.json` 的覆盖与缺口账本，加上 `assumptions.md`、`proof-certificate.md` 与 `decision.md` 附录 |
+| 原文 | `decision.md` 全文分节 |
+
+Header fields are parsed from the leading blockquote or the `## 0` table —
+case formats vary, so the generator maps synonyms such as 挡不住 / 会推翻 /
+兜得住. Tables, callouts and figures render as-is; Mermaid fences are shown as
+labelled source, not executed. Relative links inside the source docs are
+rewritten to the GitHub repository. `case-report.css` holds the shared style
+and is inlined at build time. GitHub Pages publishes `reports/` on push to
+`main` (`.github/workflows/pages.yml`).
 
 ## Screenshots
 

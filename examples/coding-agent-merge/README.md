@@ -3,7 +3,7 @@
 > 一个安全架构设计评审案例（pilot 决策）：编码 Agent 能读仓库、开 PR、跑 CI 之后，**能不能直接合并与部署？**
 > 结论：生成内容与执行权必须分离；合并与部署恒为具名人类执行，Agent 只保留生成权。
 
-**HTML 结论页**：[reports/coding-agent-merge.html](../../reports/coding-agent-merge.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+**HTML 工作台**：[reports/coding-agent-merge.html](../../reports/coding-agent-merge.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
 
 ## 1 来源与声明
 

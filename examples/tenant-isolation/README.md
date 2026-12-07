@@ -6,4 +6,4 @@
 - 本样例的证明书、Lean 工程、meta 与评审记录仍按当前规则维护；证书结论为理论最高档（未实机验证），不因页面格式旧而改变。
 - 迁移时只替换 `decision.md` 的页面结构；内部档位留在 `meta.json`/证明书，不进入新页面。
 
-**HTML 结论页**：[reports/tenant-isolation.html](../../reports/tenant-isolation.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；旧页面格式原样渲染，HTML 只换排版、不改结论。
+**HTML 工作台**：[reports/tenant-isolation.html](../../reports/tenant-isolation.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；旧页面格式原样渲染，HTML 只换排版、不改结论。

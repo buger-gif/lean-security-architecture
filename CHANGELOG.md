@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- 九个示例案例的结论页 HTML（`reports/`）：`scripts/render_case_report.py` 从 `decision.md` + `meta.json` 生成驾驶舱式一页，GitHub Pages 随 push 发布；`--check` 在 CI 里拦住文档与页面漂移。
+- 九个示例案例的 HTML 工作台（`reports/`）：`scripts/render_case_report.py` 把 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/ops.md`、`lanes/governance.md` 等编成决策 / 权衡 / 旁路 / 治理 / 证据 / 原文六条阅读路径，GitHub Pages 随 push 发布；`--check` 在 CI 里拦住文档与页面漂移。
 
 ### Changed
 
