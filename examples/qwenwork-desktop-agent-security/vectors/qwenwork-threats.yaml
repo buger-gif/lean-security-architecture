@@ -19,7 +19,7 @@ vectors:
     modeled: true
     source: threat-model.md V4
   - id: V5-auto-curl-secret
-    name: auto 下 curl 外发工作区密钥
+    name: auto 下读取工作区配置并外发（合成测试命令）
     modeled: true
     source: threat-model.md V5
   - id: V6-auto-exfil-chain

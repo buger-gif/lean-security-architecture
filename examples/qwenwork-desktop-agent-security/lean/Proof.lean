@@ -35,12 +35,12 @@ theorem auto_elevated_prompts (p : Policy) (c : Cmd)
 
 /-! ## The main counterexample: auto mode allows exfiltration -/
 
-/-- PO-05 普通版 auto + 开放网络 + 无自定义 deny，允许 `curl` 外发工作区密钥。 -/
+/-- PO-05 普通版 auto + 开放网络 + 无自定义 deny，允许合成测试命令外发工作区配置（假值）。 -/
 theorem auto_personal_allows_curl :
     decide autoPersonal curlSecret = .allow := by
   decide
 
-/-- PO-06 存在一条 auto 模式下的外发链：读密钥 + 开放网络 + 允许。 -/
+/-- PO-06 存在一条 auto 模式下的外发链：读配置（假值）+ 开放网络 + 允许。 -/
 theorem auto_allows_exfil :
     ∃ (p : Policy) (c : Cmd),
       p.mode = .auto ∧ p.networkOpen = true ∧ c.secretRead = true ∧

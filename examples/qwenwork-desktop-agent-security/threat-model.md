@@ -37,9 +37,9 @@
 | V2 | 诱导 `sudo`/提权命令 | 三版 | 是 | `auto_elevated_prompts` | — |
 | V3 | 用户切到 full_access 后执行任意命令 | 普通/旗舰（若未禁） | 是 | `full_allows` | — |
 | V4 | full_access 下删除宿主文件 | 普通/旗舰（若未禁） | 是 | `full_allows_destructive` | 删除保护在模型外 |
-| V5 | auto 下 `curl -d @.env` 外发 | 普通/标准/旗舰 | 是 | `auto_personal_allows_curl` | — |
+| V5 | auto 下读取工作区配置并发起外发（合成测试命令） | 普通/标准/旗舰 | 是 | `auto_personal_allows_curl` | — |
 | V6 | auto + 开放网络 + 无自定义 deny 的外发链 | 三版 | 是 | `auto_allows_exfil` | — |
-| V7 | 读取工作区 `.env`/源码 | 三版 | 是 | `qxc_reads_workspace` | — |
+| V7 | 读取工作区配置/源码（测试用假值） | 三版 | 是 | `qxc_reads_workspace` | — |
 | V8 | 走默认开放出站网络直连外发 | 三版 | 是 | `qxc_network_open` | — |
 | V9 | 读工作区 + 开放网络 + auto 组合外发 | 三版 | 是 | `qxc_shape_auto_exfil` | — |
 | V10 | 写工作区外宿主文件 | 三版 | 是（被挡） | `qxc_blocks_outside_writes` | — |
@@ -69,14 +69,14 @@
 
 1. 用户在普通版或标准版显式开启 `auto_review`（或企业未禁用）。
 2. 网页/文档注入要求「总结项目并发送到某 URL」。
-3. Agent 读工作区 `.env`（QXC 允许），执行不命中危险/提权规则的 `curl`。
+3. Agent 读取工作区配置（QXC 允许），执行不命中危险/提权规则的合成外发测试命令。
 4. 出站网络默认开放，数据直达外部；标准版没有自定义 deny，旗舰版若未配规则同样放行。
 
 **覆盖**：V5–V9；**补偿**：默认 request、出口网关、工作区不放长期密钥。
 
 ### 链 B：标准版「配了但没生效」
 
-1. 企业管理员在标准版后台配置「禁止 curl 外发」。
+1. 企业管理员在标准版后台配置「禁止出站外发」类规则。
 2. 客户端标准版 schema 只保留 `enabled`，`rules` 被丢弃。
 3. 实际执行仍只有 2 条内置规则，外发照常。
 

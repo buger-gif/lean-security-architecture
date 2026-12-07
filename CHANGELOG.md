@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-07
+
+### Fixed
+
+- **De-weaponized the `qwenwork-desktop-agent-security` attack lane**
+  (`examples/qwenwork-desktop-agent-security/lanes/attack.md`). The lane is now a
+  defensive verification checklist: it keeps the same vectors, models and
+  cost estimates but replaces executable exfiltration commands, real-looking
+  hosts and credentials with environment-variable placeholders and controlled
+  test endpoints. The matching illustrative strings in `contract.lean`,
+  `proof-certificate.md`, `threat-model.md` and the vector list were aligned.
+  This removes a false-positive malware flag raised by an internal upload
+  scanner while preserving the example's analytical content.
+
 ## [0.8.0] - 2026-12-07
 
 ### Added
@@ -563,7 +577,8 @@ Initial public release.
   scan fail closed.
 - MIT license, contribution guide, security policy, code of conduct and CI.
 
-[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.8.1
 [0.8.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.8.0
 [0.7.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.7.0
 [0.6.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.6.0
