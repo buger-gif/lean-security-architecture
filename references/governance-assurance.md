@@ -46,7 +46,7 @@
 | 不变量 | 命题形状 | 可复用条目（示例） | 边界（不能说什么） |
 |---|---|---|---|
 | 效应有界 `effect_bounded` | 任意窗口 W 内累计动作效应 ≤ L（金额 / 条数 / 资源量） | `secarch-hook` 包的 `effect_bounded`（示例：`examples/mcp-delegation-grant/lean/Proof.lean`） | 证的是上限，不证"滥用不发生" |
-| 可逆 `reversible` | 动作后 T 内存在撤销 / 补偿路径，且成功判据可测 | 需建模撤销与回滚，当前无通用条目 → PO 候选 | 只证"有撤销路径"，不证"一定追得回" |
+| 可逆 `reversible` | 动作后 T 内存在撤销 / 补偿路径，且成功判据可测 | `secarch-governance` 包的 `governance.bounded-reversible`（有界 + 可撤销联立，候选包） | 只证"有撤销路径"，不证"一定追得回" |
 | 可归因 `attributable` | 每个敏感动作产生（主体、确认、资源、时间）证据且单方不可删 | `secarch-audit-integrity` 包（审计完整性，条目名以包内为准） | 证"记录存在且完整"，不证"记录真实反映意图" |
 | 职责分离 `separation` | 高风险动作需两个独立主体 / 通道 | `high_requires_oob`（示例本地定理，复用需迁入包） | 证"需要两个主体"，不证"两个主体不共谋" |
 | 意图绑定 `intent_bound` | 动作绑定到具体资源、范围与时效的确认 | `intent_mismatch_rejected`、`intent-channel-separates` | 证"不匹配被拒"，不证"用户理解自己确认了什么" |

@@ -89,10 +89,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.7.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.8.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.7.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.8.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -172,9 +172,9 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 定理包是一个 **Lean 4 项目**：命题、证明、依赖组件的版本与开源标准、配置前提、条目元数据都在 Lean 里；消费方式为 Lake 依赖 + `import`，验证只需 `lake build` 与 `Audit.lean` 的 `#print axioms`。本仓库不维护独立的条目文件或额外校验器。
 
-`packs/` 下现有 **19 个已落盘包**（1 core + 8 theory + 6 adapters + 4 scenarios），合计 168 条条目 / 1054 条定理，格式为 **v1.3**；其中 `secarch-identity-binding` 与 `secarch-audit-integrity` 为候选包（未达 ≥2 适配器消费门槛）。
+`packs/` 下现有 **20 个已落盘包**（1 core + 9 theory + 6 adapters + 4 scenarios），合计 169 条条目 / 1070 条定理，格式为 **v1.3**；其中 `secarch-identity-binding`、`secarch-audit-integrity` 与 `secarch-governance` 为候选包（未达 ≥2 适配器消费门槛）。
 
-- **包目录（先看）**：[references/theorem-pack-catalog.md](references/theorem-pack-catalog.md)（19 包总览、依赖图、引用串）
+- **包目录（先看）**：[references/theorem-pack-catalog.md](references/theorem-pack-catalog.md)（20 包总览、依赖图、引用串）
 - **使用与创作**：[references/theorem-pack-guide.md](references/theorem-pack-guide.md)
 - **格式规范 v1.3**：[references/theorem-pack-format.md](references/theorem-pack-format.md)
 - **正确性语义与门禁**：[references/theorem-pack-correctness.md](references/theorem-pack-correctness.md)（三前提、P0–P4、解析差异建模）
@@ -330,8 +330,8 @@ done
 
 ## 版本与兼容性
 
-- **版本 0.7.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
-- **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。19 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
+- **版本 0.8.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。20 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
 - **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
 - **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。
 - **平台：** CI 覆盖 Linux 与 macOS。Windows 未测试；Git Bash 加 Python、elan 预期可用但未验证。

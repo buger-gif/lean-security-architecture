@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-07
+
+### Added
+
+- **Theorem pack: governance bound & reversibility** (`packs/theory/secarch-governance/`).
+  New theory pack `SecarchGovernance` (1 entry, 16 theorems) proving that under
+  mechanism correctness, config matching, and threat-model coverage, every
+  reachable state in the attack closure keeps cumulative loss bounded by the
+  total cap and can be undone back to the initial zero state. Companion theorems
+  witness satisfiability (cost 5, caps 10/100) and discriminate both the cap gate
+  and the undo register; the pack carries its lock and passes `check_packs.py`.
+  Layer `governance` is registered in `theorem-taxonomy.md` §3.1; catalog, guides,
+  README and `packs/SPEC.md` counts move to 20 packs / 169 entries / 1070 theorems.
+- **Failure-class column in the threat-scenario overview**
+  (`references/threat-scenarios.md` §0.1). The 12-scenario table now labels each
+  scenario's dominant failure class (F1 unauthorized intrusion, F2 authorized
+  abuse, F3 deceptive authorization, F4 unintended behavior) beside its entry and
+  controls, with the column semantics pointing at the governance-assurance
+  failure-class axis and loss-control chain.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -543,7 +563,8 @@ Initial public release.
   scan fail closed.
 - MIT license, contribution guide, security policy, code of conduct and CI.
 
-[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.8.0
 [0.7.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.7.0
 [0.6.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.6.0
 [0.5.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.5.0

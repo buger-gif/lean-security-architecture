@@ -9,7 +9,7 @@ abstract: >-
   that a system is secure.
 authors:
   - name: "lean-security-architecture contributors"
-version: 0.7.0
+version: 0.8.0
 date-released: 2026-12-07
 license: MIT
 repository-code: "https://github.com/buger-gif/lean-security-architecture"

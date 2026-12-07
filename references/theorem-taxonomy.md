@@ -100,6 +100,7 @@
 |---|---|---|
 | `core` | 语义内核条目 | 指代 `secarch-core` 的转移系统/不变量/威胁模型条目（`category` 为 `access-control` 或 `policy-enforcement`） |
 | `isolation` / `mediation` / `capability` / `trust-boundary` / `hook` / `identity-binding` / `audit-integrity` | 机制线层次 | 理论包条目沿用其机制名作为 `layer`，与同名 `category` **不是同一字段**：`category` 是架构领域，`layer` 是机制线归属；`identity-binding` 与 `audit-integrity` 为 v1.3 新增机制线，已纳入 P2 安全层 |
+| `governance` | 治理型保证层（v1.3 新增机制线，**不属于 P2 安全层**） | `secarch-governance` 的条目使用：损失有界、可撤销、可归因等治理型不变量；检查器不按安全层校验，但结论上限受 method §17 约束 |
 | `proxy` | 数据面解析层 | `secarch-canonicalization` 与 `secarch-adapter-httpproxy` 的条目使用；对应 §3 扩展层 `proxy`（v1.3 已登记） |
 | `adapter` | 适配器实例化条目 | `packs/adapters/*` 的条目；不改变上游理论条目的层 |
 | `scenario` | 场景端到端条目 | `packs/scenarios/*` 的条目；组合适配器与理论结论，不发明不受约束的不变量 |
@@ -160,13 +161,13 @@ Lean 形态与可参照的开源基础（实现/规范），包作者可按此�
 新增包或发版时更新本表；引用一律用
 `<pack-id>@<pack-version>#<entry-id>`，并注明表中「限制」列。
 
-`packs/` 家族（`secarch-core` + 8 个理论包 + 6 个适配器包 + 4 个场景包，19 个包已于 2026-12-05 全部落盘）的完整目录、条目/定理数与消费关系见 [theorem-pack-catalog.md](theorem-pack-catalog.md)；本表只登记**已发布包 / 参考实现 / 模板**。`packs/` 家族目前尚未按包打发布 tag，「已落盘」不等于「已发布」；发布后按 §7 在本表追加一行。
+`packs/` 家族（`secarch-core` + 9 个理论包 + 6 个适配器包 + 4 个场景包，20 个包已于 2026-12-07 全部落盘）的完整目录、条目/定理数与消费关系见 [theorem-pack-catalog.md](theorem-pack-catalog.md)；本表只登记**已发布包 / 参考实现 / 模板**。`packs/` 家族目前尚未按包打发布 tag，「已落盘」不等于「已发布」；发布后按 §7 在本表追加一行。
 
 > 版本注：本表历史版本（v1.3 前）按「1 core + 5 理论 + 5 适配器 + 3 场景」理解 `packs/` 家族；
-> 2026-12 起实际为 19 包口径（core 1 / theory 8 / adapters 6 / scenarios 4），
-> 新增 `secarch-canonicalization`、`secarch-identity-binding`、`secarch-audit-integrity`（理论）、
+> 2026-12 起实际为 20 包口径（core 1 / theory 9 / adapters 6 / scenarios 4），
+> 新增 `secarch-canonicalization`、`secarch-identity-binding`、`secarch-audit-integrity`、`secarch-governance`（理论）、
 > `secarch-adapter-httpproxy`（适配器）与 `secarch-scenario-parser-differential`（场景）；
-> 其中 identity-binding 与 audit-integrity 为候选包，尚未达到 ≥2 适配器消费门槛。
+> 其中 identity-binding、audit-integrity 与 governance 为候选包，尚未达到 ≥2 适配器消费门槛。
 
 | pack id | 版本 | categories | 条目/定理 | 状态 | 引用方式 | 限制 |
 |---|---|---|---|---|---|---|

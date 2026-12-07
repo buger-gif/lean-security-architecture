@@ -50,7 +50,7 @@
 | 项目 | 规范正文/历史写法 | 实测口径 |
 |------|------------------|----------|
 | Lake 工程文件 | 旧版示例写 `lakefile.lean` | 实际统一 `lakefile.toml`（TOML 内容，依赖声明同 §3）；本文树已改为实际名 |
-| `pack-meta.lock.json` | §0.2 合规要求每个包都有 | 2026-12-06 起全部 19 包均已提交 lock；检查器在 lock 存在时做 P0.5 签名比对（`#dump_sig`），无 lock 的包跳过该步；新包未补齐前不作为 P0–P2 失败项，但发布前必须补齐 |
+| `pack-meta.lock.json` | §0.2 合规要求每个包都有 | 2026-12-07 起全部 20 包均已提交 lock；检查器在 lock 存在时做 P0.5 签名比对（`#dump_sig`），无 lock 的包跳过该步；新包未补齐前不作为 P0–P2 失败项，但发布前必须补齐 |
 | `Entry.requires` | §3.7 写「P4 校验能力在 Compat.lean 存在」 | 截至 2026-12-04，多数包留空，`secarch-adapter-httpproxy` 与 `secarch-scenario-parser-differential` 已为部分条目填 `uri.*`/`nginx.*`/`servlet.*`/`go.*` 等能力 id（指向版本矩阵 §13 verified 行）；检查器只做 `^[a-z0-9]+(?:[.-][a-z0-9]+)+$` 形状校验，不做 Lean `#check`、也不做跨包解析。能力对应关系记在 `Compat.lean`/README，由消费方 P4 人工核对 |
 | `reviews/<entry-id>.md` | §8 要求每个 modelChecked 条目一份 | `packs/` 内尚无 `reviews/` 目录；属 P3 发布前门禁，检查器不强制 |
 | `Entry.layer` | §9/SPEC 枚举不含 `proxy`、`core` | 实际使用 `proxy`（canonicalization/httpproxy）与 `core`；以 [theorem-taxonomy.md](theorem-taxonomy.md) §3.1 受控词表为准 |
@@ -59,7 +59,7 @@
 | `configs`/`versions` 字段 | §3.6/§3.7 描述为条目必填语义 | 理论包/部分场景条目未填（保留默认空）；配置快照主要在适配器 `ConfigMatches.lean` 与 README，条目级字段按需填 |
 
 本轮同步后已实际执行：`python3 packs/scripts/check_packs.py --all --skip-build`
-→ **19/19 PASS（168 条条目 / 1054 条定理，2026-12-05 全量口径）**；
+→ **20/20 PASS（169 条条目 / 1070 条定理，2026-12-07 全量口径）**；
 `secarch-adapter-httpproxy`（9/108）与 `secarch-scenario-parser-differential`
 （25/105）同日收口并通过 `--pack` 校验，二者的评审卡与 lock 仍属发布收尾项。
 
@@ -826,7 +826,7 @@ python3 packs/scripts/gen_pack_lock.py packs/theory/secarch-isolation --check
 
 lock 文件进版本库（作为发布产物），与 `Pack.lean`、`Audit.lean` 同一次提交；不把 `.lake/` 构建产物提交。包发布 tag 必须与 lock 中 `pack.version` 一致。
 
-**当前覆盖（2026-12-06）**：`packs/` 内全部 19 个包均已提交 `pack-meta.lock.json` 并通过
+**当前覆盖（2026-12-06）**：`packs/` 内全部 20 个包均已提交 `pack-meta.lock.json` 并通过
 `gen_pack_lock.py --check`。检查器在 lock 存在时跑 P0.5 签名比对
 （`#check` + `#dump_sig` 对比定理类型与公理依赖），无 lock 的新包跳过该步但仍跑 P0/P1/P2，
 发布 tag / 对外引用前必须补齐。
@@ -1121,7 +1121,7 @@ v1.0 的 TOML 参考实现（`os-sec-theorem-pack` 等）不是 Lean 原生包�
 | [../packs/SPEC.md](../packs/SPEC.md) | `packs/` 工程结构、模块清单、写入边界、构建与门禁命令 |
 | [theorem-pack-guide.md](theorem-pack-guide.md) | 消费/创作/维护流程（S0–S9）、双轨发布规则、适配器选型、密码学两规则 |
 | [theorem-pack-correctness.md](theorem-pack-correctness.md) | 三前提的证明论地位、失配 F1–F6、门禁 P0–P4、建模红线、威胁覆盖、版本门槛语义、诚实边界 |
-| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 19 包总览、条目/定理数、依赖图、引用串示例 |
+| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 20 包总览、条目/定理数、依赖图、引用串示例 |
 | [theorem-taxonomy.md](theorem-taxonomy.md) | category/layer 登记与扩展规则（含包级 layer 保留值） |
 | [open-source-version-matrix.md](open-source-version-matrix.md) | 能力门槛来源与 §13 解析差异线（`Compat.lean` 数据来源） |
 | [../assets/templates/lean-theorem-pack/](../assets/templates/lean-theorem-pack/) | 最小可构建模板（独立单包形态） |

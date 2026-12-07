@@ -732,7 +732,7 @@ theorem scenario_gateway_authn_auth_binding
 |------|------|
 | [theorem-pack-format.md](theorem-pack-format.md) | 字段、布局、lock、引用串、引用记录 schema |
 | [theorem-pack-guide.md](theorem-pack-guide.md) | S0–S9、双轨规则、适配器选型、密码学规则、评审清单 |
-| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 19 包总览、条目/定理数、依赖图、引用示例 |
+| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 20 包总览、条目/定理数、依赖图、引用示例 |
 | [theorem-taxonomy.md](theorem-taxonomy.md) | 分类登记与包级 layer 保留值 |
 | [open-source-version-matrix.md](open-source-version-matrix.md) | 版本门槛来源（§13 解析差异线的 verified/draft 行） |
 | [../packs/SPEC.md](../packs/SPEC.md) | 包结构、Interface 固定符号、构建命令、写入边界 |

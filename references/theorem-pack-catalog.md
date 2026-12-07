@@ -14,9 +14,9 @@
 
 ### 0.1 口径
 
-- 本目录登记 `packs/` 家族的全部 19 个包：1 个 core、8 个理论包、6 个适配器包、4 个场景包。
+- 本目录登记 `packs/` 家族的全部 20 个包：1 个 core、9 个理论包、6 个适配器包、4 个场景包。
   层归属以目录与包名为准：`packs/theory/`、`packs/adapters/`、`packs/scenarios/`。
-- 全部包 `version = "0.1.0"`、`formatVersion = "1.3"`；原 17 包 `reviewedAt` 为 `2026-12-04`，本次新增/修订的 `secarch-mediation`、`secarch-identity-binding`、`secarch-audit-integrity` 为 `2026-12-05`。
+- 全部包 `version = "0.1.0"`、`formatVersion = "1.3"`；原 17 包 `reviewedAt` 为 `2026-12-04`，本次新增/修订的 `secarch-mediation`、`secarch-identity-binding`、`secarch-audit-integrity` 为 `2026-12-05`，`secarch-governance` 为 `2026-12-07`。
 - **条目数**取各包 `Pack.lean` 的 `entries` 长度。**定理数**取 `check_packs.py` 的
   公共 `theorem`/`lemma` 声明口径（排除 `private`、按全名去重；即检查器输出行
   `theorems=N`），用于规模参考，不等于可引用条目数。
@@ -30,11 +30,12 @@
 | 已落盘 | 目录、`Pack.lean`、`Audit.lean`、`README.md` 齐全，`check_packs.py` 的 P1/P2 与包级审计通过，可按 §7 核对引用 |
 | 候选（已落盘） | 同上，但尚未满足 guide §2.2 的「≥2 个适配器消费」发布门槛；可供设计与引用评审，发布 tag 前须补消费者或记录等价覆盖理由 |
 
-2026-12-05 起，19 个包全部已落盘；`secarch-identity-binding` 与 `secarch-audit-integrity`
-标为候选（未达 ≥2 适配器消费门槛），其余 17 包沿用 2026-12-04 收口状态。
-`check_packs.py --all --skip-build` 实测 19/19 PASS。
+2026-12-05 起，19 个包全部已落盘；2026-12-07 新增 `secarch-governance`，现共 20 个包。
+`secarch-identity-binding`、`secarch-audit-integrity` 与 `secarch-governance` 标为候选
+（未达 ≥2 适配器消费门槛），其余 17 包沿用 2026-12-04 收口状态。
+`check_packs.py --all --skip-build` 实测 20/20 PASS（2026-12-07 口径）。
 
-> 注意：19 个包（包版本统一 `0.1.0`）**尚未各自打发布 tag**；引用时以本目录的包版本与 `reviewedAt` 为准，不要用 skill 仓库的版本号代替包版本。
+> 注意：20 个包（包版本统一 `0.1.0`）**尚未各自打发布 tag**；引用时以本目录的包版本与 `reviewedAt` 为准，不要用 skill 仓库的版本号代替包版本。
 > 引用串格式固定为 `<pack-id>@<pack-version>#<entry-id>`；在包发布 tag 之前，
 > 引用串只用于仓库内登记与评审，对外证明书须等包 tag 后再落引用记录。
 > 条目 `status` 分布：core 8 条为 `formalSemantics`（语义层元定理），
@@ -45,8 +46,8 @@
 1. 引用前按 [theorem-pack-guide.md](theorem-pack-guide.md) §6.2 做七核对（可解析、版本、配置、机制前提、威胁覆盖、证据种类、时效）。
 2. 只看本目录的条目数不能判断适用性；先看条目的 `premises`、`satisfiableBy`、`discriminates` 与包 `excludes`。
 3. 版本门槛以 [open-source-version-matrix.md](open-source-version-matrix.md) 的 `verified` 行为准；`draft` 行不得作为结论证据。
-4. 未通过 `check_packs.py` 的包不得出现在证明书证据表。当前 19 包均已落盘、
-   `--all --skip-build` 19/19 PASS；但各包尚无独立发布 tag，对外引用仍须按
+4. 未通过 `check_packs.py` 的包不得出现在证明书证据表。当前 20 包均已落盘、
+   `--all --skip-build` 20/20 PASS；但各包尚无独立发布 tag，对外引用仍须按
    §0.2 的 tag 条件执行。
 
 ---
@@ -64,6 +65,7 @@
 | theory | `secarch-canonicalization` | `SecarchCanonicalization` | 0.1.0 | 6 | 87 | Core | 已落盘 |
 | theory | `secarch-identity-binding` | `SecarchIdentityBinding` | 0.1.0 | 9 | 33 | Core | 候选（已落盘） |
 | theory | `secarch-audit-integrity` | `SecarchAuditIntegrity` | 0.1.0 | 3 | 18 | Core | 候选（已落盘） |
+| theory | `secarch-governance` | `SecarchGovernance` | 0.1.0 | 1 | 16 | Core | 候选（已落盘） |
 | adapter | `secarch-adapter-container` | `SecarchAdapterContainer` | 0.1.0 | 8 | 35 | Core、Isolation、Capability | 已落盘 |
 | adapter | `secarch-adapter-k8s` | `SecarchAdapterK8s` | 0.1.0 | 7 | 63 | Core、Isolation、Mediation | 已落盘 |
 | adapter | `secarch-adapter-gateway` | `SecarchAdapterGateway` | 0.1.0 | 9 | 34 | Core、Mediation、TrustBoundary | 已落盘 |
@@ -75,9 +77,9 @@
 | scenario | `secarch-scenario-agent-plugin` | `SecarchScenarioAgentPlugin` | 0.1.0 | 6 | 42 | Core、Hook、Capability、AdapterAgentPlugin | 已落盘 |
 | scenario | `secarch-scenario-parser-differential` | `SecarchScenarioParserDifferential` | 0.1.0 | 25 | 105 | Core、Canonicalization、Mediation、AdapterHttpProxy | 已落盘 |
 
-**合计**：19 个已落盘包 = **168 条条目 / 1054 条定理**（`check_packs.py --all --skip-build`
-实测 19/19 PASS，2026-12-05 全量口径）。其中 `secarch-identity-binding` 9 条 / 33 定理、
-`secarch-audit-integrity` 3 条 / 18 定理；`secarch-mediation` 由 6 条 / 55 定理扩为 10 条 / 72 定理
+**合计**：20 个已落盘包 = **169 条条目 / 1070 条定理**（`check_packs.py --all --skip-build`
+实测 20/20 PASS，2026-12-07 全量口径）。其中 `secarch-identity-binding` 9 条 / 33 定理、
+`secarch-audit-integrity` 3 条 / 18 定理、`secarch-governance` 1 条 / 16 定理；`secarch-mediation` 由 6 条 / 55 定理扩为 10 条 / 72 定理
 （新增失败分支 4 条）。其中 `secarch-adapter-httpproxy`
 9 条 / 108 定理、`secarch-scenario-parser-differential` 25 条 / 105 定理，
 两包于 2026-12-04 收口并通过 `--pack` 校验。
@@ -94,7 +96,7 @@ graph TD
   subgraph core["core（1）"]
     CORE["secarch-core<br/>8 条"]
   end
-  subgraph theory["theory（8）"]
+  subgraph theory["theory（9）"]
     ISO["secarch-isolation<br/>5 条"]
     MED["secarch-mediation<br/>10 条"]
     CAP["secarch-capability<br/>4 条"]
@@ -103,6 +105,7 @@ graph TD
     CANON["secarch-canonicalization<br/>6 条"]
     IDB["secarch-identity-binding<br/>9 条"]
     AUD["secarch-audit-integrity<br/>3 条"]
+    GOV["secarch-governance<br/>1 条"]
   end
   subgraph adapters["adapters（6）"]
     CONTAINER["secarch-adapter-container<br/>8 条"]
@@ -119,7 +122,7 @@ graph TD
     PD["secarch-scenario-parser-differential<br/>25 条"]
   end
 
-  ISO --> CORE; MED --> CORE; CAP --> CORE; TB --> CORE; HOOK --> CORE; CANON --> CORE; IDB --> CORE; AUD --> CORE
+  ISO --> CORE; MED --> CORE; CAP --> CORE; TB --> CORE; HOOK --> CORE; CANON --> CORE; IDB --> CORE; AUD --> CORE; GOV --> CORE
   CONTAINER --> ISO; CONTAINER --> CAP
   K8S --> ISO; K8S --> MED
   GW --> MED; GW --> TB
@@ -136,7 +139,7 @@ graph TD
 
 ```text
 core:        secarch-core
-theory:      isolation, mediation, capability, trust-boundary, hook, canonicalization, identity-binding, audit-integrity → core
+theory:      isolation, mediation, capability, trust-boundary, hook, canonicalization, identity-binding, audit-integrity, governance → core
 adapters:    container → isolation + capability
              k8s       → isolation + mediation
              gateway   → mediation + trust-boundary
@@ -161,8 +164,9 @@ scenarios:   multitenant-agent → isolation + mediation + capability + k8s + co
 | `secarch-canonicalization` | httpproxy | parser-differential |
 | `secarch-identity-binding` | 暂无适配器消费者（候选） | 暂无 |
 | `secarch-audit-integrity` | 暂无适配器消费者（候选） | 暂无 |
+| `secarch-governance` | 暂无适配器消费者（候选） | 暂无 |
 
-`secarch-identity-binding` 与 `secarch-audit-integrity` 目前没有适配器消费者，按 guide §2.2
+`secarch-identity-binding`、`secarch-audit-integrity` 与 `secarch-governance` 目前没有适配器消费者，按 guide §2.2
 只登记为候选，不进入「已发布」；`secarch-canonicalization` 目前有 2 个消费者：适配器 `httpproxy` 与场景
 `parser-differential`。按 guide §2.2「理论包被 ≥2 个适配器消费才允许发布」的硬规则，
 以场景作为第二消费者属于规则目的的等价覆盖（避免单适配器自证），**发布评审记录中
@@ -192,7 +196,7 @@ core 条目是元定理（`status = .formalSemantics`、`evidenceSubject` 留空
 
 ---
 
-## 4 理论包（8）
+## 4 理论包（9）
 
 理论包只依赖 core，暴露四个固定符号（`Mechanism`/`Config`/`MechanismCorrect`/`ConfigMatches`，
 见 [../packs/SPEC.md](../packs/SPEC.md) §5.1）。`MechanismCorrect` 只声明不证，
@@ -311,6 +315,17 @@ category `monitoring-audit`。碰撞抗性作为包外 TCB 假设，不在包内
 | `audit.local-self-consistent` | `SecarchAuditIntegrity.local_self_consistent` | 本地日志与自身锚点一致 |
 | `audit.local-rewrite-undetected` | `SecarchAuditIntegrity.local_rewrite_undetected_wrong` | 本地改写后仍自洽，本地检查不可检出 |
 | `audit.external-anchor-detects-rewrite` | `SecarchAuditIntegrity.external_anchor_detects_rewrite` | 外部锚定与日志不一致即检出改写 |
+
+### 4.9 `secarch-governance`（1 条，候选）
+
+治理型损失有界与可撤销。layer `governance`（v1.3 新增机制线，不属于 P2 安全层），
+category `resilience-recovery`。证明：机制正确 + 配置匹配 + 威胁模型覆盖 ⇒ 攻击闭包内
+累计损失有界且可撤销回零；**不证明**「滥用不会发生」。组织治理、认证机制、计量与
+追偿不在模型内（见包 README §4 排除项）。
+
+| 条目 id | 定理名 | 覆盖什么 |
+|---|---|---|
+| `governance.bounded-reversible` | `SecarchGovernance.bounded_reversible` | 三前提下攻击闭包内所有可达状态累计损失 ≤ 累计上限，且有限次撤销可回到初始零状态 |
 
 ---
 
@@ -522,6 +537,7 @@ secarch-hook@0.1.0#hook.hook-completeness
 secarch-canonicalization@0.1.0#canonicalization.canonical-agreement
 secarch-identity-binding@0.1.0#identity.ttl-window-replay
 secarch-audit-integrity@0.1.0#audit.external-anchor-detects-rewrite
+secarch-governance@0.1.0#governance.bounded-reversible
 secarch-adapter-container@0.1.0#adapter.container-no-cross-read
 secarch-adapter-k8s@0.1.0#adapter.complete-mediation
 secarch-adapter-gateway@0.1.0#adapter.gateway-trust-config-es256
@@ -537,7 +553,7 @@ secarch-scenario-parser-differential@0.1.0#scenario.parser-differential-no-diffe
 引用时必须同时记录：`components`/`versions`/`configs` 核对结果、`status` +
 `evidenceSubject` 映射的证据等级、`reviewedAt` 时效、以及
 [theorem-pack-guide.md](theorem-pack-guide.md) §6.2 的七核对结论。
-19 个包均可按上述格式引用；各包尚无独立发布 tag，对外证明书须等包 tag 后
+20 个包均可按上述格式引用；各包尚无独立发布 tag，对外证明书须等包 tag 后
 再落引用记录（见 §0.2）。
 
 ### 7.1 版本门槛核对顺序
@@ -582,17 +598,17 @@ secarch-scenario-parser-differential@0.1.0#scenario.parser-differential-no-diffe
 
 ## 10 收尾与发布项
 
-19 个包的条目与计数以 `check_packs.py --all --skip-build` 输出为准；下表为
+20 个包的条目与计数以 `check_packs.py --all --skip-build` 输出为准；下表为
 **不阻塞文档引用、但阻塞对外发布**的收尾项。
 
 | 范围 | 收尾项 | 完成标准 | 本目录需要同步的字段 |
 |---|---|---|---|
 | `secarch-adapter-httpproxy`、`secarch-scenario-parser-differential` | 评审卡（`reviews/`，每 modelChecked 条目一份）；README 版本表与选型判断表复核 | `check_packs.py --pack <dir>` 保持退出码 0，评审签署齐备 | 状态已为「已落盘」；计数变化时更新 §1 / §5.6 / §6.4 |
-| 全部 19 包 | `pack-meta.lock.json` 已全部落盘（2026-12-06 用 `gen_pack_lock.py` 生成并通过 `--check`）；`reviews/` 目录尚未建立；包尚无独立发布 tag | 评审签署；发布前为每包打独立 tag 且与 lock 中 `pack.version` 一致；`reviews/` 补齐（P3） | §7 引用串对外可用；§0.2 的 tag 条件解除 |
+| 全部 20 包 | `pack-meta.lock.json` 已全部落盘（2026-12-06 用 `gen_pack_lock.py` 生成并通过 `--check`）；`reviews/` 目录尚未建立；包尚无独立发布 tag | 评审签署；发布前为每包打独立 tag 且与 lock 中 `pack.version` 一致；`reviews/` 补齐（P3） | §7 引用串对外可用；§0.2 的 tag 条件解除 |
 
-> 19 包全部落盘后层计数为 core 1 / theory 8 / adapters 6 / scenarios 4
-> （168 条条目 / 1054 条定理），依赖方向未破坏 guide §2.2 的双轨规则；
-> `secarch-identity-binding` 与 `secarch-audit-integrity` 为候选包，发布评审记录须
+> 20 包全部落盘后层计数为 core 1 / theory 9 / adapters 6 / scenarios 4
+> （169 条条目 / 1070 条定理），依赖方向未破坏 guide §2.2 的双轨规则；
+> `secarch-identity-binding`、`secarch-audit-integrity` 与 `secarch-governance` 为候选包，发布评审记录须
 > 写明未达 ≥2 适配器消费门槛的处置（补消费者或维持候选）。
 > `secarch-canonicalization` 现由适配器 `httpproxy` 与场景
 > `parser-differential` 两个消费者覆盖，发布评审需记录场景作为第二消费者的替代理由。

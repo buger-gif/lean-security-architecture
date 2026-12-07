@@ -3,7 +3,7 @@ name: lean-security-architecture
 description: "Use when a task asks for a security architecture review, a threat model, an architecture decision record, or Lean 4 proof obligations for a design. Output: a reviewable case with an explicit model, an assumption ledger, and a proof certificate; L2 model-level evidence only. 安全架构评审/方案选型/证明书/假设账本/定理包格式与引用; not for code audit / penetration test / certification, compliance sign-off, or generic architecture advice."
 license: MIT
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   repository: https://github.com/buger-gif/lean-security-architecture
   keywords: "security architecture, lean4, threat model, architecture decision record, proof obligations, formal verification, theorem pack, 安全架构评审, 方案选型, 证明书, 假设账本, 定理包"
 ---

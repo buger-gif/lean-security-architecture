@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "packs/scripts/gen_pack_lock.py",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "pack": {
+    "id": "secarch-governance",
+    "title": "治理型损失有界与可撤销",
+    "version": "0.1.0",
+    "formatVersion": "1.3"
+  },
+  "entries": [
+    {
+      "id": "governance.bounded-reversible",
+      "theoremName": "SecarchGovernance.bounded_reversible",
+      "layer": "governance",
+      "category": "resilience-recovery",
+      "status": "modelChecked",
+      "confidence": "verified",
+      "evidenceSubject": "model",
+      "statement": "在机制正确、配置匹配、威胁模型覆盖三前提下，攻击闭包内所有可达状态的累计损失不超过累计上限，且可经有限次撤销回到初始零状态。",
+      "assumptions": [
+        "A-MECH-governance",
+        "A-CFG-governance",
+        "A-TM-governance"
+      ],
+      "premises": [
+        {
+          "premiseId": "A-MECH-governance",
+          "binder": "hMech"
+        },
+        {
+          "premiseId": "A-CFG-governance",
+          "binder": "hCfg"
+        },
+        {
+          "premiseId": "A-TM-governance",
+          "binder": "hCover"
+        }
+      ],
+      "satisfiableBy": "SecarchGovernance.bounded_reversible_satisfiable",
+      "discriminates": [
+        "SecarchGovernance.bounded_discriminates",
+        "SecarchGovernance.restorable_discriminates"
+      ],
+      "requires": [],
+      "source": "NIST SP 800-53 Rev.5 AC-6（最小权限）、CP-10（恢复与重建）、SI-4（系统监视）；ISO/IEC 27001:2022 A.8.16（监视活动）；OWASP Top 10 A01（授权内滥用）；packs/theory/secarch-governance/SecarchGovernance/Model.lean",
+      "reviewedAt": "2026-12-07"
+    }
+  ],
+  "theorems": {
+    "SecarchGovernance.bounded_discriminates": {
+      "type": "∃ s a s', SecarchCore.Reachable SecarchGovernance.ungovernedStep SecarchGovernance.refInit s ∧ SecarchGovernance.ungovernedStep s a s' ∧ ¬SecarchGovernance.LossBounded SecarchGovernance.refConfig s'",
+      "axioms": []
+    },
+    "SecarchGovernance.bounded_reversible": {
+      "type": "∀ (M : SecarchGovernance.Mechanism) (cfg : SecarchGovernance.Config) (tm : List (SecarchCore.ThreatVector SecarchGovernance.State SecarchGovernance.Action)), SecarchGovernance.MechanismCorrect M cfg → SecarchGovernance.ConfigMatches M cfg → SecarchCore.ThreatModelCovers M.step tm → SecarchCore.Invariant (fun s a s' => ∃ tv, tv ∈ tm ∧ tv.attack s a s') M.init (SecarchGovernance.Governed M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.bounded_reversible_satisfiable": {
+      "type": "∃ s, SecarchCore.Reachable SecarchGovernance.refMechanism.step SecarchGovernance.refMechanism.init s ∧ SecarchGovernance.Governed SecarchGovernance.refMechanism SecarchGovernance.refConfig s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.governanceVectors_captured": {
+      "type": "SecarchCore.ThreatModelCovers SecarchGovernance.refMechanism.step SecarchGovernance.governanceVectors",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.governed_init": {
+      "type": "∀ (M : SecarchGovernance.Mechanism) (cfg : SecarchGovernance.Config), SecarchGovernance.MechanismCorrect M cfg → SecarchGovernance.ConfigMatches M cfg → ∀ (s : SecarchGovernance.State), M.init s → SecarchGovernance.Governed M cfg s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.governed_invariant": {
+      "type": "∀ (M : SecarchGovernance.Mechanism) (cfg : SecarchGovernance.Config), SecarchGovernance.MechanismCorrect M cfg → SecarchGovernance.ConfigMatches M cfg → SecarchCore.Invariant M.step M.init (SecarchGovernance.Governed M cfg)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.governed_step": {
+      "type": "∀ (M : SecarchGovernance.Mechanism) (cfg : SecarchGovernance.Config), SecarchGovernance.MechanismCorrect M cfg → ∀ (s : SecarchGovernance.State) (a : SecarchGovernance.Action) (s' : SecarchGovernance.State), SecarchGovernance.Governed M cfg s → M.step s a s' → SecarchGovernance.Governed M cfg s'",
+      "axioms": []
+    },
+    "SecarchGovernance.iterate_succ": {
+      "type": "∀ {α : Type} (f : α → α) (n : Nat), SecarchGovernance.iterate f (n + 1) = f ∘ SecarchGovernance.iterate f n",
+      "axioms": []
+    },
+    "SecarchGovernance.iterate_succ_apply": {
+      "type": "∀ {α : Type} (f : α → α) (n : Nat) (x : α), SecarchGovernance.iterate f (n + 1) x = f (SecarchGovernance.iterate f n x)",
+      "axioms": []
+    },
+    "SecarchGovernance.iterate_succ_apply'": {
+      "type": "∀ {α : Type} (f : α → α) (n : Nat) (x : α), SecarchGovernance.iterate f (n + 1) x = SecarchGovernance.iterate f n (f x)",
+      "axioms": []
+    },
+    "SecarchGovernance.nonUndoableStep_witness": {
+      "type": "SecarchGovernance.nonUndoableMechanism.step { spent := 0, history := [] } { cost := 5, reversible := true } { spent := 5, history := [5] }",
+      "axioms": []
+    },
+    "SecarchGovernance.refConfigMatches": {
+      "type": "SecarchGovernance.ConfigMatches SecarchGovernance.refMechanism SecarchGovernance.refConfig",
+      "axioms": []
+    },
+    "SecarchGovernance.refMechanismCorrect": {
+      "type": "SecarchGovernance.MechanismCorrect SecarchGovernance.refMechanism SecarchGovernance.refConfig",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.refStep_witness": {
+      "type": "SecarchGovernance.refMechanism.step { spent := 0, history := [] } { cost := 5, reversible := true } { spent := 5, history := [5] }",
+      "axioms": []
+    },
+    "SecarchGovernance.refUndo_step": {
+      "type": "∀ (s : SecarchGovernance.State) (a : SecarchGovernance.Action), SecarchGovernance.refUndo { spent := s.spent + a.cost, history := a.cost :: s.history } = s",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "SecarchGovernance.restorable_discriminates": {
+      "type": "∃ s, SecarchCore.Reachable SecarchGovernance.nonUndoableMechanism.step SecarchGovernance.nonUndoableMechanism.init s ∧ ¬SecarchGovernance.Restorable SecarchGovernance.nonUndoableMechanism s",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    }
+  },
+  "sources": {
+    ".gitignore": "sha256:afe2a01d9114bb667b13695a68f53538067dbd74f77a8ee16741afcf827d2b28",
+    "Audit.lean": "sha256:7d40174feeff439384aedfd85c8c545b089bd9bf7164b7c1869f3c0dbf78aae4",
+    "SecarchGovernance.lean": "sha256:a54187084840a60561c1a35e3db8695060915d8c80f6732a68daa8ab82859412",
+    "SecarchGovernance/Companions.lean": "sha256:67ffe3d7d7a30cb72bd768aaa062fd2e5ffcd5808d2d1e6d5892afa749a492c5",
+    "SecarchGovernance/Interface.lean": "sha256:1f9a357ca482bcadee7a400a5292f1453f0f8192dbf2fe220eca75d26c43ba35",
+    "SecarchGovernance/Model.lean": "sha256:adb5eafa7f3ecb891ac03a23029325cbcf4f180bb7102ae5ea3e250c78efe6d6",
+    "SecarchGovernance/Pack.lean": "sha256:b1cdccea7325313086975ae62ad2ef7825af4037e14518cfdac1e9119c590920",
+    "SecarchGovernance/Standard.lean": "sha256:bd49c7792be0bf873490f0c54397767f836e1c5ecc1cfb6f2ded063ffb955737",
+    "SecarchGovernance/Theorems/Governance.lean": "sha256:c269d28327c67ae4dcfc52b5b8fb35009a952334edec123f090fb51299e1e93e",
+    "SecarchGovernance/Threats.lean": "sha256:bb3911340e70ada24c4c8999d04b290b8922e76f31808d70e166793ca0662959",
+    "lake-manifest.json": "sha256:61d8a1954734cb72b797bf1ff0f584f5362ba41129a9f879813a32c0a316430e",
+    "lakefile.toml": "sha256:cdea747a53a8d7de8ccf0a51935d2a34ae38e9125c555f2f2e12ec2d629997f7",
+    "lean-toolchain": "sha256:582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+  },
+  "generatedAt": "2026-12-07T12:25:32+08:00"
+}

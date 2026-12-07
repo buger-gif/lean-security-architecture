@@ -1,0 +1,10 @@
+name = "SecarchGovernance"
+version = "0.1.0"
+defaultTargets = ["SecarchGovernance"]
+
+[[lean_lib]]
+name = "SecarchGovernance"
+
+[[require]]
+name = "SecarchCore"
+path = "../../core"

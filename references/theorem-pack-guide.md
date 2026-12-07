@@ -106,9 +106,9 @@ v1.3 的发布单元不是单个包，而是**三条线并行**：理论包（�
 
 ### 2.4 波次概览
 
-家族按「先核心与三条主线、再扩展线」推进，19 个包已于 2026-12-05 全部落盘：
-1 core + 8 理论 + 6 适配器 + 4 场景（目录见 [theorem-pack-catalog.md](theorem-pack-catalog.md)）。
-其中 `secarch-identity-binding` 与 `secarch-audit-integrity` 为候选包，尚未达到 §2.2
+家族按「先核心与三条主线、再扩展线」推进，20 个包已于 2026-12-07 全部落盘：
+1 core + 9 理论 + 6 适配器 + 4 场景（目录见 [theorem-pack-catalog.md](theorem-pack-catalog.md)）。
+其中 `secarch-identity-binding`、`secarch-audit-integrity` 与 `secarch-governance` 为候选包，尚未达到 §2.2
 「≥2 个适配器消费」的发布门槛。
 
 - **波次 1**：`core`；`isolation`（容器/多租户）、`hook`（Agent/插件）；对应适配器 `container`、`k8s`、`agentplugin`；场景 `multitenant-agent`。
@@ -260,7 +260,7 @@ v1.3 的发布单元不是单个包，而是**三条线并行**：理论包（�
 
 ### 4.3.1 解析差异线：nginx + 后端组合怎么选
 
-这是 19 包口径下最常被问的选型：**代理与后端各有一套解析器**，必须选「规范化 +
+这是 20 包口径下最常被问的选型：**代理与后端各有一套解析器**，必须选「规范化 +
 适配器」而不是只选后端框架包。先按部署组合定位，再按矩阵 §13 的 `verified` 行
 核对门槛（`minVersion` 以矩阵行为准；下表只给选择关系，不抄版本号）：
 
@@ -380,7 +380,7 @@ secarch-isolation@0.1.0#isolation.no-cross-read
 - **七类前置条件**（组织/平台/身份/网络/数据/运维/人员）：证明包不管的内容，逐条写 owner、验证方式、缺失后果、补齐动作；
 - **结论等级**：按 §6.3 与 R5 映射，不得越级。
 
-### 6.6 最小可引用集建议（19 包口径）
+### 6.6 最小可引用集建议（20 包口径）
 
 「最小可引用集」= 为了给一个部署结论提供**闭环证据链**，至少要引哪些包。原则：
 优先引场景包（端到端 + 逐条 `Captured`）；没有场景时才引适配器；理论包单独不能
@@ -398,8 +398,8 @@ secarch-isolation@0.1.0#isolation.no-cross-read
 
 - 「最小」指**证据闭环**，不是「少量引用」；缺任一环（机制前提、配置匹配、覆盖
   定理、版本裁决）都视为未完成选型。
-- 不得引用未通过 `check_packs.py` 的包；当前 19 包均已落盘并通过
-  `--all --skip-build`（2026-12-05 实测 19/19），其中 `secarch-adapter-httpproxy`
+- 不得引用未通过 `check_packs.py` 的包；当前 20 包均已落盘并通过
+  `--all --skip-build`（2026-12-07 实测 20/20），其中 `secarch-adapter-httpproxy`
   与 `secarch-scenario-parser-differential` 的评审卡、README 版本表与包 tag 属
   发布收尾项（见 catalog §10），对外引用前确认包 tag 与评审签署。
 - 最小集是起点：部署偏离场景假设时，按 §4 增补/降级/阻断，不要硬套。
@@ -469,7 +469,7 @@ python3 packs/scripts/check_packs.py --all --json
 - `lake build` 成功；`Audit.lean` 覆盖 `entries`（含 witness/区分力定理）；无 `sorry`/`admit`/自定义公理；
 - `#print axioms` 只含 `propext`、`Classical.choice`、`Quot.sound`（或 `does not depend on any axioms`）；
 - `pack-meta.lock.json` 与 `Pack.lean` 一致（`gen_pack_lock.py --check` 通过）；2026-12-06 起全部
-  19 包均有 lock；新包发布前必须补齐，缺 lock 不判 P0–P2 失败（见格式文档 §0.3）；
+  20 包均有 lock；新包发布前必须补齐，缺 lock 不判 P0–P2 失败（见格式文档 §0.3）；
 - P1/P2 形状检查通过；P3 评审卡齐全（发布前人工）。
 
 出现 `sorryAx` 或白名单外公理必须修掉或显式登记假设，不得带病发布。
@@ -553,7 +553,7 @@ python3 packs/scripts/check_packs.py --all --json
 |------|------|
 | [theorem-pack-format.md](theorem-pack-format.md) | 格式权威定义（字段、布局、lock、引用串、引用记录 schema） |
 | [theorem-pack-correctness.md](theorem-pack-correctness.md) | 正确性语义、三前提、F1–F6/T1–T7、P0–P4、红线、诚实边界 |
-| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 19 包总览、条目/定理数、依赖图、引用示例 |
+| [theorem-pack-catalog.md](theorem-pack-catalog.md) | 20 包总览、条目/定理数、依赖图、引用示例 |
 | [theorem-taxonomy.md](theorem-taxonomy.md) | 分类登记、已有资产索引 |
 | [open-source-version-matrix.md](open-source-version-matrix.md) | 能力门槛矩阵（§0 统计、§5.1 能力 id、§13 解析差异线）与选型证据 |
 | [../packs/SPEC.md](../packs/SPEC.md) | 工程结构、Interface 固定符号、构建命令、写入边界 |

@@ -31,6 +31,7 @@
 | `secarch-capability` | `SecarchCapability` | `packs/theory/secarch-capability/` |
 | `secarch-trust-boundary` | `SecarchTrustBoundary` | `packs/theory/secarch-trust-boundary/` |
 | `secarch-hook` | `SecarchHook` | `packs/theory/secarch-hook/` |
+| `secarch-governance` | `SecarchGovernance` | `packs/theory/secarch-governance/` |
 | `secarch-adapter-container` | `SecarchAdapterContainer` | `packs/adapters/secarch-adapter-container/` |
 | `secarch-adapter-k8s` | `SecarchAdapterK8s` | `packs/adapters/secarch-adapter-k8s/` |
 | `secarch-adapter-gateway` | `SecarchAdapterGateway` | `packs/adapters/secarch-adapter-gateway/` |
