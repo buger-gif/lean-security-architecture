@@ -22,6 +22,11 @@
   `theorems=N`），用于规模参考，不等于可引用条目数。
 - 计数以实际 `Pack.lean` 与源文件为准；本目录不复制字段定义，不替代各包 `README.md`
   与 `pack-meta.lock.json`。
+- **条目表由脚本生成**：core、9 个理论包与 6 个适配器包的条目表由
+  [`scripts/gen_pack_catalog.py`](../scripts/gen_pack_catalog.py) 从各包
+  `pack-meta.lock.json` 生成，不要手改；4 个场景包的条目表保留人工分组，
+  脚本同时校验 id 与条数。改了包或 lock 后运行
+  `python3 scripts/gen_pack_catalog.py --write`。
 
 ### 0.2 状态图例
 
@@ -179,16 +184,18 @@ scenarios:   multitenant-agent → isolation + mediation + capability + k8s + co
 `packs/core`（`SecarchCore`）是唯一无依赖的语义包：转移系统、不变量、威胁模型、
 三前提的抽象接口、`Compat.lean` 三态裁决、`Standard.lean` 字段单一事实源。
 
-| 条目 id | 定理名 | 类别 | 覆盖什么 |
-|---|---|---|---|
-| `core.reachable-init` | `SecarchCore.reachable_init` | `formalSemantics` | 初始状态可达 |
-| `core.reachable-step` | `SecarchCore.reachable_step` | `formalSemantics` | 可达性对迁移封闭 |
-| `core.invariant-rule` | `SecarchCore.invariant_of_init_and_step` | `formalSemantics` | 归纳不变量规则 |
-| `core.invariant-elim` | `SecarchCore.invariant_elim` | `formalSemantics` | 不变量对任意可达状态成立 |
-| `core.nonvacuous` | `SecarchCore.nonvacuous_of_init` | `formalSemantics` | 由存在初态得非空虚 |
-| `core.attacks-preserve-invariant` | `SecarchCore.attacks_preserve_invariant` | `formalSemantics` | 威胁集合闭合下不变量保持 |
-| `core.compat-applicable-and` | `SecarchCore.applicable_and` | `formalSemantics` | 能力裁决 `and` 的适用性合成 |
-| `core.compat-nogo-monotone` | `SecarchCore.noGo_of_mem` | `formalSemantics` | `noGo` 在合成裁决中的单调吸收 |
+<!-- gen:entries:secarch-core -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `core.reachable-init` | `SecarchCore.reachable_init` | `access-control` |
+| `core.reachable-step` | `SecarchCore.reachable_step` | `access-control` |
+| `core.invariant-rule` | `SecarchCore.invariant_of_init_and_step` | `access-control` |
+| `core.invariant-elim` | `SecarchCore.invariant_elim` | `access-control` |
+| `core.nonvacuous` | `SecarchCore.nonvacuous_of_init` | `access-control` |
+| `core.attacks-preserve-invariant` | `SecarchCore.attacks_preserve_invariant` | `access-control` |
+| `core.compat-applicable-and` | `SecarchCore.applicable_and` | `access-control` |
+| `core.compat-nogo-monotone` | `SecarchCore.noGo_of_mem` | `access-control` |
+<!-- /gen:entries:secarch-core -->
 
 core 条目是元定理（`status = .formalSemantics`、`evidenceSubject` 留空，表示不指向
 具体实现），不指向具体系统；引用它们支撑的是「推导结构」而不是「系统安全」。core 不配置
@@ -207,14 +214,16 @@ core 条目是元定理（`status = .formalSemantics`、`evidenceSubject` 留空
 代理与后端 URL/HTTP 解析规范化一致性的不可绕过、无路由混淆、无缓存混淆、无请求走私
 理论包。layer 保留值 `proxy`，categories：`canonicalization`、`request-routing`、`http-semantics`。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-canonicalization -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `canonicalization.idempotent` | `SecarchCanonicalization.idempotent` | 规范化幂等（二次规范化不再改变视图） |
-| `canonicalization.canonical-agreement` | `SecarchCanonicalization.canonical_agreement` | 代理与后端视图一致 `CanonicalAgreement` |
-| `canonicalization.no-differential-bypass` | `SecarchCanonicalization.no_differential_bypass` | 解析差异不被用于绕过 |
-| `canonicalization.no-route-confusion` | `SecarchCanonicalization.no_route_confusion` | 同一请求不会被路由到不同资源 |
-| `canonicalization.no-cache-confusion` | `SecarchCanonicalization.no_cache_confusion` | 缓存键规范化后无混淆 |
-| `canonicalization.no-smuggling` | `SecarchCanonicalization.no_smuggling` | CL/TE 走私帧在模型中被拒绝 |
+| `canonicalization.idempotent` | `SecarchCanonicalization.canonicalization_idempotent` | `canonicalization` |
+| `canonicalization.canonical-agreement` | `SecarchCanonicalization.canonicalization_canonical_agreement` | `canonicalization` |
+| `canonicalization.no-differential-bypass` | `SecarchCanonicalization.canonicalization_no_differential_bypass` | `request-routing` |
+| `canonicalization.no-route-confusion` | `SecarchCanonicalization.canonicalization_no_route_confusion` | `request-routing` |
+| `canonicalization.no-cache-confusion` | `SecarchCanonicalization.canonicalization_no_cache_confusion` | `http-semantics` |
+| `canonicalization.no-smuggling` | `SecarchCanonicalization.canonicalization_no_smuggling` | `http-semantics` |
+<!-- /gen:entries:secarch-canonicalization -->
 
 前提账本 4 条：`A-MECH-canonicalization`（机制）、`A-CFG-canonicalization`（配置）、
 `A-TM-canonicalization`（威胁模型）、`A-STD-http`（HTTP 规范原语假设）。
@@ -225,13 +234,15 @@ core 条目是元定理（`status = .formalSemantics`、`evidenceSubject` 留空
 
 租户隔离不变量：跨租户读写、单步非干扰、共享面、资源上界。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-isolation -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `isolation.no-cross-read` | `SecarchIsolation.no_cross_read` | 跨租户读不可达 |
-| `isolation.no-cross-write` | `SecarchIsolation.no_cross_write` | 跨租户写不可达 |
-| `isolation.noninterference-trace` | `SecarchIsolation.noninterference_trace` | trace 级非干扰 |
-| `isolation.shared-surface-controlled` | `SecarchIsolation.shared_surface_controlled` | 共享面只经受控接口 |
-| `isolation.resource-bounded` | `SecarchIsolation.resource_bounded` | 资源使用有上界 |
+| `isolation.no-cross-read` | `SecarchIsolation.no_cross_read` | `isolation` |
+| `isolation.no-cross-write` | `SecarchIsolation.no_cross_write` | `isolation` |
+| `isolation.noninterference-trace` | `SecarchIsolation.noninterference_trace` | `isolation` |
+| `isolation.shared-surface-controlled` | `SecarchIsolation.shared_surface_controlled` | `isolation` |
+| `isolation.resource-bounded` | `SecarchIsolation.resource_bounded` | `isolation` |
+<!-- /gen:entries:secarch-isolation -->
 
 对应「模型不覆盖读语义/错误码/时序侧信道」的边界见该包 `README.md` 与
 [theorem-pack-correctness.md](theorem-pack-correctness.md) §8.1。
@@ -241,51 +252,59 @@ core 条目是元定理（`status = .formalSemantics`、`evidenceSubject` 留空
 PEP/PDP 的完全中介、默认拒绝、执行一致、不可绕过、撤销生效、TOCTOU 无关；
 失败分支另含缺策略、PDP 错误、观察模式与仅开关触发的 fail-open。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-mediation -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `mediation.complete-mediation` | `SecarchMediation.complete_mediation` | 每个效果都过 PEP |
-| `mediation.default-deny` | `SecarchMediation.default_deny` | 未授权即拒绝 |
-| `mediation.pep-pdp-consistent` | `SecarchMediation.pep_pdp_consistent` | 决策与执行一致 |
-| `mediation.no-bypass` | `SecarchMediation.no_bypass` | 不存在绕过路径 |
-| `mediation.revocation-effective` | `SecarchMediation.revocation_effective` | 撤销立即生效 |
-| `mediation.toctou-free` | `SecarchMediation.toctou_free` | 检查与使用之间无窗口 |
-| `mediation.fail-policy-missing-denies` | `SecarchMediation.fail_policy_missing_denies` | 策略缺失时失败即拒绝 |
-| `mediation.fail-pdp-error-denies` | `SecarchMediation.fail_pdp_error_denies` | PDP 不可用时失败即拒绝 |
-| `mediation.fail-observe-mode-admits` | `SecarchMediation.fail_observe_mode_admits` | 观察模式放行但保留判定记录 |
-| `mediation.fail-open-only-by-switch` | `SecarchMediation.fail_open_only_by_switch` | fail-open 只可能由开关/未加载/不可用触发 |
+| `mediation.complete-mediation` | `SecarchMediation.complete_mediation` | `policy-enforcement` |
+| `mediation.default-deny` | `SecarchMediation.default_deny` | `policy-enforcement` |
+| `mediation.pep-pdp-consistent` | `SecarchMediation.pep_pdp_consistent` | `policy-enforcement` |
+| `mediation.no-bypass` | `SecarchMediation.no_bypass` | `policy-enforcement` |
+| `mediation.revocation-effective` | `SecarchMediation.revocation_effective` | `policy-enforcement` |
+| `mediation.toctou-free` | `SecarchMediation.toctou_free` | `policy-enforcement` |
+| `mediation.fail-policy-missing-denies` | `SecarchMediation.fail_policy_missing_denies` | `policy-enforcement` |
+| `mediation.fail-pdp-error-denies` | `SecarchMediation.fail_pdp_error_denies` | `policy-enforcement` |
+| `mediation.fail-observe-mode-admits` | `SecarchMediation.fail_observe_mode_admits` | `policy-enforcement` |
+| `mediation.fail-open-only-by-switch` | `SecarchMediation.fail_open_only_by_switch` | `policy-enforcement` |
+<!-- /gen:entries:secarch-mediation -->
 
 ### 4.4 `secarch-capability`（4 条）
 
 能力的显式授予、衰减派生与无环境权限。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-capability -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `capability.access-subset-granted` | `SecarchCapability.access_subset_granted` | 实际访问 ⊆ 已授予能力 |
-| `capability.no-amplification` | `SecarchCapability.no_amplification` | 派生不放大能力 |
-| `capability.unforgeable` | `SecarchCapability.unforgeable` | 能力不可伪造 |
-| `capability.no-ambient-authority` | `SecarchCapability.no_ambient_authority` | 无环境权限 |
+| `capability.access-subset-granted` | `SecarchCapability.access_subset_granted` | `access-control` |
+| `capability.no-amplification` | `SecarchCapability.no_amplification` | `least-privilege` |
+| `capability.unforgeable` | `SecarchCapability.unforgeable` | `access-control` |
+| `capability.no-ambient-authority` | `SecarchCapability.no_ambient_authority` | `least-privilege` |
+<!-- /gen:entries:secarch-capability -->
 
 ### 4.5 `secarch-trust-boundary`（4 条）
 
 channel binding、token 上下文、重放、confused deputy。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-trust-boundary -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `trust-boundary.auth-binding` | `SecarchTrustBoundary.auth_binding` | 认证与通道绑定 |
-| `trust-boundary.token-context-bound` | `SecarchTrustBoundary.token_context_bound` | token 与上下文绑定 |
-| `trust-boundary.replay-impossible` | `SecarchTrustBoundary.replay_impossible` | 重放不可能 |
-| `trust-boundary.confused-deputy-impossible` | `SecarchTrustBoundary.confused_deputy_impossible` | 无 confused deputy |
+| `trust-boundary.auth-binding` | `SecarchTrustBoundary.auth_binding` | `identity-auth` |
+| `trust-boundary.token-context-bound` | `SecarchTrustBoundary.token_context_bound` | `identity-auth` |
+| `trust-boundary.replay-impossible` | `SecarchTrustBoundary.replay_impossible` | `identity-auth` |
+| `trust-boundary.confused-deputy-impossible` | `SecarchTrustBoundary.confused_deputy_impossible` | `access-control` |
+<!-- /gen:entries:secarch-trust-boundary -->
 
 ### 4.6 `secarch-hook`（4 条）
 
 hook 机制的完备中介与效果面封闭。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-hook -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `hook.hook-completeness` | `SecarchHook.hook_completeness` | 钩子覆盖全部扩展点 |
-| `hook.no-unmediated-effect` | `SecarchHook.no_unmediated_effect` | 无未中介副作用 |
-| `hook.escape-impossible` | `SecarchHook.escape_impossible` | 逃逸不可能 |
-| `hook.effect-bounded` | `SecarchHook.effect_bounded` | 效果不超出声明面 |
+| `hook.hook-completeness` | `SecarchHook.hook_completeness` | `runtime-hooks` |
+| `hook.no-unmediated-effect` | `SecarchHook.no_unmediated_effect` | `runtime-hooks` |
+| `hook.escape-impossible` | `SecarchHook.escape_impossible` | `runtime-hooks` |
+| `hook.effect-bounded` | `SecarchHook.effect_bounded` | `runtime-hooks` |
+<!-- /gen:entries:secarch-hook -->
 
 ### 4.7 `secarch-identity-binding`（9 条，候选）
 
@@ -293,28 +312,32 @@ hook 机制的完备中介与效果面封闭。
 TTL 窗口重放与单调性、一次一密的重放与中继。layer `identity-binding`，
 category `identity-auth`。条目是"gap 存在"型；伴随时证明加控制后 gap 关闭。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-identity-binding -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `identity.static-factor-not-identity` | `SecarchIdentityBinding.static_admits_impostor` | 持凭据即可冒充，静态因子不证明身份 |
-| `identity.device-not-identity` | `SecarchIdentityBinding.device_admits_impostor` | 设备绑定不证明使用者身份 |
-| `identity.attestation-not-intent` | `SecarchIdentityBinding.attestation_admits_any_intent` | attestation 与请求意图无关 |
-| `identity.intent-channel-separates` | `SecarchIdentityBinding.intent_mismatch_rejected` | 意图/通道不匹配即拒绝（需绑定） |
-| `identity.connection-level-not-per-request` | `SecarchIdentityBinding.connection_level_admits_distinct` | 连接级认证可放行不同请求 |
-| `identity.ttl-window-replay` | `SecarchIdentityBinding.ttl_window_replay` | TTL 窗口内可重放 |
-| `identity.ttl-monotone` | `SecarchIdentityBinding.ttl_shorter_admits_subset` | 缩短 TTL 只缩小放行集合 |
-| `identity.otp-single-use-rejects-replay` | `SecarchIdentityBinding.otp_replay_rejected` | 一次性消费后拒绝重放 |
-| `identity.otp-relay-open` | `SecarchIdentityBinding.otp_relay_admits` | 实时中继/钓鱼仍可放行 |
+| `identity.static-factor-not-identity` | `SecarchIdentityBinding.static_admits_impostor` | `identity-auth` |
+| `identity.device-not-identity` | `SecarchIdentityBinding.device_admits_impostor` | `identity-auth` |
+| `identity.attestation-not-intent` | `SecarchIdentityBinding.attestation_admits_any_intent` | `identity-auth` |
+| `identity.intent-channel-separates` | `SecarchIdentityBinding.intent_mismatch_rejected` | `identity-auth` |
+| `identity.connection-level-not-per-request` | `SecarchIdentityBinding.connection_level_admits_distinct` | `identity-auth` |
+| `identity.ttl-window-replay` | `SecarchIdentityBinding.ttl_window_replay` | `identity-auth` |
+| `identity.ttl-monotone` | `SecarchIdentityBinding.ttl_shorter_admits_subset` | `identity-auth` |
+| `identity.otp-single-use-rejects-replay` | `SecarchIdentityBinding.otp_replay_rejected` | `identity-auth` |
+| `identity.otp-relay-open` | `SecarchIdentityBinding.otp_relay_admits` | `identity-auth` |
+<!-- /gen:entries:secarch-identity-binding -->
 
 ### 4.8 `secarch-audit-integrity`（3 条，候选）
 
 本地日志自洽、局部改写不可检出、外部锚定可检出改写。layer `audit-integrity`，
 category `monitoring-audit`。碰撞抗性作为包外 TCB 假设，不在包内证明。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-audit-integrity -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `audit.local-self-consistent` | `SecarchAuditIntegrity.local_self_consistent` | 本地日志与自身锚点一致 |
-| `audit.local-rewrite-undetected` | `SecarchAuditIntegrity.local_rewrite_undetected_wrong` | 本地改写后仍自洽，本地检查不可检出 |
-| `audit.external-anchor-detects-rewrite` | `SecarchAuditIntegrity.external_anchor_detects_rewrite` | 外部锚定与日志不一致即检出改写 |
+| `audit.local-self-consistent` | `SecarchAuditIntegrity.local_self_consistent` | `monitoring-audit` |
+| `audit.local-rewrite-undetected` | `SecarchAuditIntegrity.local_rewrite_undetected_wrong` | `monitoring-audit` |
+| `audit.external-anchor-detects-rewrite` | `SecarchAuditIntegrity.external_anchor_detects_rewrite` | `monitoring-audit` |
+<!-- /gen:entries:secarch-audit-integrity -->
 
 ### 4.9 `secarch-governance`（1 条，候选）
 
@@ -323,9 +346,11 @@ category `resilience-recovery`。证明：机制正确 + 配置匹配 + 威胁�
 累计损失有界且可撤销回零；**不证明**「滥用不会发生」。组织治理、认证机制、计量与
 追偿不在模型内（见包 README §4 排除项）。
 
-| 条目 id | 定理名 | 覆盖什么 |
+<!-- gen:entries:secarch-governance -->
+| 条目 id | 定理名 | 类别 |
 |---|---|---|
-| `governance.bounded-reversible` | `SecarchGovernance.bounded_reversible` | 三前提下攻击闭包内所有可达状态累计损失 ≤ 累计上限，且有限次撤销可回到初始零状态 |
+| `governance.bounded-reversible` | `SecarchGovernance.bounded_reversible` | `resilience-recovery` |
+<!-- /gen:entries:secarch-governance -->
 
 ---
 
@@ -341,16 +366,18 @@ category `resilience-recovery`。证明：机制正确 + 配置匹配 + 威胁�
 
 OCI / runc / Linux namespaces 的容器运行时机制实例。
 
-| 条目 id | 覆盖什么 |
-|---|---|
-| `adapter.container-config-matches` | 严格基线配置与机制抽象匹配 |
-| `adapter.container-no-cross-read` | 跨容器读不可达（实例化） |
-| `adapter.container-no-cross-write` | 跨容器写不可达（实例化） |
-| `adapter.container-noninterference-trace` | trace 级非干扰（实例化） |
-| `adapter.container-shared-surface-controlled` | 共享面受控（实例化） |
-| `adapter.container-resource-bounded` | 资源上界（实例化） |
-| `adapter.container-access-subset-granted` | 能力子集（实例化） |
-| `adapter.container-no-ambient-authority` | 无环境权限（实例化） |
+<!-- gen:entries:secarch-adapter-container -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `adapter.container-config-matches` | `SecarchAdapterContainer.container_strict_config_matches` | `isolation` |
+| `adapter.container-no-cross-read` | `SecarchAdapterContainer.container_no_cross_read_instantiated` | `isolation` |
+| `adapter.container-no-cross-write` | `SecarchAdapterContainer.container_no_cross_write_instantiated` | `isolation` |
+| `adapter.container-noninterference-trace` | `SecarchAdapterContainer.container_noninterference_trace_instantiated` | `isolation` |
+| `adapter.container-shared-surface-controlled` | `SecarchAdapterContainer.container_shared_surface_controlled_instantiated` | `isolation` |
+| `adapter.container-resource-bounded` | `SecarchAdapterContainer.container_resource_bounded_instantiated` | `isolation` |
+| `adapter.container-access-subset-granted` | `SecarchAdapterContainer.container_access_subset_granted_instantiated` | `capability` |
+| `adapter.container-no-ambient-authority` | `SecarchAdapterContainer.container_no_ambient_authority_instantiated` | `capability` |
+<!-- /gen:entries:secarch-adapter-container -->
 
 `Compat.lean` 能力 7 条：`linux.ebpf`、`linux.bpf-lsm`、`linux.seccomp-filter`、
 `linux.seccomp-notify`、`linux.landlock`、`linux.userns`、`runtime.runc-rootless`。
@@ -361,15 +388,17 @@ Kubernetes 隔离与准入中介的适配器实例化；基线为 PSA restricted
 default-deny + RBAC 最小权限 + admission 拒绝 privileged/hostPath/hostNetwork，
 组件版本门槛 `v1.27`（PSA ≥1.25、`seccompDefault` ≥1.27、user namespaces 加固需 ≥1.36）。
 
-| 条目 id | 覆盖什么 |
-|---|---|
-| `adapter.config-matches` | 受限基线配置与机制抽象匹配 |
-| `adapter.no-cross-read` | 跨租户读不可达（实例化） |
-| `adapter.no-cross-write` | 跨租户写不可达（实例化） |
-| `adapter.shared-surface-controlled` | 共享面受控（实例化） |
-| `adapter.complete-mediation` | 完全中介（实例化） |
-| `adapter.default-deny` | 默认拒绝（实例化） |
-| `adapter.no-bypass` | 不可绕过（实例化） |
+<!-- gen:entries:secarch-adapter-k8s -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `adapter.config-matches` | `SecarchAdapterK8s.k8s_config_matches` | `isolation` |
+| `adapter.no-cross-read` | `SecarchAdapterK8s.k8s_no_cross_read_instantiated` | `isolation` |
+| `adapter.no-cross-write` | `SecarchAdapterK8s.k8s_no_cross_write_instantiated` | `isolation` |
+| `adapter.shared-surface-controlled` | `SecarchAdapterK8s.k8s_shared_surface_controlled_instantiated` | `isolation` |
+| `adapter.complete-mediation` | `SecarchAdapterK8s.k8s_complete_mediation_instantiated` | `policy-enforcement` |
+| `adapter.default-deny` | `SecarchAdapterK8s.k8s_default_deny_instantiated` | `policy-enforcement` |
+| `adapter.no-bypass` | `SecarchAdapterK8s.k8s_no_bypass_instantiated` | `policy-enforcement` |
+<!-- /gen:entries:secarch-adapter-k8s -->
 
 `Compat.lean` 能力 8 条：`k8s.networkpolicy`、`k8s.rbac`、`k8s.audit`、`k8s.psa`、
 `k8s.psp-removed`、`k8s.seccomp-default`、`k8s.userns`、`linux.seccomp-notify`。
@@ -378,17 +407,19 @@ default-deny + RBAC 最小权限 + admission 拒绝 privileged/hostPath/hostNetw
 
 Envoy 类 API 网关（ext_authz / JWT filter）的实例化；双算法配置实例（RS256 / ES256）。
 
-| 条目 id | 覆盖什么 |
-|---|---|
-| `adapter.gateway-trust-config-rs256` | RS256 基线配置匹配 |
-| `adapter.gateway-trust-config-es256` | ES256 基线配置匹配（算法敏捷性） |
-| `adapter.gateway-complete-mediation` | 完全中介（实例化） |
-| `adapter.gateway-default-deny` | 默认拒绝（实例化） |
-| `adapter.gateway-pep-pdp-consistent` | PEP/PDP 一致（实例化） |
-| `adapter.gateway-no-bypass` | 不可绕过（实例化） |
-| `adapter.gateway-auth-binding` | 认证与通道绑定（实例化） |
-| `adapter.gateway-token-context-bound` | token 上下文绑定（实例化） |
-| `adapter.gateway-replay-impossible` | 重放不可能（实例化） |
+<!-- gen:entries:secarch-adapter-gateway -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `adapter.gateway-trust-config-rs256` | `SecarchAdapterGateway.strictBaseline_trust_matches` | `trust-boundary` |
+| `adapter.gateway-trust-config-es256` | `SecarchAdapterGateway.agileEs256_trust_matches` | `cryptography` |
+| `adapter.gateway-complete-mediation` | `SecarchAdapterGateway.gateway_complete_mediation_instantiated` | `policy-enforcement` |
+| `adapter.gateway-default-deny` | `SecarchAdapterGateway.gateway_default_deny_instantiated` | `policy-enforcement` |
+| `adapter.gateway-pep-pdp-consistent` | `SecarchAdapterGateway.gateway_pep_pdp_consistent_instantiated` | `policy-enforcement` |
+| `adapter.gateway-no-bypass` | `SecarchAdapterGateway.gateway_no_bypass_instantiated` | `policy-enforcement` |
+| `adapter.gateway-auth-binding` | `SecarchAdapterGateway.gateway_auth_binding_instantiated` | `trust-boundary` |
+| `adapter.gateway-token-context-bound` | `SecarchAdapterGateway.gateway_token_context_bound_instantiated` | `trust-boundary` |
+| `adapter.gateway-replay-impossible` | `SecarchAdapterGateway.gateway_replay_impossible_instantiated` | `trust-boundary` |
+<!-- /gen:entries:secarch-adapter-gateway -->
 
 `Compat.lean` 能力 7 条：`istio.version`、`envoy.ext-authz`、`envoy.jwt-authn`、
 `envoy.ext-proc`、`envoy.mtls`、`tls13.rfc8446`、`tls13.aead`。
@@ -397,16 +428,18 @@ Envoy 类 API 网关（ext_authz / JWT filter）的实例化；双算法配置�
 
 OIDC / JWT 身份适配器；双算法（RS256 / ES256）各两条配置匹配实例与实例化条目。
 
-| 条目 id | 覆盖什么 |
-|---|---|
-| `adapter.identity-rs256-config-matches` | RS256 配置匹配 |
-| `adapter.identity-es256-config-matches` | ES256 配置匹配 |
-| `adapter.identity-auth-binding-rs256` | 认证绑定（RS256） |
-| `adapter.identity-token-context-rs256` | token 上下文（RS256） |
-| `adapter.identity-replay-impossible-rs256` | 重放不可能（RS256） |
-| `adapter.identity-confused-deputy-rs256` | 无 confused deputy（RS256） |
-| `adapter.identity-auth-binding-es256` | 认证绑定（ES256） |
-| `adapter.identity-token-context-es256` | token 上下文（ES256） |
+<!-- gen:entries:secarch-adapter-identity -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `adapter.identity-rs256-config-matches` | `SecarchAdapterIdentity.oidcRsaBaseline_configMatches` | `identity-auth` |
+| `adapter.identity-es256-config-matches` | `SecarchAdapterIdentity.oidcEs256Baseline_configMatches` | `identity-auth` |
+| `adapter.identity-auth-binding-rs256` | `SecarchAdapterIdentity.identity_auth_binding_instantiated_rs256` | `identity-auth` |
+| `adapter.identity-token-context-rs256` | `SecarchAdapterIdentity.identity_token_context_bound_instantiated_rs256` | `identity-auth` |
+| `adapter.identity-replay-impossible-rs256` | `SecarchAdapterIdentity.identity_replay_impossible_instantiated_rs256` | `identity-auth` |
+| `adapter.identity-confused-deputy-rs256` | `SecarchAdapterIdentity.identity_confused_deputy_impossible_instantiated_rs256` | `identity-auth` |
+| `adapter.identity-auth-binding-es256` | `SecarchAdapterIdentity.identity_auth_binding_instantiated_es256` | `identity-auth` |
+| `adapter.identity-token-context-es256` | `SecarchAdapterIdentity.identity_token_context_bound_instantiated_es256` | `identity-auth` |
+<!-- /gen:entries:secarch-adapter-identity -->
 
 `Compat.lean` 能力 6 条：`oidc.discovery`、`jwt.rfc7519`、`oauth.pkce`、
 `spiffe.standard`、`tls13.rfc8446`、`tls13.aead`。
@@ -415,15 +448,17 @@ OIDC / JWT 身份适配器；双算法（RS256 / ES256）各两条配置匹配�
 
 Agent 插件 / 工具运行时（hook 机制实例 + 能力声明）。
 
-| 条目 id | 覆盖什么 |
-|---|---|
-| `adapter.plugin-config-matches` | 插件运行时基线配置匹配 |
-| `adapter.plugin-hook-completeness` | 钩子完备性（实例化） |
-| `adapter.plugin-no-unmediated-effect` | 无未中介副作用（实例化） |
-| `adapter.plugin-escape-impossible` | 逃逸不可能（实例化） |
-| `adapter.plugin-effect-bounded` | 效果有界（实例化） |
-| `adapter.plugin-access-subset-granted` | 能力子集（实例化） |
-| `adapter.plugin-no-ambient-authority` | 无环境权限（实例化） |
+<!-- gen:entries:secarch-adapter-agentplugin -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `adapter.plugin-config-matches` | `SecarchAdapterAgentPlugin.hookConfigMatches` | `policy-enforcement` |
+| `adapter.plugin-hook-completeness` | `SecarchAdapterAgentPlugin.plugin_hook_completeness_instantiated` | `runtime-hooks` |
+| `adapter.plugin-no-unmediated-effect` | `SecarchAdapterAgentPlugin.plugin_no_unmediated_effect_instantiated` | `runtime-hooks` |
+| `adapter.plugin-escape-impossible` | `SecarchAdapterAgentPlugin.plugin_escape_impossible_instantiated` | `runtime-hooks` |
+| `adapter.plugin-effect-bounded` | `SecarchAdapterAgentPlugin.plugin_effect_bounded_instantiated` | `runtime-hooks` |
+| `adapter.plugin-access-subset-granted` | `SecarchAdapterAgentPlugin.plugin_access_subset_granted_instantiated` | `access-control` |
+| `adapter.plugin-no-ambient-authority` | `SecarchAdapterAgentPlugin.plugin_no_ambient_authority_instantiated` | `access-control` |
+<!-- /gen:entries:secarch-adapter-agentplugin -->
 
 `Compat.lean` 能力 5 条：`linux.ebpf`、`linux.seccomp-notify`、`wasm.wasi`、
 `mcp.tools-list`、`agent.plugin-allowlist`。
@@ -437,17 +472,19 @@ HTTP 反向代理（nginx）+ Java / Python / Go 后端的解析差异适配器�
 状态为「已落盘」；评审卡（`reviews/`）与 README 版本表仍属 §10 的发布收尾项，
 包尚无独立发布 tag（见 §0.2）。
 
-| 条目 id（已落盘） | 覆盖什么 |
-|---|---|
-| `adapter.httpproxy-strict-java-config-matches` | Java 后端严格配置匹配 |
-| `adapter.httpproxy-strict-python-config-matches` | Python 后端严格配置匹配 |
-| `adapter.httpproxy-strict-go-config-matches` | Go 后端严格配置匹配 |
-| `adapter.httpproxy-idempotent` | 规范化幂等（实例化） |
-| `adapter.httpproxy-canonical-agreement` | 代理与后端视图一致（实例化） |
-| `adapter.httpproxy-no-differential-bypass` | 解析差异不可绕过（实例化） |
-| `adapter.httpproxy-no-route-confusion` | 无路由混淆（实例化） |
-| `adapter.httpproxy-no-cache-confusion` | 无缓存混淆（实例化） |
-| `adapter.httpproxy-no-smuggling` | 无请求走私（实例化） |
+<!-- gen:entries:secarch-adapter-httpproxy -->
+| 条目 id | 定理名 | 类别 |
+|---|---|---|
+| `adapter.httpproxy-strict-java-config-matches` | `SecarchAdapterHttpProxy.strictJavaConfigMatches` | `request-routing` |
+| `adapter.httpproxy-strict-python-config-matches` | `SecarchAdapterHttpProxy.strictPythonConfigMatches` | `request-routing` |
+| `adapter.httpproxy-strict-go-config-matches` | `SecarchAdapterHttpProxy.strictGoConfigMatches` | `request-routing` |
+| `adapter.httpproxy-idempotent` | `SecarchAdapterHttpProxy.canonicalization_idempotent_instantiated` | `canonicalization` |
+| `adapter.httpproxy-canonical-agreement` | `SecarchAdapterHttpProxy.canonicalization_canonical_agreement_instantiated` | `request-routing` |
+| `adapter.httpproxy-no-differential-bypass` | `SecarchAdapterHttpProxy.canonicalization_no_differential_bypass_instantiated` | `request-routing` |
+| `adapter.httpproxy-no-route-confusion` | `SecarchAdapterHttpProxy.canonicalization_no_route_confusion_instantiated` | `request-routing` |
+| `adapter.httpproxy-no-cache-confusion` | `SecarchAdapterHttpProxy.canonicalization_no_cache_confusion_instantiated` | `cache` |
+| `adapter.httpproxy-no-smuggling` | `SecarchAdapterHttpProxy.canonicalization_no_smuggling_instantiated` | `http-semantics` |
+<!-- /gen:entries:secarch-adapter-httpproxy -->
 
 `Compat.lean` 已登记 15 条能力（规范基线、nginx、Servlet/Tomcat/Spring、PEP 3333、
 Werkzeug、Go），门槛来源见 [open-source-version-matrix.md](open-source-version-matrix.md) §13；
@@ -586,7 +623,9 @@ secarch-scenario-parser-differential@0.1.0#scenario.parser-differential-no-diffe
 ## 9 维护规则
 
 1. **计数以代码为准**：新增/删除条目后，重新统计 `Pack.lean` 的 `entries` 与源文件定理数，更新 §1 与对应小节；不得沿用旧数字。
-2. **新包登记**：先落盘并通过 P0–P2，再在本目录 §1 与对应层小节登记；同时在 [theorem-taxonomy.md](theorem-taxonomy.md) §6 追加一行、在 `CHANGELOG.md` 记变更。
+2. **条目表不手写**：core、理论包与适配器包的条目表由
+   `python3 scripts/gen_pack_catalog.py --write` 从 `pack-meta.lock.json` 生成；
+   场景包的人工分组表由同一脚本校验 id 与条数。`./scripts/check.sh` 发现不一致即失败。
 3. **新包登记**：落盘并通过 P1/P2 与包级审计后，再在本目录 §1 与对应层小节登记
    计数与入口条目；同时在 [theorem-taxonomy.md](theorem-taxonomy.md) §6 追加一行、
    在 `CHANGELOG.md` 记变更。评审卡、README 版本表、lock 与包 tag 等发布项在 §10 跟踪。

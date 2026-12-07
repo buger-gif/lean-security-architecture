@@ -12,7 +12,7 @@ metadata:
 
 把安全架构决策做成可检查、可复审的 **case**：显式模型 + Lean 检查 + 假设账本 + 决策记录。
 
-**上限 L2**（模型未与代码绑定，无 refinement / DRT，L3 一律 out of scope）。**Non-goals**：不证明系统安全；不覆盖读语义、返回内容、错误码、时序与大小侧信道（Contract v1.1 边界）；不覆盖内核 0day、供应链、配置漂移、人的操作；不构成认证、审计意见、合规或法律结论；无担保。
+**上限 L2**（模型未与代码绑定，无 refinement / DRT，L3 一律 out of scope）。**Non-goals**：不证明系统安全；不覆盖读语义、返回内容、错误码、时序与大小侧信道（Contract v1.1 边界）；不覆盖内核 0day、供应链、配置漂移、人的操作；不构成认证、审计意见、合规或法律结论；无担保。标准映射只做定位（非 GSN / SACM 合规、非 ISO 42010 / ISO/IEC 15026-2 符合性、非 NIST 800-160 对齐、非 CC 评估）；模型是否贴切、假设是否真实、评审是否诚实，责任在人。
 
 允许表述："在模型 M 与假设 A 下，命题 P 已机器检查；覆盖 k/n；结论状态 evidenced（未实机验证）。" 禁止表述："已证明安全""系统安全""可认证""数学证明系统安全""不可伪造""零风险""绝对安全""已解决"（否定/引用语境除外）。
 
@@ -28,13 +28,12 @@ metadata:
 | F4 非预期行为 | 误判、级联、配置错误、误操作 | 只能证动作有界、可回滚、幂等（同上） | 工程纪律 + 演练 + 回滚 |
 
 - **三类主张不能互相冒充**：证明型 = 路径是否可达；对抗型 = 绕过成本 / 覆盖 / 响应 / 残余接受（`floor`/`slope`/`half_life`，method §16）；治理型 = 损失上限 / 发现 / 归因 / 救济（method §17、governance-assurance §1）。
-- **信任根分两种**：F1 押密码学与引用监控；F2–F4 押**制度四问**——规则可执行、证据可采信、处置可落地、损失可承担。制度有效性不可 Lean 证，进假设账本并带 `valid_until`。
-- **治理场景（F2–F4）按警察式运营写**：不承诺"没有犯罪"，承诺"发案可报、案件可查、损失可追、处置可执行"。七环——预防/准入 → 限损 → 发现 → 归因 → 处置 → 救济 → 改进——缺环进 `deficit`；指标同报发现/处置/损失，禁止只报拦截数、"零事故"。
+- **F2–F4 押制度**：信任根是制度四问（规则可执行 / 证据可采信 / 处置可落地 / 损失可承担），不可 Lean 证，进假设账本并带 `valid_until`；按警察式运营写——不承诺"没有犯罪"，承诺"发案可报、案件可查、损失可追、处置可执行"。七环（预防/准入 → 限损 → 发现 → 归因 → 处置 → 救济 → 改进）缺环进 `deficit`；指标同报发现/处置/损失，禁止只报拦截数、"零事故"。
 - **两个条件同时成立才算 `proved`**：模型内 Lean 检查 `A ⊢ M(S) ⊨ G`，现实中假设有证据 `E ⊨ A`。
 
 ## 怎么读：渐进披露
 
-本文件是**索引**（常驻上下文 ≈ 5 分钟读完）；细节按任务只读对应文件的对应节，不要整篇加载长文档。
+本文件是**索引**；细节按任务只读对应文件的对应节，不要整篇加载长文档。
 
 | 层 | 内容 | 何时打开 |
 |---|---|---|
@@ -80,7 +79,7 @@ metadata:
 | 校验 | `./scripts/check.sh --case cases/<id>`；无 Lean 环境加 `--no-lean` | 契约报告；退出码 0 |
 | 报告注意力预算 | `python3 scripts/report_metrics.py cases/<id>/decision.md --budget` | 首屏/全文汉字数、裸编号数 |
 
-没装 Lean？用 `--no-lean` 只做结构校验；没有可复用机器检查定理支撑时最高只能到未验证档，不得写理论档。轻量 case（Type2）若引用仓库已有 Lean 定理/证据可到理论档（仍不得 `proved`、不得声称实现级验证通过）。
+没装 Lean？用 `--no-lean` 只做结构校验；没有可复用机器检查定理时最高只能到未验证档。轻量 case（Type2）引用仓库已有 Lean 定理/证据可到理论档（仍不得 `proved`、不得声称实现级验证通过）。
 
 ## 适用 / 不适用
 
@@ -94,11 +93,11 @@ metadata:
 
 **什么时候不要用 Lean**：不存在"任意执行序列上成立、测试覆盖不了"的不变量时。走 `--light` 轻量路径，不建模；结论通常停在未验证档（有可复用定理/证据可到理论档），不得声称实现级验证通过、不得 `proved`（判据见 [method.md](references/method.md) §9.1）。
 
-## 硬底线（常驻上下文只有这些）
+## 硬底线
 
 - **默认建议，不是强制流水线**：先判断"可逆吗、风险多大、证据够不够"，再决定 light 还是 full、五线跑几条、门到哪；裁剪在 `deficit` / review 留一句理由即可。强校验只服务于对外声称，不按文档数量要求。
 - **不得把未证内容写成"已证明安全"或"可上线"**；`refuted` 不得写成可上线；结论必须与证据匹配。
-- **等级含义**：`S` = 实际验证通过（实现级验证）；`A` = 理论最高档（模型内成立、未实机验证）；`B` = 未验证；`C` = 被排除。档位不进决策页（见 [method.md](references/method.md) §1.3、§15.1）。
+- **档位只进内部证据台账**：S 实机验证 / A 理论最高 / B 未验证 / C 排除；不进决策页（判据 [method.md](references/method.md) §1.3，退役理由 §15.1）。
 - **报告标准**：TLDR/结论层里每个数字都必须配技术短语，点名技术点/攻击面/假设（[method.md](references/method.md) §12，退回条件 22）；首屏必须回答安全六问（[method.md](references/method.md) §13，退回条件 23）。
 - **证明只管"无权限者被拒"**：授权内滥用、被骗后授权（钓鱼 / 欺诈）、非预期误行为属 F2–F4，只能主张"损失有界 / 可发现 / 可归因 / 可救济"，不得写成"防住"或"不会发生"（[method.md](references/method.md) §17、[governance-assurance.md](references/governance-assurance.md)）。
 - **对外只交付一页决策**：决策条 + 六问 + 三道门 + 旁路面 + 退出卡 + 条件 + 签字；模板见 [assets/templates/case/decision.md](assets/templates/case/decision.md)，九条硬规则见 [method.md](references/method.md) §15.5.1。
@@ -109,9 +108,3 @@ metadata:
 W0 入口分诊（问题、硬约束、owner、kill criteria、可逆性、范围、保证模式）→ W1 方案发散（≥3 个机制不同选项含基线 O0）→ W2 验证取证（每选项 × 每线 pass/conditional/fail/inconclusive + 证据指针）→ W3 收敛比较（硬约束、权重敏感性、支配性、翻转条件）→ W4 决策与证明（`adr` / 证明书 / 决策页 / `meta`）+ W4.5 对抗与度量（成本 `floor`/`slope`/`half_life`、遥测、响应、接受、治理损失控制链）→ W5 变更复审。
 
 五道门 G0–G4 失败退回上一阶段、不得带病前进；输入最低集 7 条见 [workflows.md](references/workflows.md) §1.4；完整 18 文件 / 轻量 2 文件契约见 [workflows.md](references/workflows.md) §6 与 [meta-schema.md](references/meta-schema.md)；执行模式 `lane_mode=solo|team|independent` 见 [workflows.md](references/workflows.md) §3。
-
-## 局限与演进
-
-- 上限 L2；代码绑定、refinement / DRT、trace 非干扰、代码级非干扰均 out of scope。
-- 标准映射只做定位：不是 GSN/SACM 合规、不是 ISO 42010 / ISO/IEC 15026-2 符合性、不是 NIST 800-160 对齐、不是 CC 评估。
-- 模型是否贴切、假设是否真实、评审是否诚实，责任在人；路线图与已知缺口见 [CHANGELOG.md](CHANGELOG.md) 的 Unreleased 与 [README.md 的「模型边界与非目标」](README.md#模型边界与非目标)。

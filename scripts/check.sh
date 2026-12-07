@@ -6,6 +6,7 @@
 #
 #   (no arguments)  repository self-check:
 #                     protected-file snapshot -> validate_skill.py ->
+#                     pack catalog (gen_pack_catalog.py) ->
 #                     absolute-path/secret scan -> report_metrics.py --budget
 #                     (决策报告注意力预算：模板 + examples) ->
 #                     gen_axiom_audit.py --check
@@ -334,6 +335,11 @@ _step_integrity_verify() {
 
 _step_validate_skill() {
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/validate_skill.py )
+}
+
+# 定理包目录的条目表由 pack lock 生成；这里校验目录没有手改漂移。
+_step_catalog() {
+  ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_pack_catalog.py )
 }
 
 _step_axiom_audit() {
@@ -702,6 +708,7 @@ else
 fi
 
 run_step validate_skill "python3 scripts/validate_skill.py" _step_validate_skill
+run_step catalog "python3 scripts/gen_pack_catalog.py (catalog entries match pack locks)" _step_catalog
 run_step paths "absolute-path/secret scan" _step_path_scan
 run_step report_budgets "python3 scripts/report_metrics.py --budget (templates + examples)" _step_report_budgets
 if [ "$NO_LEAN" -eq 1 ]; then

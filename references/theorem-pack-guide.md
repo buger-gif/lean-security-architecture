@@ -106,7 +106,7 @@ v1.3 的发布单元不是单个包，而是**三条线并行**：理论包（�
 1. **理论包被 ≥2 个适配器消费才允许发布**。只有一个适配器意味着理论可能被这个适配器的实现细节「带偏」；两个以上才能说明抽象层可复用。发布前在 catalog 中登记消费关系。
 2. **依赖只向左**：`scenarios → adapters → theory → core`，禁止反向依赖；**适配器之间不得互相依赖**（否则假设边界共享，无法单包审阅）。
 3. **接口收敛**：`Interface.lean` 暴露给适配器的操作不超过约 10 个；接口越大，适配成本与误用面越大。
-4. **三前提缺一不可**：条目定理必须含 `MechanismCorrect`、`ConfigMatches`、`ThreatModelCovers`；适配器登记机制前提，场景证明覆盖前提。
+4. **三前提缺一不可**：条目定理形状与证明论地位只写一处——[theorem-pack-format.md](theorem-pack-format.md) §4.1 与 [theorem-pack-correctness.md](theorem-pack-correctness.md) §1.2；适配器登记机制前提，场景证明覆盖前提。
 5. **先理论、后适配器、再场景**：理论包的 `Interface.lean` 冻结后才能并发写适配器；场景必须等至少一个适配器实例化定理可用。
 6. **每包独立可构建**：理论包只依赖 `core`；适配器可依赖理论包；场景可依赖适配器与理论包。每个包有独立 `Audit.lean` 与 `pack-meta.lock.json`。
 7. **发布以 tag + lock 为准**：目录登记与引用串只指向已发布 tag；`draft/规划` 条目不得引用。
@@ -182,7 +182,7 @@ v1.3 的发布单元不是单个包，而是**三条线并行**：理论包（�
 
 - `Interface.lean` 暴露固定符号：`Mechanism`、`Config`、`MechanismCorrect`、`ConfigMatches`、不变量；名称与类型稳定，供适配器实例化。
 - `MechanismCorrect` 只声明不证；`ConfigMatches` 可证（适配器给实例）。
-- 条目定理按三前提形状写（格式文档 §4.1）；三前提都要出现。
+- 条目定理按三前提形状写（格式文档 §4.1）。
 - 门禁：P1（签名、前提映射、账本合法性）。
 
 ### 3.6 S4：不变量与条目定理

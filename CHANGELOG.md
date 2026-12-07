@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Single source for theorem-pack data in the catalog.** The entry tables for
+  `secarch-core`, the nine theory packs and the six adapter packs in
+  `references/theorem-pack-catalog.md` are now generated from each pack's
+  `pack-meta.lock.json` instead of being hand-maintained; the four scenario
+  packs keep their curated grouping and are validated (entry ids and the
+  "N 条" heading) against their locks. Regenerate with
+  `python3 scripts/gen_pack_catalog.py --write`; `scripts/check.sh` now runs the
+  check as a normal step, so hand edits fail CI. The migration also fixed stale
+  rows the hand tables had accumulated (wrong canonicalization theorem names,
+  `status` values standing in for `category` in the core table).
+- **Single source for the retired S/A/B/C scale.**
+  `references/certificate-template.md` no longer restates the grading table; it
+  points to `references/method.md` §1.3 (definitions) and §15.1 (retirement
+  into the internal evidence ledger). `decision_grade` remains a required
+  `meta.json` field for `go`/`go-with-controls` cases.
+- **Three-premise wording de-duplicated.** `references/theorem-pack-guide.md`
+  §2.2 and §3.5 now point to `references/theorem-pack-format.md` §4.1 and
+  `references/theorem-pack-correctness.md` §1.2 instead of restating the
+  MechanismCorrect / ConfigMatches / ThreatModelCovers rule.
+- **SKILL.md trimmed to 110 lines.** Removed self-referential meta lines,
+  merged the trust-root and police-style-governance bullets, folded the
+  limitations section into the non-goals paragraph, and reduced the grade
+  bullet to a pointer.
+
+### Added
+
+- `scripts/gen_pack_catalog.py` — generates or checks the catalog entry tables
+  from pack locks (`--write` rewrites; default verifies) and is wired into
+  `scripts/check.sh`.
+
 ## [0.8.1] - 2026-12-07
 
 ### Fixed
