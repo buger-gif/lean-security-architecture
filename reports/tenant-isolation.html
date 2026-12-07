@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Do we enforce tenant isolation for cross-tenant object storage access? · 结论页</title>
+<meta name="description" content="Do we enforce tenant isolation for cross-tenant object storage access?">
+<style>/* 案例结论页（reports/）样式：与 demo-1 驾驶舱同一套纸色与排版。
+   由 scripts/render_case_report.py 内联进每个 HTML，页面本身不依赖任何外部资源。 */
+
+:root{
+  --paper:#f5f3ec;
+  --card:#fffefa;
+  --ink:#16221c;
+  --muted:#65716a;
+  --faint:#8b948d;
+  --line:#e5e1d6;
+  --line-strong:#d4cec0;
+  --navy:#0e323d;
+  --rust:#b64a32;
+  --amber:#a3761d;
+  --green:#236147;
+  --blue:#2d5e7a;
+  --violet:#5e5066;
+  --tone-green:#236147;
+  --tone-rust:#b64a32;
+  --tone-blue:#2d5e7a;
+  --tone-amber:#a3761d;
+  --tone-violet:#5e5066;
+  --tone-navy:#0e323d;
+  --tone-ink:#48564e;
+  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+  --shadow:0 12px 32px rgba(19,31,25,.08);
+  --radius:14px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  font:15px/1.8 var(--sans);
+  background:
+    radial-gradient(1200px 600px at 82% -8%, rgba(182,74,50,.07), transparent 60%),
+    radial-gradient(900px 520px at 8% 4%, rgba(35,97,71,.06), transparent 62%),
+    var(--paper);
+}
+a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(14,50,61,.25)}
+a:hover{border-bottom-color:var(--navy)}
+code,.mono{font-family:var(--mono)}
+code{font-size:.9em;background:#efeade;padding:.12em .38em;border-radius:4px;word-break:break-word}
+b,strong{font-weight:650}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(245,243,236,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;height:62px;max-width:1120px;margin:0 auto;padding:0 28px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);border-bottom:0}
+.brand .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--navy);color:#f5f3ec;font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.top-id{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.03em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ghost-btn,.print-btn{
+  appearance:none;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);
+  font:500 12px var(--sans);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+.ghost-btn{border-bottom:1px solid var(--line-strong)}
+.ghost-btn:hover,.print-btn:hover{border-color:var(--navy);color:var(--navy)}
+.print-btn{background:var(--navy);border-color:var(--navy);color:#f5f3ec}
+.print-btn:hover{color:#fff;opacity:.92}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:40px;align-items:center;padding:46px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 4px rgba(182,74,50,.14)}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.16;letter-spacing:-.02em;font-weight:650;margin:0 0 12px}
+.lead{font-size:15px;color:var(--muted);max-width:760px;margin:0 0 14px}
+.oneliner{margin:0;max-width:760px;font-size:16px;line-height:1.85}
+.oneliner code{background:#eee9dd}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);background:var(--card)}
+.chip b{color:var(--ink);font-weight:600}
+
+.seal-wrap{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.seal{width:196px;height:196px;border-radius:50%;position:relative;display:grid;place-items:center;border:1px dashed var(--line-strong);background:radial-gradient(circle at 50% 42%,#fffefa 0 58%,transparent 59%)}
+.seal::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed rgba(212,206,192,.7)}
+.seal-in{width:152px;height:152px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.seal-grade{font-size:66px;line-height:1;font-weight:650;color:var(--navy);letter-spacing:-.04em}
+.seal-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.seal-note{font-size:11px;line-height:1.5;color:var(--muted);text-align:center;max-width:200px}
+.seal-note b{color:var(--rust);font-weight:600}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 0 6px}
+.stat{padding:12px 16px;border-left:2px solid var(--line-strong);background:linear-gradient(90deg,rgba(255,254,250,.7),transparent)}
+.stat b{display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.alert b{color:var(--rust)}
+.stat.ok b{color:var(--green)}
+
+/* ---------- six questions ---------- */
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:40px 0 14px}
+.section-head h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+.kicker{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.section-head .hint{font-size:12px;color:var(--faint);text-align:right;max-width:340px}
+
+.q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.q-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-height:132px;display:flex;flex-direction:column;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.q-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.q-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone,var(--tone-ink))}
+.q-head{display:flex;align-items:center;gap:8px;margin:2px 0 7px}
+.q-idx{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.q-label{font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.q-text{margin:0;font-size:13px;line-height:1.7;color:#26332b}
+.q-text code{font-size:11.5px}
+.q-foot{margin-top:auto;padding-top:9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.q-foot b{color:var(--muted);font-weight:600}
+.q-card.empty .q-text{color:var(--faint);font-style:italic}
+
+.decision-strip{display:flex;flex-wrap:wrap;gap:18px 26px;margin:18px 0 0;padding:12px 16px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,254,250,.55);font-size:12px;color:var(--muted)}
+.decision-strip b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:2px}
+.decision-strip span{color:var(--ink);font-weight:550}
+
+/* ---------- article ---------- */
+.doc{margin-top:44px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px 30px 22px;margin:0 0 18px}
+.sec > h2{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.4;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.sec > h2 .sec-no{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:500;letter-spacing:.06em}
+.sec > h3{font-size:14.5px;margin:22px 0 6px;font-weight:650;color:var(--navy)}
+.sec > h4{font-size:13px;margin:18px 0 4px;font-weight:650;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.sec p{margin:10px 0;max-width:96ch}
+.sec ul,.sec ol{margin:10px 0;padding-left:22px;max-width:96ch}
+.sec li{margin:4px 0}
+.sec li::marker{color:var(--faint)}
+.sec > :first-child{margin-top:0}
+.sec > :last-child{margin-bottom:0}
+
+blockquote.note{margin:16px 0;padding:12px 16px;border-left:3px solid var(--amber);background:#fbf6e9;border-radius:4px;font-size:13.5px;color:#4c3f22}
+blockquote.note p{margin:4px 0}
+blockquote.note code{background:#f3ead2}
+
+.tbl{width:100%;border-collapse:separate;border-spacing:0;margin:14px 0 6px;font-size:12.5px;line-height:1.65;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:table}
+.tbl th{background:#f7f3e9;text-align:left;font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap;vertical-align:bottom}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover{background:#fcfbf6}
+.tbl td:first-child{font-weight:550}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+.codefig{margin:16px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbf9f2}
+.codefig figcaption{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:7px 12px;border-bottom:1px solid var(--line);background:#f6f2e7}
+.codefig pre{margin:0;padding:14px 16px;overflow-x:auto;font:12px/1.7 var(--mono);color:#2b3a31}
+pre.mermaid-src{background:#f7f3e9;border:1px dashed var(--line-strong);border-radius:10px;padding:14px 16px;font:12px/1.75 var(--mono);color:#4a5560;overflow-x:auto}
+
+.badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.badge.block{color:var(--rust);background:#fdf1ee}
+.badge.high{color:#8c5a12;background:#fbf3df}
+.badge.mid{color:var(--muted);background:#f3f1e9}
+.badge.good{color:var(--green);background:#eef5ef}
+
+.meter{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.meter .bar{width:120px;height:5px;border-radius:99px;background:#e9e4d6;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--navy)}
+
+/* ---------- footer ---------- */
+.foot{margin:38px 0 60px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 22px;font-size:11.5px;color:var(--faint)}
+.foot a{color:var(--muted)}
+.foot .grow{flex:1}
+
+/* ---------- index ---------- */
+.index-hero{padding:52px 0 26px;border-bottom:1px solid var(--line)}
+.index-hero h1{margin-bottom:10px}
+.index-hero .lead{font-size:15.5px}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:26px 0 10px}
+.case-card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 16px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.case-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.case-top{display:flex;align-items:center;gap:10px}
+.case-grade{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);font-size:17px;font-weight:650;color:var(--navy);background:#fbf9f2;flex:none}
+.case-grade.g-A{color:var(--green);border-color:#c9dbce;background:#f1f7f2}
+.case-grade.g-B{color:var(--amber);border-color:#e3d7b7;background:#fbf6e7}
+.case-grade.g-C{color:var(--rust);border-color:#e8cfc7;background:#fdf2ee}
+.case-id{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.03em}
+.case-title{font-size:15px;line-height:1.5;font-weight:650;margin:0;letter-spacing:-.01em}
+.case-line{font-size:12.5px;line-height:1.7;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.case-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.case-meta .chip{font-size:9.5px;padding:2px 7px}
+.case-open{font-size:12px;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:4px;border-bottom:0}
+.case-open::after{content:"→"}
+
+.notes{margin:34px 0 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.note-card{background:rgba(255,254,250,.6);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.note-card h3{margin:0 0 6px;font-size:12px;color:var(--ink);letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono);font-weight:600}
+.note-card p{margin:0 0 6px}
+.note-card p:last-child{margin:0}
+.note-card code{font-size:11px}
+
+/* ---------- responsive ---------- */
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
+  .seal-wrap{align-self:start;align-items:flex-start;flex-direction:row;gap:16px}
+  .seal{width:150px;height:150px}
+  .seal-in{width:116px;height:116px}
+  .seal-grade{font-size:48px}
+  .seal-note{text-align:left;max-width:260px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .top-id{display:none}
+  .sec{padding:20px 18px}
+  .section-head{flex-direction:column;align-items:flex-start}
+  .section-head .hint{text-align:left}
+}
+@media (max-width:560px){
+  .wrap,.topbar-in{padding:0 16px}
+  .topbar-in{height:56px;gap:8px}
+  .ghost-btn{display:none}
+  h1{font-size:24px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stat b{font-size:20px}
+  .q-grid{grid-template-columns:1fr}
+  .seal-wrap{flex-direction:column;align-items:flex-start;gap:10px}
+  .stats{gap:0}
+  .stat{padding:10px 8px}
+  .tbl-wrap{font-size:11px}
+  .codefig pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+}
+@media print{
+  body{background:#fff}
+  .topbar,.print-btn,.ghost-btn,.no-print{display:none!important}
+  .sec,.q-card,.case-card,.decision-strip{break-inside:avoid}
+  .hero{padding-top:0}
+  a{border-bottom:0}
+}</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例结论库</span></a>
+    <span class="top-id">tenant-isolation</span>
+    <div class="top-actions no-print">
+      <a class="ghost-btn" href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/decision.md">源文件 ↗</a>
+      <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span class="pulse"></span>安全架构评审 · 结论等级 A · 理论最高档 · 未实机验证</div>
+      <h1>Do we enforce tenant isolation for cross-tenant object storage access?</h1>
+      
+      <div class="chips"><span class="chip">claim <b>conditional</b></span><span class="chip">decision <b>go-with-controls</b></span><span class="chip">覆盖 <b>0/0</b></span><span class="chip">缺口 <b>3</b></span><span class="chip">选项 <b>3</b></span></div>
+    </div>
+    <aside class="seal-wrap" aria-label="结论等级">
+      <div class="seal">
+        <div class="seal-in">
+          <div class="seal-grade">A</div>
+          <div class="seal-cap">结论等级</div>
+        </div>
+      </div>
+      <div class="seal-note"><b>未实机验证</b> · 理论最高档</div>
+    </aside>
+  </section>
+
+  <section class="stats"><div class="stat "><b>0</b><span>已建模攻击路径（共 0）</span></div><div class="stat alert"><b>0</b><span>实机验证证据</span></div><div class="stat alert"><b>3</b><span>未覆盖缺口</span></div><div class="stat "><b>3</b><span>对比选项</span></div></section>
+
+  <section>
+    <div class="section-head">
+      <div><span class="kicker">安全六问</span><h2>一页里能查到的结论</h2></div>
+      <div class="hint">每个字段都来自 decision.md 的头部或 §0，不做二次概括。右列计数来自 meta.json。</div>
+    </div>
+    <div class="q-grid"><article class="q-card" style="--tone:var(--tone-green)"><div class="q-head"><span class="q-idx">01</span><span class="q-label">决策</span></div><p class="q-text">前缀隔离已证；读内容、错误码、时序、侧信道与三项假设未闭环 → conditional（未实机验证）；距实现级验证还缺 7 项（S1…S9，证书 §13.1）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-blue)"><div class="q-head"><span class="q-idx">02</span><span class="q-label">信任根</span></div><p class="q-text">网关完全中介 + 受控前缀映射；被绕过或映射漂移即失效。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-rust)"><div class="q-head"><span class="q-idx">03</span><span class="q-label">最大风险点</span></div><p class="q-text">直连后端、映射回收遗漏、读侧信道，均在模型外无定理覆盖。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-amber)"><div class="q-head"><span class="q-idx">04</span><span class="q-label">挡不住怎么办</span></div><p class="q-text">读侧泄漏靠监测、后端 ACL 与专项分析兜底；元数据/时序泄漏需业务接受（未签署；A2/A3 属 F2/F4：限损=拒绝+日审、归因=配置双人复核、救济=无赔付，接受人 architecture），security 复审。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-violet)"><div class="q-head"><span class="q-idx">05</span><span class="q-label">什么会推翻</span></div><p class="q-text">重映射不可判、假设被证伪 → 降试点。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">06</span><span class="q-label">能不能上</span></div><p class="q-text">完全中介、映射复核、拒绝告警等补偿控制未落地不得全量，前置全缺。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-navy)"><div class="q-head"><span class="q-idx">07</span><span class="q-label">结论状态</span></div><p class="q-text">有证据 · 条件性 · 有效至 2027-06-04</p><div class="q-foot">source · <b>meta.json</b></div></article></div>
+    <div class="decision-strip"><div><b>有效至</b><span>2027-06-04</span></div></div>
+  </section>
+
+  <article class="doc"><section class="sec"><h2><span class="sec-no">1</span>选型</h2><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+  O0[&quot;O0 现状：应用层约定，无统一租户校验&quot;] --&gt;|&quot;硬约束：不服务端强制、不可机器检查&quot;| X0[&quot;淘汰&quot;]
+  O1[&quot;O1 最小闭环：网关加前缀↔租户校验 + 映射配置 + 现有审计 · 3.60&quot;] --&gt;|&quot;选定：4 项硬约束全过、改动小&quot;| P[&quot;选定最小闭环 + 补偿控制&quot;]
+  O2[&quot;O2 目标态：独立 PDP + 后端策略核验 + 巡检 · 3.50&quot;] --&gt;|&quot;本轮不选：权重敏感、旁路张力&quot;| X2[&quot;暂缓&quot;]</code></pre></figure><p>现状方案（O0）因隔离不服务端强制、无可机器检查证据，被硬约束直接筛除；最小闭环（O1）与目标态（O2）互不支配，O1 只在给定权重下领先 0.10。隔离强度权重上调至 0.35 时 O2 以 3.80 反超 O1 的 3.70，结论对权重敏感，已入复审触发器。</p></section><section class="sec"><h2><span class="sec-no">2</span>方案与信任边界</h2><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+  U[&quot;U 租户工作负载&quot;]
+  R[&quot;R 对象存储后端（模型外）&quot;]
+  C3[&quot;C3 审计日志&quot;]
+  subgraph B1[&quot;信任边界 B1：租户 → 平台入口&quot;]
+    C1[&quot;C1 对象网关 PEP&quot;]
+  end
+  subgraph B2[&quot;信任边界 B2：PEP ↔ 策略源&quot;]
+    C2[&quot;C2 受控映射配置 PDP&quot;]
+  end
+  U --&gt;|&quot;D1 请求：租户声明+对象键+动作&quot;| C1
+  C2 --&gt;|&quot;D2 前缀↔租户映射与允许列表&quot;| C1
+  C1 --&gt;|&quot;D3 放行：服务凭据+解析后命名空间&quot;| R
+  C1 -.-&gt;|&quot;D4 拒绝与允许事件&quot;| C3
+  R --&gt;|&quot;D5 返回内容与错误码（模型外）&quot;| U</code></pre></figure><p>网关对每请求做服务端强制的“前缀↔租户”一致性判定（Step=RawStep∧Authorized，空策略即拒绝），跨租户读写删不可达为模型内定理。<strong>信任根</strong>：网关完全中介＋受控前缀映射；被绕过或映射漂移即失效。完整组件与数据流见证书 §3.1–3.4。</p></section><section class="sec"><h2><span class="sec-no">3</span>门禁与风险</h2><p>组织前置（P1）⚠️ 非作者复核未完成 · 平台前置（P2）⚠️ 入口清单未核验 · 身份前置（P3）⚠️ 仅文档级证据 · 网络前置（P4）❌ 后端 ACL 与穿透测试未做 · 数据前置（P5）⚠️ 仅文档级证据 · 运维前置（P6）⚠️ 告警未演练 · 人员前置（P7）⚠️ 值班记录未建</p><p><strong>净收益：正</strong> —— M1–M4 top 威胁路径在 O0 失败、本方案在声明条件下成立；目标达成部分达成（§4 G1–G5）；结构性不可达无（不覆盖/不在范围见 §12、RR-1–RR-3）。支撑 go-with-controls（证书 §13.2）。</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>未关闭项</th><th>控制要点</th><th>Owner</th><th>due</th></tr></thead><tbody><tr><td>完全中介核验（C-1）</td><td>入口清单＋拒绝日志（E2）</td><td>platform-security</td><td>2027-06-04</td></tr><tr><td>映射双人复核（C-2）</td><td>双人复核＋版本化</td><td>platform-security</td><td>2027-06-04</td></tr><tr><td>拒绝告警日审（C-3）</td><td>拒绝告警＋日审</td><td>ops</td><td>持续</td></tr><tr><td>后端隔离复核（C-4）</td><td>越权与边界＋渗透（E2）</td><td>storage-platform</td><td>2027-06-04</td></tr><tr><td>证据过期降级（C-5）</td><td>过期自动降级</td><td>governance</td><td>2026-12-04 起</td></tr></tbody></table></div><p><strong>Top 残余风险</strong>（逐项兜底、Owner 与复审见证书 §12）：后端隔离未模型化、前缀映射漂移、读侧信道、网关单点与性能、证据不可移植。</p></section><section class="sec"><h2><span class="sec-no">4</span>证据索引</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>想确认</th><th>去看</th></tr></thead><tbody><tr><td>结论与定理</td><td>证书 §1、§8.0</td></tr><tr><td>假设与证伪</td><td>证书 §7、§10</td></tr><tr><td>覆盖与边界</td><td>证书 §9、§6.3</td></tr><tr><td>证据清单（等级/日期/SHA）</td><td>证书 §11</td></tr><tr><td>净收益与目标达成</td><td>证书 §13.2</td></tr><tr><td>距 S 还差哪些验收项（7 项）</td><td>证书 §13.1（S1/S4/S5/S6/S7/S8/S9 逐项状态与证据指针）</td></tr><tr><td>复审触发器</td><td>证书 §14</td></tr></tbody></table></div></section><section class="sec"><h2><span class="sec-no">5</span>落地与下一步</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>事项</th><th>内容</th></tr></thead><tbody><tr><td>改动点</td><td>网关前缀校验；映射配置发布；拒绝事件审计</td></tr><tr><td>接口与依赖</td><td>既有鉴权与请求解析、配置发布</td></tr><tr><td>上线顺序</td><td>映射灰度→只告警→强制拒绝；单租户试点</td></tr><tr><td>回滚与观测</td><td>回滚网关与配置版本；日审＋告警</td></tr><tr><td>验证命令</td><td><code>python3 scripts/check_case.py --case examples/tenant-isolation</code></td></tr></tbody></table></div><p><strong>下一步</strong>：① 目标环境重做完全中介核验与后端隔离复核（C-1/C-4）；② 建向量清单回填覆盖、非作者独立复核；③ 2027-06-04 复审；④ 隔离强度或后端越权事件触发重开方案对比。</p><p>有效期 2027-06-04（到期未补证自动降级）。本页是决策报告，不是系统安全的证明。</p></section>
+  </article>
+
+  <footer class="foot">
+    <span>本页由 <code>scripts/render_case_report.py</code> 从 decision.md + meta.json 生成，结论以源文件为准。</span>
+    <span>评审结论不是渗透测试、代码审计或认证结论；模型未与实现绑定。</span>
+    <span class="grow"></span>
+    <span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/README.md">README</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/assumptions.md">assumptions.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/proof-certificate.md">proof-certificate.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/meta.json">meta.json</a></span>
+  </footer>
+  <nav class="foot"><a href="index.html">← 全部案例</a><a href="nonhuman-identity-oidc.html">上一案例 · 非人身份 OIDC 工作负载信任评审</a><span class="grow"></span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/tenant-isolation/decision.md">源文件 decision.md ↗</a></nav>
+</main>
+</body>
+</html>

@@ -7,6 +7,8 @@
 >
 > **迁移注（旧口径）**：本案例沿用旧版决策页与证书结构，未按治理型保证逐项标注失败类与七环；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
 
+**HTML 结论页**：[reports/agent-memory-boundary.html](../../reports/agent-memory-boundary.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+
 ## 结论
 
 - **claim_status**：conditional（模型内不变量已证，实现级证据为受控实验且统计只给上界）

@@ -2,6 +2,8 @@
 
 评审 strict ValidatingAdmissionPolicy 组合能否在 18 条清单口径内阻止容器逃逸配置。结论：`claim_status = conditional` · `decision = go-with-controls` · `decision_grade = A`（理论最高档，未实机验证）；覆盖 `6/18`（清单 v0.1.0，`measured=false`）。本 case 无 `lean/` 与自有 `vectors/`（清单在资产库 `assets/vectors/k8s-escape.yaml`）。
 
+**HTML 结论页**：[reports/k8s-admission.html](../../reports/k8s-admission.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；旧页面格式原样渲染，HTML 只换排版、不改结论。
+
 ## 迁移注（治理型保证）
 
 本 case 创建于治理型保证（[governance-assurance.md](../../references/governance-assurance.md)）引入前，原先没有 README，随本轮迁移补建。本轮按 method §17 最小回填：`threat-model.md` §4.1 失败类（F1 主导、F2/F4 次要、F3 不适用）、证书 §0.3 覆盖口径更正、§13 主要失败类一句、§12 RR-3 归因证据；`review.md` RV-4 已关闭。`claim_status`/`decision`/`decision_grade` 沿用旧口径迁移、未改数值（F1 主导故 A 维持；F2/F4 只登记台账/演练限损，不写「挡住」）。

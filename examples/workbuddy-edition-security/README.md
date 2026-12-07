@@ -2,6 +2,8 @@
 
 本示例对 WorkBuddy 桌面 Agent 5.12.3 的两套安全设计做 model-level 评审：普通版（单机沙箱）与企业版（托管策略 + 云端运行时检测 + 中央审计），回答"能否作为企业 Agent 基座、各自边界在哪"。
 
+**HTML 结论页**：[reports/workbuddy-edition-security.html](../../reports/workbuddy-edition-security.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+
 ## 来源与声明
 
 - 观察对象：WorkBuddy 5.12.3 公开分发包（macOS 公开分发包），结论来自对 `app.asar`、内嵌 CLI 与配置的静态阅读。

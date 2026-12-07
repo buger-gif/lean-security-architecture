@@ -4,6 +4,8 @@
 
 > 性质：设计评审与形式化论证，不是渗透测试、认证或合规结论；模型未与生产代码绑定（无 refinement），证明强度上限 L2。
 
+**HTML 结论页**：[reports/mcp-delegation-grant.html](../../reports/mcp-delegation-grant.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+
 ## 结论
 
 - decision：pilot；claim_status：conditional；decision_grade：B（净收益未测量）。

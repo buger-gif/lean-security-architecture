@@ -6,6 +6,8 @@ CI/CD 流水线用 OIDC 向云 STS 与部署平台换取短期凭证，替代长
 
 **结论摘要**：claim_status = conditional · decision = go-with-controls · decision_grade = A · 覆盖 4/11（7 条未建模）· 22 条定理（21 条 PO + 1 条补充）全部机器检查通过 · 未做云侧策略回读、检测部署与吊销演练（见 `meta.json` 的 deficit D-01..D-06）。
 
+**HTML 结论页**：[reports/nonhuman-identity-oidc.html](../../reports/nonhuman-identity-oidc.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+
 ## 本轮（红队第 1/2 轮后）关键修正
 
 - **真实 sub 三编码**：`repo:ORG/REPO:ref:refs/heads/X`（分支 job，无 environment）、`repo:ORG/REPO:environment:ENV`（environment job，无 ref）、`repo:ORG/REPO:pull_request`（PR）；旧模型“ref+environment 同时精确”是错误抽象，已重写。

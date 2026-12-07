@@ -74,6 +74,25 @@ column and appendix; the cockpit uses a dashboard and a right drawer; the
 workbench uses a three-pane app shell. If you need a different visual system,
 treat this directory as a starting point rather than a theme package.
 
+## Case conclusion pages (generated)
+
+`reports/` at the repository root turns each `examples/<case>/decision.md` into
+a self-contained HTML page in the same visual system (cockpit palette, grade
+seal, six-question grid, then the full argument). The markdown stays the single
+source of truth:
+
+```bash
+python3 scripts/render_case_report.py          # write reports/
+python3 scripts/render_case_report.py --check  # CI: fail if reports/ is stale
+```
+
+Only the head of each case (decision line and six questions) is lifted into the
+hero; sections `## 1 … ## 6` and the appendices render as-is, with tables,
+callouts and figures preserved. Mermaid fences are shown as labelled source,
+not executed — keep the palette and layout fixed, as this directory does.
+`case-report.css` holds the shared style and is inlined at build time. GitHub
+Pages publishes `reports/` on push to `main` (`.github/workflows/pages.yml`).
+
 ## Screenshots
 
 The card images are 1440×900 PNGs. To regenerate them with headless Chrome on

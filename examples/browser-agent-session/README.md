@@ -2,6 +2,8 @@
 
 本案例对浏览器 / Computer-use Agent 复用员工已登录会话操作 SaaS 的场景做安全设计评审：给出带外确认 + actor 绑定授权 + 会话时效的目标形态，用 Lean 4 把授权判定形式化，证明四个输入属性（验签、设备独立、会话时效、动作域）对决策的作用，并诚实登记 9/20 覆盖与 E0 级证据缺口。
 
+**HTML 结论页**：[reports/browser-agent-session.html](../../reports/browser-agent-session.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+
 ## 来源与声明
 
 - 观察对象：员工让 Agent 在已登录浏览器中执行采购、报销、后台管理类动作的通用工作流；不针对任何具体厂商产品。

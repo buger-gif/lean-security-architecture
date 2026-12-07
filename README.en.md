@@ -9,9 +9,11 @@
 
 _English translation. The default README is [Simplified Chinese](README.md)._
 
-[中文](README.md) · [Skill definition](SKILL.md) · [Changelog](CHANGELOG.md) · [Host support](docs/hosts.md)
+> **[Read the conclusions online](https://buger-gif.github.io/lean-security-architecture/)** · [中文](README.md) · [Skill definition](SKILL.md) · [Changelog](CHANGELOG.md) · [Host support](docs/hosts.md)
+>
+> The nine example cases have HTML conclusion pages generated from each `decision.md`; offline, open `reports/index.html`.
 
-**Contents:** [What it solves](#what-it-solves) · [How it thinks](#how-it-thinks) · [What you get](#what-you-get) · [Honest positioning](#honest-positioning) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
+**Contents:** [What it solves](#what-it-solves) · [How it thinks](#how-it-thinks-classify-first-then-decide-what-you-may-claim) · [What you get](#what-you-get) · [Honest positioning](#honest-positioning) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
 
 ## What it solves
 

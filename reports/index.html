@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>案例结论库 · Lean 安全架构</title>
+<meta name="description" content="每个示例案例的一页决策（HTML 版），源文件为 decision.md。">
+<style>/* 案例结论页（reports/）样式：与 demo-1 驾驶舱同一套纸色与排版。
+   由 scripts/render_case_report.py 内联进每个 HTML，页面本身不依赖任何外部资源。 */
+
+:root{
+  --paper:#f5f3ec;
+  --card:#fffefa;
+  --ink:#16221c;
+  --muted:#65716a;
+  --faint:#8b948d;
+  --line:#e5e1d6;
+  --line-strong:#d4cec0;
+  --navy:#0e323d;
+  --rust:#b64a32;
+  --amber:#a3761d;
+  --green:#236147;
+  --blue:#2d5e7a;
+  --violet:#5e5066;
+  --tone-green:#236147;
+  --tone-rust:#b64a32;
+  --tone-blue:#2d5e7a;
+  --tone-amber:#a3761d;
+  --tone-violet:#5e5066;
+  --tone-navy:#0e323d;
+  --tone-ink:#48564e;
+  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+  --shadow:0 12px 32px rgba(19,31,25,.08);
+  --radius:14px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  font:15px/1.8 var(--sans);
+  background:
+    radial-gradient(1200px 600px at 82% -8%, rgba(182,74,50,.07), transparent 60%),
+    radial-gradient(900px 520px at 8% 4%, rgba(35,97,71,.06), transparent 62%),
+    var(--paper);
+}
+a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(14,50,61,.25)}
+a:hover{border-bottom-color:var(--navy)}
+code,.mono{font-family:var(--mono)}
+code{font-size:.9em;background:#efeade;padding:.12em .38em;border-radius:4px;word-break:break-word}
+b,strong{font-weight:650}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(245,243,236,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;height:62px;max-width:1120px;margin:0 auto;padding:0 28px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);border-bottom:0}
+.brand .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--navy);color:#f5f3ec;font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.top-id{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.03em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ghost-btn,.print-btn{
+  appearance:none;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);
+  font:500 12px var(--sans);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+.ghost-btn{border-bottom:1px solid var(--line-strong)}
+.ghost-btn:hover,.print-btn:hover{border-color:var(--navy);color:var(--navy)}
+.print-btn{background:var(--navy);border-color:var(--navy);color:#f5f3ec}
+.print-btn:hover{color:#fff;opacity:.92}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:40px;align-items:center;padding:46px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 4px rgba(182,74,50,.14)}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.16;letter-spacing:-.02em;font-weight:650;margin:0 0 12px}
+.lead{font-size:15px;color:var(--muted);max-width:760px;margin:0 0 14px}
+.oneliner{margin:0;max-width:760px;font-size:16px;line-height:1.85}
+.oneliner code{background:#eee9dd}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);background:var(--card)}
+.chip b{color:var(--ink);font-weight:600}
+
+.seal-wrap{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.seal{width:196px;height:196px;border-radius:50%;position:relative;display:grid;place-items:center;border:1px dashed var(--line-strong);background:radial-gradient(circle at 50% 42%,#fffefa 0 58%,transparent 59%)}
+.seal::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed rgba(212,206,192,.7)}
+.seal-in{width:152px;height:152px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.seal-grade{font-size:66px;line-height:1;font-weight:650;color:var(--navy);letter-spacing:-.04em}
+.seal-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.seal-note{font-size:11px;line-height:1.5;color:var(--muted);text-align:center;max-width:200px}
+.seal-note b{color:var(--rust);font-weight:600}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 0 6px}
+.stat{padding:12px 16px;border-left:2px solid var(--line-strong);background:linear-gradient(90deg,rgba(255,254,250,.7),transparent)}
+.stat b{display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.alert b{color:var(--rust)}
+.stat.ok b{color:var(--green)}
+
+/* ---------- six questions ---------- */
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:40px 0 14px}
+.section-head h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+.kicker{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.section-head .hint{font-size:12px;color:var(--faint);text-align:right;max-width:340px}
+
+.q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.q-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-height:132px;display:flex;flex-direction:column;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.q-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.q-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone,var(--tone-ink))}
+.q-head{display:flex;align-items:center;gap:8px;margin:2px 0 7px}
+.q-idx{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.q-label{font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.q-text{margin:0;font-size:13px;line-height:1.7;color:#26332b}
+.q-text code{font-size:11.5px}
+.q-foot{margin-top:auto;padding-top:9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.q-foot b{color:var(--muted);font-weight:600}
+.q-card.empty .q-text{color:var(--faint);font-style:italic}
+
+.decision-strip{display:flex;flex-wrap:wrap;gap:18px 26px;margin:18px 0 0;padding:12px 16px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,254,250,.55);font-size:12px;color:var(--muted)}
+.decision-strip b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:2px}
+.decision-strip span{color:var(--ink);font-weight:550}
+
+/* ---------- article ---------- */
+.doc{margin-top:44px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px 30px 22px;margin:0 0 18px}
+.sec > h2{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.4;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.sec > h2 .sec-no{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:500;letter-spacing:.06em}
+.sec > h3{font-size:14.5px;margin:22px 0 6px;font-weight:650;color:var(--navy)}
+.sec > h4{font-size:13px;margin:18px 0 4px;font-weight:650;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.sec p{margin:10px 0;max-width:96ch}
+.sec ul,.sec ol{margin:10px 0;padding-left:22px;max-width:96ch}
+.sec li{margin:4px 0}
+.sec li::marker{color:var(--faint)}
+.sec > :first-child{margin-top:0}
+.sec > :last-child{margin-bottom:0}
+
+blockquote.note{margin:16px 0;padding:12px 16px;border-left:3px solid var(--amber);background:#fbf6e9;border-radius:4px;font-size:13.5px;color:#4c3f22}
+blockquote.note p{margin:4px 0}
+blockquote.note code{background:#f3ead2}
+
+.tbl{width:100%;border-collapse:separate;border-spacing:0;margin:14px 0 6px;font-size:12.5px;line-height:1.65;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:table}
+.tbl th{background:#f7f3e9;text-align:left;font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap;vertical-align:bottom}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover{background:#fcfbf6}
+.tbl td:first-child{font-weight:550}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+.codefig{margin:16px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbf9f2}
+.codefig figcaption{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:7px 12px;border-bottom:1px solid var(--line);background:#f6f2e7}
+.codefig pre{margin:0;padding:14px 16px;overflow-x:auto;font:12px/1.7 var(--mono);color:#2b3a31}
+pre.mermaid-src{background:#f7f3e9;border:1px dashed var(--line-strong);border-radius:10px;padding:14px 16px;font:12px/1.75 var(--mono);color:#4a5560;overflow-x:auto}
+
+.badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.badge.block{color:var(--rust);background:#fdf1ee}
+.badge.high{color:#8c5a12;background:#fbf3df}
+.badge.mid{color:var(--muted);background:#f3f1e9}
+.badge.good{color:var(--green);background:#eef5ef}
+
+.meter{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.meter .bar{width:120px;height:5px;border-radius:99px;background:#e9e4d6;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--navy)}
+
+/* ---------- footer ---------- */
+.foot{margin:38px 0 60px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 22px;font-size:11.5px;color:var(--faint)}
+.foot a{color:var(--muted)}
+.foot .grow{flex:1}
+
+/* ---------- index ---------- */
+.index-hero{padding:52px 0 26px;border-bottom:1px solid var(--line)}
+.index-hero h1{margin-bottom:10px}
+.index-hero .lead{font-size:15.5px}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:26px 0 10px}
+.case-card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 16px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.case-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.case-top{display:flex;align-items:center;gap:10px}
+.case-grade{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);font-size:17px;font-weight:650;color:var(--navy);background:#fbf9f2;flex:none}
+.case-grade.g-A{color:var(--green);border-color:#c9dbce;background:#f1f7f2}
+.case-grade.g-B{color:var(--amber);border-color:#e3d7b7;background:#fbf6e7}
+.case-grade.g-C{color:var(--rust);border-color:#e8cfc7;background:#fdf2ee}
+.case-id{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.03em}
+.case-title{font-size:15px;line-height:1.5;font-weight:650;margin:0;letter-spacing:-.01em}
+.case-line{font-size:12.5px;line-height:1.7;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.case-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.case-meta .chip{font-size:9.5px;padding:2px 7px}
+.case-open{font-size:12px;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:4px;border-bottom:0}
+.case-open::after{content:"→"}
+
+.notes{margin:34px 0 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.note-card{background:rgba(255,254,250,.6);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.note-card h3{margin:0 0 6px;font-size:12px;color:var(--ink);letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono);font-weight:600}
+.note-card p{margin:0 0 6px}
+.note-card p:last-child{margin:0}
+.note-card code{font-size:11px}
+
+/* ---------- responsive ---------- */
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
+  .seal-wrap{align-self:start;align-items:flex-start;flex-direction:row;gap:16px}
+  .seal{width:150px;height:150px}
+  .seal-in{width:116px;height:116px}
+  .seal-grade{font-size:48px}
+  .seal-note{text-align:left;max-width:260px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .top-id{display:none}
+  .sec{padding:20px 18px}
+  .section-head{flex-direction:column;align-items:flex-start}
+  .section-head .hint{text-align:left}
+}
+@media (max-width:560px){
+  .wrap,.topbar-in{padding:0 16px}
+  .topbar-in{height:56px;gap:8px}
+  .ghost-btn{display:none}
+  h1{font-size:24px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stat b{font-size:20px}
+  .q-grid{grid-template-columns:1fr}
+  .seal-wrap{flex-direction:column;align-items:flex-start;gap:10px}
+  .stats{gap:0}
+  .stat{padding:10px 8px}
+  .tbl-wrap{font-size:11px}
+  .codefig pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+}
+@media print{
+  body{background:#fff}
+  .topbar,.print-btn,.ghost-btn,.no-print{display:none!important}
+  .sec,.q-card,.case-card,.decision-strip{break-inside:avoid}
+  .hero{padding-top:0}
+  a{border-bottom:0}
+}</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例结论库</span></a>
+    <span class="top-id">reports/</span>
+    <div class="top-actions no-print">
+      <a class="ghost-btn" href="https://github.com/buger-gif/lean-security-architecture">仓库 ↗</a>
+      <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="index-hero">
+    <div class="eyebrow"><span class="pulse"></span>Lean 安全架构 · 示例案例 · HTML 结论页</div>
+    <h1>每个案例，一页可以查的结论</h1>
+    <p class="lead">共 9 个示例案例。每页的结论、六问、三道门都直接来自该案例的 <code>decision.md</code>，计数来自 <code>meta.json</code>；源文件仍是唯一事实来源。点进任意案例看完整排版。</p>
+    <div class="chips">
+      <span class="chip">等级 A×7 · B×2</span>
+      <span class="chip">claim conditional×9</span>
+      <span class="chip">decision Go with controls 7 · 试点 pilot 2</span>
+    </div>
+  </section>
+
+  <section class="stats"><div class="stat "><b>9</b><span>示例案例</span></div><div class="stat "><b>65/124</b><span>已建模攻击路径</span></div><div class="stat alert"><b>0</b><span>实机验证案例</span></div><div class="stat alert"><b>68</b><span>未覆盖缺口合计</span></div></section>
+
+  <section>
+    <div class="section-head">
+      <div><span class="kicker">案例库</span><h2>九个案例，逐个打开</h2></div>
+      <div class="hint">点卡片打开该案例的结论页；页面上的数字都能回到源文件核对。</div>
+    </div>
+    <div class="case-grid"><a class="case-card" href="workbuddy-edition-security.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">workbuddy-edition-security</span></div>
+  <p class="case-title">WorkBuddy 普通版与企业版能否作为企业 Agent 运行基座</p>
+  <p class="case-line">保护凭据、宿主文件与外发数据；不做则无法归因、用户可本地关闭保护。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>13/19</b></span>
+    <span class="meter"><span class="bar"><i style="width:68%"></i></span>68%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="qwenwork-desktop-agent-security.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">qwenwork-desktop-agent-security</span></div>
+  <p class="case-title">QwenWork 普通版、企业标准版与企业旗舰版能否作为桌面 Agent 安全基座</p>
+  <p class="case-line">三版共用本地执行点；企业版买的是治理，不是把信任根搬出电脑。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>14/18</b></span>
+    <span class="meter"><span class="bar"><i style="width:78%"></i></span>78%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="agent-memory-boundary.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">agent-memory-boundary</span></div>
+  <p class="case-title">Agent 记忆边界与删除传播评审</p>
+  <p class="case-line">批准目标形态（租户分区 + 墓碑删除 + 来源策略），带条件投产。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>2/10</b></span>
+    <span class="meter"><span class="bar"><i style="width:20%"></i></span>20%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="browser-agent-session.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">browser-agent-session</span></div>
+  <p class="case-title">浏览器 Agent 会话边界评审</p>
+  <p class="case-line">页面确认可被注入伪造；只有带外、独立设备、可验签的批准才进授权路径。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>9/20</b></span>
+    <span class="meter"><span class="bar"><i style="width:45%"></i></span>45%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="coding-agent-merge.html">
+  <div class="case-top"><span class="case-grade g-B">B</span><span class="case-id">coding-agent-merge</span></div>
+  <p class="case-title">编码 Agent 能否直接合并与部署：生成内容与执行权必须分离吗？</p>
+  <p class="case-line">pilot（试点）——Agent 只开 PR，合并部署过门禁与具名人类审批；信任根是生成与执行分离。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>pilot</b></span>
+    <span class="chip">覆盖 <b>13/18</b></span>
+    <span class="meter"><span class="bar"><i style="width:72%"></i></span>72%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="k8s-admission.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">k8s-admission</span></div>
+  <p class="case-title">Which container escapes does the admission PEP block?</p>
+  <p class="case-line">只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。未实机验证，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§…</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>6/18</b></span>
+    <span class="meter"><span class="bar"><i style="width:33%"></i></span>33%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="mcp-delegation-grant.html">
+  <div class="case-top"><span class="case-grade g-B">B</span><span class="case-id">mcp-delegation-grant</span></div>
+  <p class="case-title">MCP 委托授权边界评审</p>
+  <p class="case-line">最小形态（O1）试点，不批目标形态生产</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>pilot</b></span>
+    <span class="chip">覆盖 <b>4/10</b></span>
+    <span class="meter"><span class="bar"><i style="width:40%"></i></span>40%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="nonhuman-identity-oidc.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">nonhuman-identity-oidc</span></div>
+  <p class="case-title">非人身份 OIDC 工作负载信任评审</p>
+  <p class="case-line">CI 以 OIDC 短期凭证替代长寿命密钥，sub 精确绑定，fork PR 与非 main 分支换不到生产角色。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>4/11</b></span>
+    <span class="meter"><span class="bar"><i style="width:36%"></i></span>36%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a><a class="case-card" href="tenant-isolation.html">
+  <div class="case-top"><span class="case-grade g-A">A</span><span class="case-id">tenant-isolation</span></div>
+  <p class="case-title">Do we enforce tenant isolation for cross-tenant object storage access?</p>
+  <p class="case-line">前缀隔离已证；读内容、错误码、时序、侧信道与三项假设未闭环 → conditional（未实机验证）；距实现级验证还缺 7 项（S1…S9，证书 §13.1）。</p>
+  <div class="case-meta">
+    <span class="chip">claim <b>conditional</b></span>
+    <span class="chip">decision <b>go-with-controls</b></span>
+    <span class="chip">覆盖 <b>0/0</b></span>
+    <span class="meter"><span class="bar"><i style="width:0%"></i></span>0%</span>
+  </div>
+  <span class="case-open">打开结论页</span>
+</a></div>
+  </section>
+
+  <section class="notes">
+    <div class="note-card"><h3>怎么读</h3><p>先看卡片上的等级与 claim，再进结论页读「安全六问」：决策、信任根、最大风险点、挡不住怎么办、什么会推翻、结论状态。</p><p>正文保留源文件的 §1–§6、附录与表格，编号不变，方便对照引用。</p></div>
+    <div class="note-card"><h3>等级是什么</h3><p><b>S</b> 实际验证通过 · <b>A</b> 理论最高档 · <b>B</b> 仅论证参考 · <b>C</b> 已排除。等级只是内部证据台账，不作为对外结论；对外看 claim_status 与 decision。</p></div>
+    <div class="note-card"><h3>会过期</h3><p>每个案例带有效期与推翻条件。页面不缓存结论，每次更新由 <code>decision.md</code> 重新生成；<code>--check</code> 在 CI 里校验 HTML 与源文件是否一致。</p></div>
+  </section>
+
+  <footer class="foot">
+    <span>由 <code>scripts/render_case_report.py</code> 生成 · 样式复用 <code>assets/templates/report/case-report.css</code></span>
+    <span class="grow"></span>
+    <a href="https://github.com/buger-gif/lean-security-architecture">GitHub 仓库 ↗</a>
+  </footer>
+</main>
+</body>
+</html>

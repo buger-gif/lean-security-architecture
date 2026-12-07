@@ -77,6 +77,8 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/*.py tests/*.py
           shellcheck -S error scripts/check.sh
+      - name: Case HTML reports are up to date
+        run: python3 scripts/render_case_report.py --check
       - name: Report attention budgets
         run: |
           set -euo pipefail

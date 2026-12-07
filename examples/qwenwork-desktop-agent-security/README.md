@@ -2,6 +2,8 @@
 
 本示例对 QwenWork 桌面 Agent 2.4.4 的三套安全设计做 model-level 评审：普通版（本地开关 + 内置规则）、企业标准版（后台策略 + 强制沙箱 + 三类日志）、企业旗舰版（自定义 Starlark、敏感规则、可信设备、Hooks、AI 日志），回答「能否作为企业桌面 Agent 基座、边界在哪」。
 
+**HTML 结论页**：[reports/qwenwork-desktop-agent-security.html](../../reports/qwenwork-desktop-agent-security.html) · 由 `decision.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），在 GitHub Pages 上直接可看；源文件仍是唯一事实来源，HTML 仅做排版。
+
 ## 来源与声明
 
 - 观察对象：QwenWork 桌面客户端 2.4.4（build 26120201，macOS arm64 公开分发包），结论来自对 `app.asar`、内嵌 Qwen Code runtime、策略 schema 与公开文档的静态阅读。

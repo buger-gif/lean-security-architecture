@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>非人身份 OIDC 工作负载信任评审 · 结论页</title>
+<meta name="description" content="CI 以 OIDC 短期凭证替代长寿命密钥，sub 精确绑定，fork PR 与非 main 分支换不到生产角色。">
+<style>/* 案例结论页（reports/）样式：与 demo-1 驾驶舱同一套纸色与排版。
+   由 scripts/render_case_report.py 内联进每个 HTML，页面本身不依赖任何外部资源。 */
+
+:root{
+  --paper:#f5f3ec;
+  --card:#fffefa;
+  --ink:#16221c;
+  --muted:#65716a;
+  --faint:#8b948d;
+  --line:#e5e1d6;
+  --line-strong:#d4cec0;
+  --navy:#0e323d;
+  --rust:#b64a32;
+  --amber:#a3761d;
+  --green:#236147;
+  --blue:#2d5e7a;
+  --violet:#5e5066;
+  --tone-green:#236147;
+  --tone-rust:#b64a32;
+  --tone-blue:#2d5e7a;
+  --tone-amber:#a3761d;
+  --tone-violet:#5e5066;
+  --tone-navy:#0e323d;
+  --tone-ink:#48564e;
+  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+  --shadow:0 12px 32px rgba(19,31,25,.08);
+  --radius:14px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  font:15px/1.8 var(--sans);
+  background:
+    radial-gradient(1200px 600px at 82% -8%, rgba(182,74,50,.07), transparent 60%),
+    radial-gradient(900px 520px at 8% 4%, rgba(35,97,71,.06), transparent 62%),
+    var(--paper);
+}
+a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(14,50,61,.25)}
+a:hover{border-bottom-color:var(--navy)}
+code,.mono{font-family:var(--mono)}
+code{font-size:.9em;background:#efeade;padding:.12em .38em;border-radius:4px;word-break:break-word}
+b,strong{font-weight:650}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(245,243,236,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;height:62px;max-width:1120px;margin:0 auto;padding:0 28px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);border-bottom:0}
+.brand .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--navy);color:#f5f3ec;font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.top-id{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.03em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ghost-btn,.print-btn{
+  appearance:none;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);
+  font:500 12px var(--sans);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+.ghost-btn{border-bottom:1px solid var(--line-strong)}
+.ghost-btn:hover,.print-btn:hover{border-color:var(--navy);color:var(--navy)}
+.print-btn{background:var(--navy);border-color:var(--navy);color:#f5f3ec}
+.print-btn:hover{color:#fff;opacity:.92}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:40px;align-items:center;padding:46px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 4px rgba(182,74,50,.14)}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.16;letter-spacing:-.02em;font-weight:650;margin:0 0 12px}
+.lead{font-size:15px;color:var(--muted);max-width:760px;margin:0 0 14px}
+.oneliner{margin:0;max-width:760px;font-size:16px;line-height:1.85}
+.oneliner code{background:#eee9dd}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);background:var(--card)}
+.chip b{color:var(--ink);font-weight:600}
+
+.seal-wrap{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.seal{width:196px;height:196px;border-radius:50%;position:relative;display:grid;place-items:center;border:1px dashed var(--line-strong);background:radial-gradient(circle at 50% 42%,#fffefa 0 58%,transparent 59%)}
+.seal::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed rgba(212,206,192,.7)}
+.seal-in{width:152px;height:152px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.seal-grade{font-size:66px;line-height:1;font-weight:650;color:var(--navy);letter-spacing:-.04em}
+.seal-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.seal-note{font-size:11px;line-height:1.5;color:var(--muted);text-align:center;max-width:200px}
+.seal-note b{color:var(--rust);font-weight:600}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 0 6px}
+.stat{padding:12px 16px;border-left:2px solid var(--line-strong);background:linear-gradient(90deg,rgba(255,254,250,.7),transparent)}
+.stat b{display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.alert b{color:var(--rust)}
+.stat.ok b{color:var(--green)}
+
+/* ---------- six questions ---------- */
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:40px 0 14px}
+.section-head h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+.kicker{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.section-head .hint{font-size:12px;color:var(--faint);text-align:right;max-width:340px}
+
+.q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.q-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-height:132px;display:flex;flex-direction:column;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.q-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.q-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone,var(--tone-ink))}
+.q-head{display:flex;align-items:center;gap:8px;margin:2px 0 7px}
+.q-idx{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.q-label{font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.q-text{margin:0;font-size:13px;line-height:1.7;color:#26332b}
+.q-text code{font-size:11.5px}
+.q-foot{margin-top:auto;padding-top:9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.q-foot b{color:var(--muted);font-weight:600}
+.q-card.empty .q-text{color:var(--faint);font-style:italic}
+
+.decision-strip{display:flex;flex-wrap:wrap;gap:18px 26px;margin:18px 0 0;padding:12px 16px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,254,250,.55);font-size:12px;color:var(--muted)}
+.decision-strip b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:2px}
+.decision-strip span{color:var(--ink);font-weight:550}
+
+/* ---------- article ---------- */
+.doc{margin-top:44px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px 30px 22px;margin:0 0 18px}
+.sec > h2{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.4;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.sec > h2 .sec-no{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:500;letter-spacing:.06em}
+.sec > h3{font-size:14.5px;margin:22px 0 6px;font-weight:650;color:var(--navy)}
+.sec > h4{font-size:13px;margin:18px 0 4px;font-weight:650;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.sec p{margin:10px 0;max-width:96ch}
+.sec ul,.sec ol{margin:10px 0;padding-left:22px;max-width:96ch}
+.sec li{margin:4px 0}
+.sec li::marker{color:var(--faint)}
+.sec > :first-child{margin-top:0}
+.sec > :last-child{margin-bottom:0}
+
+blockquote.note{margin:16px 0;padding:12px 16px;border-left:3px solid var(--amber);background:#fbf6e9;border-radius:4px;font-size:13.5px;color:#4c3f22}
+blockquote.note p{margin:4px 0}
+blockquote.note code{background:#f3ead2}
+
+.tbl{width:100%;border-collapse:separate;border-spacing:0;margin:14px 0 6px;font-size:12.5px;line-height:1.65;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:table}
+.tbl th{background:#f7f3e9;text-align:left;font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap;vertical-align:bottom}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover{background:#fcfbf6}
+.tbl td:first-child{font-weight:550}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+.codefig{margin:16px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbf9f2}
+.codefig figcaption{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:7px 12px;border-bottom:1px solid var(--line);background:#f6f2e7}
+.codefig pre{margin:0;padding:14px 16px;overflow-x:auto;font:12px/1.7 var(--mono);color:#2b3a31}
+pre.mermaid-src{background:#f7f3e9;border:1px dashed var(--line-strong);border-radius:10px;padding:14px 16px;font:12px/1.75 var(--mono);color:#4a5560;overflow-x:auto}
+
+.badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.badge.block{color:var(--rust);background:#fdf1ee}
+.badge.high{color:#8c5a12;background:#fbf3df}
+.badge.mid{color:var(--muted);background:#f3f1e9}
+.badge.good{color:var(--green);background:#eef5ef}
+
+.meter{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.meter .bar{width:120px;height:5px;border-radius:99px;background:#e9e4d6;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--navy)}
+
+/* ---------- footer ---------- */
+.foot{margin:38px 0 60px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 22px;font-size:11.5px;color:var(--faint)}
+.foot a{color:var(--muted)}
+.foot .grow{flex:1}
+
+/* ---------- index ---------- */
+.index-hero{padding:52px 0 26px;border-bottom:1px solid var(--line)}
+.index-hero h1{margin-bottom:10px}
+.index-hero .lead{font-size:15.5px}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:26px 0 10px}
+.case-card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 16px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.case-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.case-top{display:flex;align-items:center;gap:10px}
+.case-grade{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);font-size:17px;font-weight:650;color:var(--navy);background:#fbf9f2;flex:none}
+.case-grade.g-A{color:var(--green);border-color:#c9dbce;background:#f1f7f2}
+.case-grade.g-B{color:var(--amber);border-color:#e3d7b7;background:#fbf6e7}
+.case-grade.g-C{color:var(--rust);border-color:#e8cfc7;background:#fdf2ee}
+.case-id{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.03em}
+.case-title{font-size:15px;line-height:1.5;font-weight:650;margin:0;letter-spacing:-.01em}
+.case-line{font-size:12.5px;line-height:1.7;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.case-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.case-meta .chip{font-size:9.5px;padding:2px 7px}
+.case-open{font-size:12px;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:4px;border-bottom:0}
+.case-open::after{content:"→"}
+
+.notes{margin:34px 0 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.note-card{background:rgba(255,254,250,.6);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.note-card h3{margin:0 0 6px;font-size:12px;color:var(--ink);letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono);font-weight:600}
+.note-card p{margin:0 0 6px}
+.note-card p:last-child{margin:0}
+.note-card code{font-size:11px}
+
+/* ---------- responsive ---------- */
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
+  .seal-wrap{align-self:start;align-items:flex-start;flex-direction:row;gap:16px}
+  .seal{width:150px;height:150px}
+  .seal-in{width:116px;height:116px}
+  .seal-grade{font-size:48px}
+  .seal-note{text-align:left;max-width:260px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .top-id{display:none}
+  .sec{padding:20px 18px}
+  .section-head{flex-direction:column;align-items:flex-start}
+  .section-head .hint{text-align:left}
+}
+@media (max-width:560px){
+  .wrap,.topbar-in{padding:0 16px}
+  .topbar-in{height:56px;gap:8px}
+  .ghost-btn{display:none}
+  h1{font-size:24px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stat b{font-size:20px}
+  .q-grid{grid-template-columns:1fr}
+  .seal-wrap{flex-direction:column;align-items:flex-start;gap:10px}
+  .stats{gap:0}
+  .stat{padding:10px 8px}
+  .tbl-wrap{font-size:11px}
+  .codefig pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+}
+@media print{
+  body{background:#fff}
+  .topbar,.print-btn,.ghost-btn,.no-print{display:none!important}
+  .sec,.q-card,.case-card,.decision-strip{break-inside:avoid}
+  .hero{padding-top:0}
+  a{border-bottom:0}
+}</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例结论库</span></a>
+    <span class="top-id">nonhuman-identity-oidc</span>
+    <div class="top-actions no-print">
+      <a class="ghost-btn" href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/decision.md">源文件 ↗</a>
+      <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span class="pulse"></span>安全架构评审 · 结论等级 A · 理论最高档 · 未实机验证</div>
+      <h1>非人身份 OIDC 工作负载信任评审</h1>
+      <p class="oneliner">CI 以 OIDC 短期凭证替代长寿命密钥，sub 精确绑定，fork PR 与非 main 分支换不到生产角色。</p>
+      <div class="chips"><span class="chip">claim <b>conditional</b></span><span class="chip">decision <b>go-with-controls</b></span><span class="chip">覆盖 <b>4/11</b></span><span class="chip">缺口 <b>6</b></span><span class="chip">选项 <b>3</b></span></div>
+    </div>
+    <aside class="seal-wrap" aria-label="结论等级">
+      <div class="seal">
+        <div class="seal-in">
+          <div class="seal-grade">A</div>
+          <div class="seal-cap">结论等级</div>
+        </div>
+      </div>
+      <div class="seal-note"><b>未实机验证</b> · 理论最高档</div>
+    </aside>
+  </section>
+
+  <section class="stats"><div class="stat "><b>4</b><span>已建模攻击路径（共 11）</span></div><div class="stat alert"><b>0</b><span>实机验证证据</span></div><div class="stat alert"><b>6</b><span>未覆盖缺口</span></div><div class="stat "><b>3</b><span>对比选项</span></div></section>
+
+  <section>
+    <div class="section-head">
+      <div><span class="kicker">安全六问</span><h2>一页里能查到的结论</h2></div>
+      <div class="hint">每个字段都来自 decision.md 的头部或 §0，不做二次概括。右列计数来自 meta.json。</div>
+    </div>
+    <div class="q-grid"><article class="q-card" style="--tone:var(--tone-green)"><div class="q-head"><span class="q-idx">01</span><span class="q-label">决策</span></div><p class="q-text">采用 OIDC 工作负载身份：sub 精确绑定 + 15 分钟 TTL + 吊销联动上线</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">02</span><span class="q-label">一句话</span></div><p class="q-text">CI 以 OIDC 短期凭证替代长寿命密钥，sub 精确绑定，fork PR 与非 main 分支换不到生产角色。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-blue)"><div class="q-head"><span class="q-idx">03</span><span class="q-label">信任根</span></div><p class="q-text">GitHub Actions OIDC issuer + 云 STS audience + sub 三编码精确绑定，不依赖共享密钥。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-rust)"><div class="q-head"><span class="q-idx">04</span><span class="q-label">最大风险点</span></div><p class="q-text">审计估计 128 条中 96 条仍用仓库通配，可放行 fork PR，约 0.5 人日；未回读（D-01）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-amber)"><div class="q-head"><span class="q-idx">05</span><span class="q-label">挡不住怎么办</span></div><p class="q-text">监测异常换取；15 分钟 TTL 与吊销联动兜底；审批与 runner 隔离作纵深；其余按限额接受（D-05 未签）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-violet)"><div class="q-head"><span class="q-idx">06</span><span class="q-label">什么会推翻</span></div><p class="q-text">① 回读出现 aud 通配/空 issuer/通配 sub；② 吊销 p90 超 15 分钟；③ sub 或 STS 语法变更；④ 泄漏检测 30 天无样本。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-navy)"><div class="q-head"><span class="q-idx">07</span><span class="q-label">结论状态</span></div><p class="q-text">有证据 · 有效至 2027-06-30 · 未覆盖 7/11（token 外泄、runner 隔离、provider 时钟、策略漂移、job 绑定、PR target、审批弱化）</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">08</span><span class="q-label">被滥用 / 被骗 / 误操作</span></div><p class="q-text">单起 ≤¥150 万、年 ≤¥400 万；可逆=吊销 ≤5min、轮换 ≤30min；归因=云审计+SIEM；救济=赔付先例未定（D-05）</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">09</span><span class="q-label">能否上</span></div><p class="q-text">可灰度、不可进生产（D-01/D-03 未闭）。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">10</span><span class="q-label">负信息索引</span></div><p class="q-text">见证书 §0.3（负信息索引）。</p><div class="q-foot">source · <b>decision.md</b></div></article></div>
+    <div class="decision-strip"><div><b>决策人</b><span>安全委员会</span></div><div><b>复审</b><span>2027-03-31</span></div><div><b>有效至</b><span>2027-06-30</span></div><div><b>未覆盖</b><span>7/11</span></div></div>
+  </section>
+
+  <article class="doc"><section class="sec"><h2><span class="sec-no">1</span>解决谁的问题</h2><ul><li><strong>谁被保护</strong>：平台安全与发布负责人——CI job 用 OIDC 换短期凭证，仓库不再放长寿命 AK；保护对象是生产部署角色与云资源。</li><li><strong>不解决会怎样</strong>：fork PR 命中仓库通配策略即可换生产角色（反例已形式化，约 0.5 人日）；长寿命 AK 进日志/artifact 后无法靠过期失效。</li><li><strong>版本差异</strong>：O0 保持 90 天 AK 轮换；O1 只收紧 sub、不接吊销台账；O2 全量 + 吊销联动 + 出站 DLP + 季度回读。</li></ul></section><section class="sec"><h2><span class="sec-no">2</span>选项（不做 / 最小改动 / 目标形态）</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>选项</th><th>安全上得到</th><th>为此牺牲</th><th>成本</th><th>交付</th><th>可逆</th></tr></thead><tbody><tr><td>O0 现状</td><td>无新增控制</td><td>无</td><td>现有维护量</td><td>立即</td><td>可逆</td></tr><tr><td>O1 最小</td><td>sub 收到 main 分支与 production environment，15 分钟 TTL</td><td>旧宽策略清退不彻底，吊销靠 TTL</td><td>2 人周</td><td>4 周</td><td>type1 可逆</td></tr><tr><td>O2 目标</td><td>OIDC 全量 + 吊销台账 + 出站 DLP + 季度回读</td><td>6 人周开发 + 策略改写 3 人周</td><td>9 人周</td><td>8 周</td><td>type1 可逆</td></tr></tbody></table></div><p><strong>推荐 O2</strong>：O1 挡得住 fork PR 与非 main 分支，挡不住「策略漂移未回读」与「token 外泄后吊销不生效」；O2 把两类放进 D-01/D-04 闭环，代价 9 人周。</p><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+  A0[O0 现状 AK] --&gt; A1[O1 收紧 sub + 15min TTL]
+  A1 --&gt; A2[O2 全量 OIDC + 吊销联动 + 回读]</code></pre></figure></section><section class="sec"><h2><span class="sec-no">3</span>凭什么：三道门</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>门</th><th>机制</th><th>若不成立</th><th>最便宜绕过（成本 · 半衰期）</th><th>状态</th><th>锚点</th></tr></thead><tbody><tr><td>1 入口门</td><td>校验 issuer 与 audience，拒绝未校验或通配</td><td>任意 OIDC token 被接受</td><td>0.2 人日加一条 aud 通配 · 12 个月</td><td>模型内成立，通配分支有反例</td><td>A-G1</td></tr><tr><td>2 sub 绑定门</td><td>三编码精确匹配：分支 job 需 ref=main，environment job 需 production，PR 拒绝</td><td>fork PR 或非 main 分支换生产角色</td><td>0.5 人日把策略改回通配 · 12 个月</td><td>收紧策略拒绝；旧宽策略放行（反例）</td><td>A-G2</td></tr><tr><td>3 失效门</td><td>吊销台账为签发与换发共同真值来源，15 分钟 TTL 兜底</td><td>吊销后旧 token 仍可用</td><td>1 人日留只验签离线路径 · 6 个月</td><td>台账成立；离线路径为反例</td><td>A-G3</td></tr></tbody></table></div></section><section class="sec"><h2><span class="sec-no">4</span>旁路面（13 行，覆盖 11 条向量：建模 4、未覆盖 7）</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>旁路</th><th>为什么能绕</th><th>状态</th><th>反例或未覆盖后果</th><th>检测指标</th><th>处置</th></tr></thead><tbody><tr><td>token 日志/artifact 外泄</td><td>凭证在传输通道被读走</td><td>未建模（V2），D-02</td><td>需 DLP 与扫描</td><td>CI 日志 token 命中数</td><td>出站 DLP、artifact 扫描</td></tr><tr><td>自托管 runner 被占</td><td>runner 主机与 action 目录可控</td><td>未建模（V5），D-03</td><td>需隔离基线</td><td>runner 镜像与进程基线</td><td>池隔离、镜像钉死</td></tr><tr><td>audience 通配（V3）</td><td>策略写 aud=*</td><td>反例定理</td><td>任意 aud 被接受</td><td>回读 aud=* 策略条数</td><td>客户端 schema 拒绝</td></tr><tr><td>issuer 未校验（V3）</td><td>策略 issuer 为空</td><td>反例定理</td><td>任意 provider 仿冒</td><td>回读空 issuer 条数</td><td>客户端校验 issuer</td></tr><tr><td>仓库通配 sub（V1）</td><td>策略写 repo:*</td><td>反例定理</td><td>fork PR 直接换生产角色</td><td>回读通配 sub 条数</td><td>收紧到精确 sub</td></tr><tr><td>ref 前缀 sub（V1）</td><td>策略写 refs/heads/*</td><td>反例定理</td><td>非 main 分支 job 通过</td><td>回读前缀 sub 条数</td><td>收紧到 main</td></tr><tr><td>吊销不生效</td><td>离线验签路径不查台账</td><td>反例定理</td><td>泄露 token 仍可用</td><td>台账查询覆盖率</td><td>TTL + 全路径查账</td></tr><tr><td>跨资源换取（V6）</td><td>云侧白名单过宽</td><td>模型内成立</td><td>借凭证换其它资源</td><td>非白名单换取次数</td><td>白名单最小化</td></tr><tr><td>provider 缓存与时钟</td><td>过期 token 仍被接受</td><td>未建模（V7）</td><td>需 provider 侧控制</td><td>时钟偏移告警</td><td>复审见 §14</td></tr><tr><td>信任策略漂移</td><td>手工改回通配</td><td>未建模（V8）</td><td>需定期回读</td><td>回读 diff 条数</td><td>季度回读 + IaC</td></tr><tr><td>job 级绑定缺失</td><td>调用方 workflow 用 job_workflow_ref 复用，未被 sub 绑定</td><td>未建模（V9）</td><td>复用工作流被改写后冒用</td><td>复用工作流清单与 diff</td><td>复审见 §14</td></tr><tr><td>pull_request_target 注入</td><td>触发方式让特权 job 被可控代码驱动</td><td>未建模（V10）</td><td>fork 代码驱动特权上下文</td><td>工作流触发方式变更告警</td><td>触发语义评审（D-03）</td></tr><tr><td>审批弱化</td><td>environment 审批人配置被改</td><td>未建模（V11）</td><td>需治理巡检</td><td>审批变更审计</td><td>变更评审 + 演练</td></tr></tbody></table></div></section><section class="sec"><h2><span class="sec-no">5</span>条件与退出</h2><ul><li><strong>进入生产门</strong>：D-01 回读完成且改写 diff 通过评审、D-03 runner 隔离基线通过；否则只允许 O1 灰度。</li><li><strong>退出卡</strong>：回读与估计不符 → 回退 O1 并冻结角色；吊销生效 p90 超 15 分钟 → TTL 下调到 5 分钟并重跑演练；泄漏检测 30 天无样本 → 视为未部署，不计入缓解。</li><li><strong>签字</strong>：安全委员会决策；平台/基础设施安全负责人签验收与 A-12 风险接受，未签前限额不生效。</li></ul></section><section class="sec"><h2><span class="sec-no">6</span>挑战日志</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>挑战</th><th>回应</th><th>证据</th></tr></thead><tbody><tr><td>「sub 三元同时绑定」不真实</td><td>改为三编码互斥：分支 job 只有 ref、environment job 只有 environment、PR 是 pull_request</td><td>证书 §7 A-02</td></tr><tr><td>用收紧后策略证收紧前风险</td><td>旧仓库通配策略已建模并给出放行 fork PR 的反例，同一 claims 前后判定不同</td><td>tightening_changes_decision</td></tr><tr><td>三条恒真定理支撑门 2</td><td>删除定义展开式定理，门 2 改挂反例与复合判据</td><td>证书 §8 分类</td></tr><tr><td>覆盖 4/11 是否太窄</td><td>分母是人工选样子集，非全量；D-06 重建前不作安全结论</td><td>证书 §6 G4</td></tr></tbody></table></div></section><section class="sec"><h2>附录 A 锚点</h2><ul><li>A-G1：Contract.lean:96 <code>gate</code> 校验 issuer 与 audience；Contract.lean:149 与 :159 是 audience 通配、issuer 为空的反例策略；Proof.lean:48 与 :53 为其放行反例。</li><li>A-G2：Contract.lean:81 <code>subOk</code> 三编码匹配；Contract.lean:139 <code>prodPolicy</code>；Contract.lean:183 <code>forkPrClaims</code>；Proof.lean:60 <code>legacy_wildcard_accepts_pr</code>；Proof.lean:83 <code>tightening_changes_decision</code>；Proof.lean:22 <code>fork_cannot_get_prod</code>。</li><li>A-G3：Contract.lean:225-237 台账签发、换发、吊销与离线路径；Proof.lean:101 <code>revoke_then_deny</code>；Proof.lean:112 <code>offline_path_ignores_revocation</code>；Proof.lean:119 <code>no_cross_exchange</code>。</li><li>sub 真实形态示例：<code>repo:acme/app:ref:refs/heads/main</code>（分支 job）、<code>repo:acme/app:environment:production</code>（environment job）、<code>repo:acme/app:pull_request</code>（PR job）。</li></ul></section>
+  </article>
+
+  <footer class="foot">
+    <span>本页由 <code>scripts/render_case_report.py</code> 从 decision.md + meta.json 生成，结论以源文件为准。</span>
+    <span>评审结论不是渗透测试、代码审计或认证结论；模型未与实现绑定。</span>
+    <span class="grow"></span>
+    <span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/README.md">README</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/assumptions.md">assumptions.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/proof-certificate.md">proof-certificate.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/meta.json">meta.json</a></span>
+  </footer>
+  <nav class="foot"><a href="index.html">← 全部案例</a><a href="mcp-delegation-grant.html">上一案例 · MCP 委托授权边界评审</a><a href="tenant-isolation.html">下一案例 · Do we enforce tenant isolation for cross-tenant object storage access?</a><span class="grow"></span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/nonhuman-identity-oidc/decision.md">源文件 decision.md ↗</a></nav>
+</main>
+</body>
+</html>

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- 九个示例案例的结论页 HTML（`reports/`）：`scripts/render_case_report.py` 从 `decision.md` + `meta.json` 生成驾驶舱式一页，GitHub Pages 随 push 发布；`--check` 在 CI 里拦住文档与页面漂移。
+
 ### Changed
 
 - **Single source for theorem-pack data in the catalog.** The entry tables for

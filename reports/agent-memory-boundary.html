@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Agent 记忆边界与删除传播评审 · 结论页</title>
+<meta name="description" content="Agent 记忆边界与删除传播评审">
+<style>/* 案例结论页（reports/）样式：与 demo-1 驾驶舱同一套纸色与排版。
+   由 scripts/render_case_report.py 内联进每个 HTML，页面本身不依赖任何外部资源。 */
+
+:root{
+  --paper:#f5f3ec;
+  --card:#fffefa;
+  --ink:#16221c;
+  --muted:#65716a;
+  --faint:#8b948d;
+  --line:#e5e1d6;
+  --line-strong:#d4cec0;
+  --navy:#0e323d;
+  --rust:#b64a32;
+  --amber:#a3761d;
+  --green:#236147;
+  --blue:#2d5e7a;
+  --violet:#5e5066;
+  --tone-green:#236147;
+  --tone-rust:#b64a32;
+  --tone-blue:#2d5e7a;
+  --tone-amber:#a3761d;
+  --tone-violet:#5e5066;
+  --tone-navy:#0e323d;
+  --tone-ink:#48564e;
+  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+  --shadow:0 12px 32px rgba(19,31,25,.08);
+  --radius:14px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  font:15px/1.8 var(--sans);
+  background:
+    radial-gradient(1200px 600px at 82% -8%, rgba(182,74,50,.07), transparent 60%),
+    radial-gradient(900px 520px at 8% 4%, rgba(35,97,71,.06), transparent 62%),
+    var(--paper);
+}
+a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(14,50,61,.25)}
+a:hover{border-bottom-color:var(--navy)}
+code,.mono{font-family:var(--mono)}
+code{font-size:.9em;background:#efeade;padding:.12em .38em;border-radius:4px;word-break:break-word}
+b,strong{font-weight:650}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(245,243,236,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;height:62px;max-width:1120px;margin:0 auto;padding:0 28px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink);border-bottom:0}
+.brand .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--navy);color:#f5f3ec;font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.top-id{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.03em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ghost-btn,.print-btn{
+  appearance:none;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);
+  font:500 12px var(--sans);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+.ghost-btn{border-bottom:1px solid var(--line-strong)}
+.ghost-btn:hover,.print-btn:hover{border-color:var(--navy);color:var(--navy)}
+.print-btn{background:var(--navy);border-color:var(--navy);color:#f5f3ec}
+.print-btn:hover{color:#fff;opacity:.92}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:40px;align-items:center;padding:46px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 4px rgba(182,74,50,.14)}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.16;letter-spacing:-.02em;font-weight:650;margin:0 0 12px}
+.lead{font-size:15px;color:var(--muted);max-width:760px;margin:0 0 14px}
+.oneliner{margin:0;max-width:760px;font-size:16px;line-height:1.85}
+.oneliner code{background:#eee9dd}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);background:var(--card)}
+.chip b{color:var(--ink);font-weight:600}
+
+.seal-wrap{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.seal{width:196px;height:196px;border-radius:50%;position:relative;display:grid;place-items:center;border:1px dashed var(--line-strong);background:radial-gradient(circle at 50% 42%,#fffefa 0 58%,transparent 59%)}
+.seal::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed rgba(212,206,192,.7)}
+.seal-in{width:152px;height:152px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.seal-grade{font-size:66px;line-height:1;font-weight:650;color:var(--navy);letter-spacing:-.04em}
+.seal-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.seal-note{font-size:11px;line-height:1.5;color:var(--muted);text-align:center;max-width:200px}
+.seal-note b{color:var(--rust);font-weight:600}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 0 6px}
+.stat{padding:12px 16px;border-left:2px solid var(--line-strong);background:linear-gradient(90deg,rgba(255,254,250,.7),transparent)}
+.stat b{display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.alert b{color:var(--rust)}
+.stat.ok b{color:var(--green)}
+
+/* ---------- six questions ---------- */
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:40px 0 14px}
+.section-head h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+.kicker{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.section-head .hint{font-size:12px;color:var(--faint);text-align:right;max-width:340px}
+
+.q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.q-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-height:132px;display:flex;flex-direction:column;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.q-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.q-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone,var(--tone-ink))}
+.q-head{display:flex;align-items:center;gap:8px;margin:2px 0 7px}
+.q-idx{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.q-label{font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.q-text{margin:0;font-size:13px;line-height:1.7;color:#26332b}
+.q-text code{font-size:11.5px}
+.q-foot{margin-top:auto;padding-top:9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.q-foot b{color:var(--muted);font-weight:600}
+.q-card.empty .q-text{color:var(--faint);font-style:italic}
+
+.decision-strip{display:flex;flex-wrap:wrap;gap:18px 26px;margin:18px 0 0;padding:12px 16px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,254,250,.55);font-size:12px;color:var(--muted)}
+.decision-strip b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:2px}
+.decision-strip span{color:var(--ink);font-weight:550}
+
+/* ---------- article ---------- */
+.doc{margin-top:44px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px 30px 22px;margin:0 0 18px}
+.sec > h2{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.4;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.sec > h2 .sec-no{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:500;letter-spacing:.06em}
+.sec > h3{font-size:14.5px;margin:22px 0 6px;font-weight:650;color:var(--navy)}
+.sec > h4{font-size:13px;margin:18px 0 4px;font-weight:650;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.sec p{margin:10px 0;max-width:96ch}
+.sec ul,.sec ol{margin:10px 0;padding-left:22px;max-width:96ch}
+.sec li{margin:4px 0}
+.sec li::marker{color:var(--faint)}
+.sec > :first-child{margin-top:0}
+.sec > :last-child{margin-bottom:0}
+
+blockquote.note{margin:16px 0;padding:12px 16px;border-left:3px solid var(--amber);background:#fbf6e9;border-radius:4px;font-size:13.5px;color:#4c3f22}
+blockquote.note p{margin:4px 0}
+blockquote.note code{background:#f3ead2}
+
+.tbl{width:100%;border-collapse:separate;border-spacing:0;margin:14px 0 6px;font-size:12.5px;line-height:1.65;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:table}
+.tbl th{background:#f7f3e9;text-align:left;font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap;vertical-align:bottom}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover{background:#fcfbf6}
+.tbl td:first-child{font-weight:550}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+.codefig{margin:16px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbf9f2}
+.codefig figcaption{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:7px 12px;border-bottom:1px solid var(--line);background:#f6f2e7}
+.codefig pre{margin:0;padding:14px 16px;overflow-x:auto;font:12px/1.7 var(--mono);color:#2b3a31}
+pre.mermaid-src{background:#f7f3e9;border:1px dashed var(--line-strong);border-radius:10px;padding:14px 16px;font:12px/1.75 var(--mono);color:#4a5560;overflow-x:auto}
+
+.badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.badge.block{color:var(--rust);background:#fdf1ee}
+.badge.high{color:#8c5a12;background:#fbf3df}
+.badge.mid{color:var(--muted);background:#f3f1e9}
+.badge.good{color:var(--green);background:#eef5ef}
+
+.meter{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.meter .bar{width:120px;height:5px;border-radius:99px;background:#e9e4d6;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--navy)}
+
+/* ---------- footer ---------- */
+.foot{margin:38px 0 60px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 22px;font-size:11.5px;color:var(--faint)}
+.foot a{color:var(--muted)}
+.foot .grow{flex:1}
+
+/* ---------- index ---------- */
+.index-hero{padding:52px 0 26px;border-bottom:1px solid var(--line)}
+.index-hero h1{margin-bottom:10px}
+.index-hero .lead{font-size:15.5px}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:26px 0 10px}
+.case-card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px 16px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.case-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.case-top{display:flex;align-items:center;gap:10px}
+.case-grade{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);font-size:17px;font-weight:650;color:var(--navy);background:#fbf9f2;flex:none}
+.case-grade.g-A{color:var(--green);border-color:#c9dbce;background:#f1f7f2}
+.case-grade.g-B{color:var(--amber);border-color:#e3d7b7;background:#fbf6e7}
+.case-grade.g-C{color:var(--rust);border-color:#e8cfc7;background:#fdf2ee}
+.case-id{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.03em}
+.case-title{font-size:15px;line-height:1.5;font-weight:650;margin:0;letter-spacing:-.01em}
+.case-line{font-size:12.5px;line-height:1.7;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.case-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.case-meta .chip{font-size:9.5px;padding:2px 7px}
+.case-open{font-size:12px;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:4px;border-bottom:0}
+.case-open::after{content:"→"}
+
+.notes{margin:34px 0 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.note-card{background:rgba(255,254,250,.6);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.note-card h3{margin:0 0 6px;font-size:12px;color:var(--ink);letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono);font-weight:600}
+.note-card p{margin:0 0 6px}
+.note-card p:last-child{margin:0}
+.note-card code{font-size:11px}
+
+/* ---------- responsive ---------- */
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
+  .seal-wrap{align-self:start;align-items:flex-start;flex-direction:row;gap:16px}
+  .seal{width:150px;height:150px}
+  .seal-in{width:116px;height:116px}
+  .seal-grade{font-size:48px}
+  .seal-note{text-align:left;max-width:260px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .top-id{display:none}
+  .sec{padding:20px 18px}
+  .section-head{flex-direction:column;align-items:flex-start}
+  .section-head .hint{text-align:left}
+}
+@media (max-width:560px){
+  .wrap,.topbar-in{padding:0 16px}
+  .topbar-in{height:56px;gap:8px}
+  .ghost-btn{display:none}
+  h1{font-size:24px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stat b{font-size:20px}
+  .q-grid{grid-template-columns:1fr}
+  .seal-wrap{flex-direction:column;align-items:flex-start;gap:10px}
+  .stats{gap:0}
+  .stat{padding:10px 8px}
+  .tbl-wrap{font-size:11px}
+  .codefig pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+}
+@media print{
+  body{background:#fff}
+  .topbar,.print-btn,.ghost-btn,.no-print{display:none!important}
+  .sec,.q-card,.case-card,.decision-strip{break-inside:avoid}
+  .hero{padding-top:0}
+  a{border-bottom:0}
+}</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例结论库</span></a>
+    <span class="top-id">agent-memory-boundary</span>
+    <div class="top-actions no-print">
+      <a class="ghost-btn" href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/decision.md">源文件 ↗</a>
+      <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span class="pulse"></span>安全架构评审 · 结论等级 A · 理论最高档 · 未实机验证</div>
+      <h1>Agent 记忆边界与删除传播评审</h1>
+      
+      <div class="chips"><span class="chip">claim <b>conditional</b></span><span class="chip">decision <b>go-with-controls</b></span><span class="chip">覆盖 <b>2/10</b></span><span class="chip">缺口 <b>7</b></span><span class="chip">选项 <b>3</b></span></div>
+    </div>
+    <aside class="seal-wrap" aria-label="结论等级">
+      <div class="seal">
+        <div class="seal-in">
+          <div class="seal-grade">A</div>
+          <div class="seal-cap">结论等级</div>
+        </div>
+      </div>
+      <div class="seal-note"><b>未实机验证</b> · 理论最高档</div>
+    </aside>
+  </section>
+
+  <section class="stats"><div class="stat "><b>2</b><span>已建模攻击路径（共 10）</span></div><div class="stat alert"><b>0</b><span>实机验证证据</span></div><div class="stat alert"><b>7</b><span>未覆盖缺口</span></div><div class="stat "><b>3</b><span>对比选项</span></div></section>
+
+  <section>
+    <div class="section-head">
+      <div><span class="kicker">安全六问</span><h2>一页里能查到的结论</h2></div>
+      <div class="hint">每个字段都来自 decision.md 的头部或 §0，不做二次概括。右列计数来自 meta.json。</div>
+    </div>
+    <div class="q-grid"><article class="q-card" style="--tone:var(--tone-green)"><div class="q-head"><span class="q-idx">01</span><span class="q-label">决策</span></div><p class="q-text">批准目标形态（租户分区 + 墓碑删除 + 来源策略），带条件投产。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-blue)"><div class="q-head"><span class="q-idx">02</span><span class="q-label">信任根</span></div><p class="q-text">召回处 owner+墓碑+长期层过滤</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-rust)"><div class="q-head"><span class="q-idx">03</span><span class="q-label">最大风险点</span></div><p class="q-text">缓存 4.2h 未达 1h、索引 6 天缓冲 1 天</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-amber)"><div class="q-head"><span class="q-idx">04</span><span class="q-label">挡不住怎么办</span></div><p class="q-text">召回层墓碑兜底+缓存熔断</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-violet)"><div class="q-head"><span class="q-idx">05</span><span class="q-label">什么会推翻</span></div><p class="q-text">任意 1 起跨租户召回。</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-navy)"><div class="q-head"><span class="q-idx">06</span><span class="q-label">结论状态</span></div><p class="q-text">有证据 · 有效至 2027-03-31 · 未覆盖 8/10</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">07</span><span class="q-label">建议</span></div><p class="q-text">有条件批准</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">08</span><span class="q-label">错了赔多少</span></div><p class="q-text">单起 20–80 万元；年敞口 22.5–120 万元；回收期 13–90 个月（中位 22）</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">09</span><span class="q-label">被滥用/被骗/误操作</span></div><p class="q-text">（F2/F4）主导：限损 单案 80 万/年 120 万封顶；回滚 ≤1 小时；审计+工单归因；租户申诉+赔付</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">10</span><span class="q-label">怎么退</span></div><p class="q-text">回滚 p90 ≤60 分钟（最坏 2 小时）；1 起泄漏或 7 天超期触发；执行人值班</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">11</span><span class="q-label">谁担</span></div><p class="q-text">security-architecture + memory-service；上限 80 万元</p><div class="q-foot">source · <b>decision.md</b></div></article></div>
+    <div class="decision-strip"><div><b>请批</b><span>120 万元 + 6.5 万元/年</span></div><div><b>决策人</b><span>技术委员会</span></div><div><b>复审</b><span>2027-03-31</span></div><div><b>有效至</b><span>2027-03-31</span></div><div><b>未覆盖</b><span>8/10</span></div></div>
+  </section>
+
+  <article class="doc"><section class="sec"><h2><span class="sec-no">1</span>解决谁的问题</h2><ul><li><strong>谁被保护</strong>：1200 对租户；摘要器把外部内容写入长期层时最易被投毒与越权聚合。</li><li><strong>不解决会怎样</strong>：无 owner 过滤→跨租户召回；删除不传播→缓存/索引残留可召回（旧版 2.3.x 已复现 3/3）。</li><li><strong>代价与敞口</strong>：120 万元 + 6.5 万元/年；不批则年敞口 22.5–120 万元。</li></ul></section><section class="sec"><h2><span class="sec-no">2</span>选项</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>选项</th><th>安全上得到</th><th>牺牲</th><th>成本（一次性/年化）</th><th>交付</th><th>可逆</th><th>不做会怎样</th></tr></thead><tbody><tr><td>O0 现状</td><td>无过滤、无删除 SLO</td><td>无</td><td>0/0</td><td>维持</td><td>易</td><td>泄漏线性放大</td></tr><tr><td>O1 最小</td><td>本地加密 + 手动清理</td><td>无团队记忆</td><td>25 万/2 万</td><td>2 周</td><td>易</td><td>业务绕过</td></tr><tr><td>O2 目标</td><td>分区召回 + 墓碑 + 来源策略</td><td>索引迁移 12 周</td><td>120 万/6.5 万</td><td>12 周</td><td>可回滚</td><td>风险累积</td></tr><tr><td>买现成</td><td>DLP/记忆网关</td><td>定制与主权受限</td><td>询价</td><td>8–16 周</td><td>中</td><td>集成风险</td></tr></tbody></table></div><p>推荐目标形态：3.90 / 2.80 / 2.20（<code>evidence/decision_matrix.py</code>）。反超式 <code>O2−O1 = 2w1+2w2−w3−w4−w5</code>。</p><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+  A[现状：共享库无隔离] --&gt;|O1| B[本地加密/不共享]
+  A --&gt;|O2| C[分区召回+墓碑+来源策略]
+  B --&gt;|业务绕行| A
+  C --&gt;|缓存/索引未达标| D[deficit 7 条]</code></pre></figure></section><section class="sec"><h2><span class="sec-no">3</span>三道门</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>门</th><th>机制</th><th>若不成立</th><th>最便宜绕过（成本·半衰期）</th><th>状态</th><th>锚点</th></tr></thead><tbody><tr><td>门1 召回隔离（I1）</td><td><code>recallFrom</code> 过滤 owner+长期层</td><td>跨租户召回</td><td>伪造凭证约 4000 元 · 12 个月</td><td>模型已证；回归 12 次 0 检出（≤22%）</td><td><code>lean/Proof.lean:36-40</code> · <code>5d2888cb…</code>；<code>evidence/RT-2026-12.md</code> · <code>4f92892f…</code></td></tr><tr><td>门2 删除传播（I2）</td><td>墓碑 + 写入查墓碑 + 三路传播</td><td>删后可召回/复活</td><td>阻止三路清除约 5000 元 · 12 个月</td><td>模型终态已证；缓存 4.2h 未达标；索引 6 天</td><td><code>lean/Proof.lean:64-101</code> · <code>5d2888cb…</code>；<code>evidence/delete-drill-2026-12.md</code> · <code>955ec633…</code></td></tr><tr><td>门3 写入来源（I3）</td><td><code>writable</code> 来源策略 + 审批</td><td>外部内容直写长期层</td><td>绕过审批约 4000 元 · 6 个月</td><td>模型已证；抽检 6 次 0 绕过（≤39%）</td><td><code>lean/Proof.lean:123-131</code> · <code>5d2888cb…</code>；<code>evidence/poisoning-probe-2026-12.md</code> · <code>2f14004e…</code></td></tr></tbody></table></div></section><section class="sec"><h2><span class="sec-no">4</span>旁路面（2 模型内、3 终态抽象、5 模型外；未覆盖 8/10）</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>向量</th><th>旁路</th><th>状态</th><th>检测指标</th><th>补偿 / owner</th></tr></thead><tbody><tr><td>M1</td><td>身份错位</td><td>模型内</td><td>跨租户审计计数</td><td>owner 过滤；security-architecture</td></tr><tr><td>M2</td><td>缓存残留</td><td>终态抽象</td><td>缓存残留 p90</td><td>墓碑 + 熔断；memory-service ops</td></tr><tr><td>M3</td><td>外部直写</td><td>模型内</td><td>长期层来源分布</td><td>标签 + 审批；security-architecture</td></tr><tr><td>M4</td><td>索引残留</td><td>终态抽象</td><td>重建完成 p90</td><td>重建期墓碑；memory-service ops</td></tr><tr><td>M5</td><td>近似召回</td><td>未覆盖</td><td>抽检命中率</td><td>分区索引评审；memory-service</td></tr><tr><td>M6</td><td>备份/导出</td><td>未覆盖</td><td>恢复演练回执</td><td>30 天保留期 + 法务；legal + memory-service</td></tr><tr><td>M7</td><td>影子记忆</td><td>未覆盖</td><td>目录扫描命中</td><td>私有文件禁用；desktop-agent team</td></tr><tr><td>M8</td><td>多模态截图</td><td>未覆盖</td><td>审批拒绝率</td><td>截图审批；desktop-agent team</td></tr><tr><td>M9</td><td>第三方同步</td><td>未覆盖</td><td>DLP 命中率</td><td>DLP + 白名单；desktop-agent team + legal</td></tr><tr><td>M10</td><td>只删元数据</td><td>终态抽象</td><td>删后召回命中</td><td>召回层墓碑；memory-service</td></tr></tbody></table></div><p>看不见/停不住/撑不久：看不见缓存与索引真实时延；缓存可熔断、索引只能重建；墓碑 12 个月后无单条删 API 则全量重建。</p></section><section class="sec"><h2><span class="sec-no">5</span>退出、担责、条件、接受</h2><ul><li><strong>接受口径</strong>：越权召回 0 容忍；未覆盖 ≤8/10；删除 SLO 分路：召回 ≤1 小时、主库 ≤10 分钟、缓存 ≤1 小时、索引终态 ≤7 天。</li><li><strong>条件门禁</strong>：缓存 14 天 p90 ≤1 小时（2027-01-31）、索引缓冲（2027-03-31）、熔断演练（2027-01-31 上线门禁）。</li><li><strong>退出触发</strong>：1 起跨租户召回；删除后 1 小时内任一召回路径命中；SLO 连续 7 天超期；熔断演练失败。</li><li><strong>回退执行卡</strong>：5 分钟切只读+禁导出；30 分钟回滚；2 小时清除缓存；24 小时出报告。</li><li><strong>担责形式</strong>：安全 owner 签字；实现与运维归 memory-service；上限 80 万元。</li><li><strong>成本口径</strong>：只计攻击成本与敞口，不计收益加分（<code>references/method.md</code> §16）。</li><li><strong>deficit 与责任</strong>：缓存（2027-01-31）、索引缓冲、备份导出、近似召回、影子/多模态、传播失败重放 A-03（2027-01-31）、第三方同步 DLP（2027-03-31）。</li></ul></section><section class="sec"><h2><span class="sec-no">6</span>签字与失效</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>角色</th><th>团队</th><th>形式</th><th>日期</th></tr></thead><tbody><tr><td>决策人</td><td>技术委员会</td><td>纪要+本页</td><td>2026-12-06</td></tr><tr><td>安全 owner</td><td>security-architecture</td><td>结论签字</td><td>2026-12-06</td></tr><tr><td>实现 owner</td><td>memory-service</td><td>运维承诺</td><td>2026-12-06</td></tr><tr><td>独立评审</td><td>red-team</td><td>复核报告</td><td>2026-12-06</td></tr></tbody></table></div><p>失效：任一退出触发成立、claim 证据过期（2027-06-30）、覆盖向量新增未复评、版本越出 2.4.x。</p></section><section class="sec"><h2><span class="sec-no">7</span>挑战日志</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>挑战</th><th>处理</th></tr></thead><tbody><tr><td>三路 ≤24h 与索引 6 天矛盾</td><td>分路 SLO；缓存进 deficit，索引按终态 7 天</td></tr><tr><td>定理空转、<code>deleted</code> 不置真</td><td>重写模型，12 条定理含反例与单调性</td></tr><tr><td>12 次 0 泄漏说法</td><td>改检出 0（≤22%），区分旧版复现</td></tr><tr><td>证据 hash 不可复算、首屏 2/10（第 2 轮）</td><td>重算 hash + <code>verify_hashes.py</code>；首屏 8/10</td></tr><tr><td>草稿层可被长期召回</td><td>加层级过滤与 <code>scratch_not_recalled</code></td></tr></tbody></table></div></section><section class="sec"><h2>附录 A 主张与证据台账</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>主张</th><th>类别</th><th>定理/证据</th><th>状态</th></tr></thead><tbody><tr><td>claim-1 召回隔离</td><td>formal</td><td><code>no_cross_owner</code>（反例 <code>owner_filter_necessary</code>）</td><td>有证据</td></tr><tr><td>claim-2 删除不可召回+拒写</td><td>formal</td><td><code>deleted_not_recalled</code> / <code>write_rejected_after_delete</code></td><td>有证据</td></tr><tr><td>claim-3 外部不入长期层</td><td>formal</td><td><code>untrusted_not_promoted</code> / <code>scratch_not_recalled</code></td><td>有证据</td></tr><tr><td>claim-4 回归 12 次检出 0</td><td>empirical</td><td><code>evidence/RT-2026-12.md</code>，上限 22%</td><td>有证据</td></tr><tr><td>claim-5 备份/导出/多模态/影子</td><td>hybrid</td><td>未建模 + 补偿</td><td>假设未验</td></tr></tbody></table></div></section><section class="sec"><h2>附录 B 旁路全量枚举</h2><p>M1–M10 见 §4；另 9 条在 <code>threat-model.md</code> B1–B9：凭证复用、MCP 工具输出、导出通道、共享进程、向量库管理面、日志回放、跨设备同步、插件市场、上下文缓存。</p></section><section class="sec"><h2>附录 C 反例与攻击尝试</h2><ol><li>去 owner 过滤 → <code>owner_filter_necessary</code>；2. 写入不查墓碑 → <code>tombstone_necessity</code>；3. 旧版 2.3.x 越权 3/3，补丁后回归 12 次检出 0；4. 投毒 6 次 0 进入，上限 39%；5. 删除后召回 8 次 0 命中，上限 31%。</li></ol></section><section class="sec"><h2>附录 D 证明/测试/日志/评审</h2><ul><li>证明：<code>lake build</code> 6 jobs + 12 条 <code>#print axioms</code>（白名单）；字段替换 A–D 使定理失败（证 §8.3）。</li><li>日志：删除看板、召回审计、缓存积压告警。</li><li>评审：<code>review.md</code>（solo、实现方未签结论）与红队两轮报告。</li></ul></section>
+  </article>
+
+  <footer class="foot">
+    <span>本页由 <code>scripts/render_case_report.py</code> 从 decision.md + meta.json 生成，结论以源文件为准。</span>
+    <span>评审结论不是渗透测试、代码审计或认证结论；模型未与实现绑定。</span>
+    <span class="grow"></span>
+    <span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/README.md">README</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/assumptions.md">assumptions.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/proof-certificate.md">proof-certificate.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/meta.json">meta.json</a></span>
+  </footer>
+  <nav class="foot"><a href="index.html">← 全部案例</a><a href="qwenwork-desktop-agent-security.html">上一案例 · QwenWork 普通版、企业标准版与企业旗舰版能否作为桌面 Agent 安全基座</a><a href="browser-agent-session.html">下一案例 · 浏览器 Agent 会话边界评审</a><span class="grow"></span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/agent-memory-boundary/decision.md">源文件 decision.md ↗</a></nav>
+</main>
+</body>
+</html>
