@@ -719,7 +719,7 @@ def render_case_page(case, prev_case, next_case, css) -> str:
         decision_section(r"退出|条件|接受|签字|担责"),
         doc_block(case_dir / "lanes" / "ops.md", "运营线 · 探测、告警、退出卡", base + "/lanes"),
         doc_block(case_dir / "lanes" / "governance.md", "治理线 · 决策人、复审、合规", base + "/lanes"),
-        doc_block(case_dir / "review.md", "评审 · 未关闭事项与分歧", base, pick=r"未关闭|分歧|结论"),
+        doc_block(case_dir / "review.md", "评审 · 状态、发现与未关闭事项", base, pick=r"评审状态|结论|未关闭|分歧|发现|未检查|限制|签字|返工"),
     ]
 
     cov_items = [
