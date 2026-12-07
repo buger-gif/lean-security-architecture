@@ -31,6 +31,10 @@ CI/CD 流水线用 OIDC 向云 STS 与部署平台换取短期凭证，替代长
 | [review.md](review.md) | 自评审记录与独立性披露 |
 | `lean/` | Lean 4 模型与 22 条定理 |
 
+## 迁移注（治理型保证）
+
+本 case 创建于治理型保证（[governance-assurance.md](../../references/governance-assurance.md)）引入前。本轮按 method §17 最小回填：`threat-model.md` §4.1 失败类（F1 主导、F2 不在本层、F3/F4 次要）、证书 §6 主要失败类与上限、§12 救济列、§13.0 制度四问+七环、`decision.md` §0「被滥用/被骗/误操作」行。`claim_status`/`decision`/`decision_grade` 沿用旧口径迁移、未改数值：F1 主导故 grade A 维持；F3/F4 只登记检测与兜底，不写「防住」。
+
 ## 复现
 
 ```bash

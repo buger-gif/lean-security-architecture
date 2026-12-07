@@ -74,7 +74,7 @@ flowchart TB
 - 审计抽象为 `centralLog`（需开启且投递成功）与 `localLog`（本机可改写则清空）。
 - 策略生效抽象为 `effectivePolicy`（托管覆盖）与 `envEffective`（环境变量被控制时剥离托管字段）。
 
-**不建模**：SBPL 规则语言语义与内核漏洞；云端检测算法与阈值；审批人的判断质量；TOCTOU 与并发；工具参数编码差异；网络中间人；SSO 断言。上述由 §12 残余风险与 threat-model 的未覆盖向量承担。
+**不建模**：SBPL 规则语言语义与内核漏洞；云端检测算法与阈值；审批人的判断质量；TOCTOU 与并发；工具参数编码差异；网络中间人；SSO 断言。上述由 §12 残余风险与 `threat-model.md` §7 未覆盖声明承担。
 
 ## 7 假设账本
 
@@ -148,6 +148,8 @@ E0 的 A-06 已登记为 deficit，使主张保持 conditional。
 | 检测模型漏报（A-06 无样本） | 高 | 红队回放、规则调优、纵深控制 | security-architecture |
 | SBPL 语义遗漏 | 中 | 0007 已枚举执行链；补丁后复测 | platform |
 | SSO/租户边界未建模 | 中 | 由 IdP 与租户隔离承担 | identity |
+| F3 审批人判断质量 | 中 | 抽检 + 申诉/撤销通道 | security-architecture |
+| F4 TOCTOU（检测后、执行前） | 中 | 短窗口 + 执行后对账 | endpoint-platform |
 
 ## 13 结论
 
@@ -158,6 +160,22 @@ E0 的 A-06 已登记为 deficit，使主张保持 conditional。
 ### 13.2 决策
 
 `go-with-controls`：企业版在受管设备 + 出口网关 + 审计管道 + VM/EDR 补偿下可用于企业租户；普通版仅用于个人/低敏感。无部署实测，故不给 S；证据到 A（模型内成立，未在部署中验证）。
+
+### 13.3 治理型保证（F2–F4 损失控制链）
+
+本案例由 F2（授权内滥用）/F3（欺骗性授权）/F4（非预期）主导，模型内只证「有界、可归因、可限损」，不证「挡住/不会发生」。七环断点：
+
+| 环 | 状态 | 断点/证据缺口 | Owner·时限 |
+|---|---|---|---|
+| 预防/准入 | covered | 内核沙箱、托管策略、审批 | platform |
+| 限损 | partial | 出口网关/网络强制、VM 执行点；客户端本地代理只是建议性的 | network-platform |
+| 发现 | partial | 云端检测 + 审计对账；fail-open 窗口（PO-09）与审计投递丢失（PO-11）有缺口 | cloud / secops |
+| 归因 | partial | 中央审计 best-effort；本地链可伪造、队列溢出/非重试 4xx 丢记录 | secops |
+| 处置 | partial | 网关阻断、EDR 隔离、break-glass；依赖检测可达与审批可用 | secops |
+| 救济 | missing | 无赔付，损失按事故流程处置并另行约定 | 企业安全委员会 |
+| 改进 | partial | 红队回放、季度补丁复测、复审 2027-03-31；无演练/案件数据 | security-architecture |
+
+**接受人**：企业安全委员会（F2–F4 残余风险与无赔付救济）；**复审**：2027-03-31。
 
 ## 14 复审条件
 

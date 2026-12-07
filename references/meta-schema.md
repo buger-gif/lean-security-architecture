@@ -106,9 +106,9 @@ python3 scripts/check_case.py --case cases/<case-id> --lean   # 22 文件契约�
 
 完整 18/22 文件清单见 `assets/templates/case/`；新建 case 用 `python3 scripts/new_case.py --id <case-id> --title "<标题>" --owner <角色> --out ./cases`（加 `--lean` 生成 22 文件工程），不要手抄。Type2 且不需要 Lean 时用 `--light`：只生成 `meta.json` + `decision.md` 两个文件（`meta.light=true`、`reversibility=type2`、`lean_proof=null`），校验用 `./scripts/check.sh --case cases/<id> --no-lean` 或 `python3 scripts/check_case.py --case cases/<id>`，详见 [workflows.md](workflows.md) §4。
 
-## 4.1 `adaptive`（可选，对抗型保证台账）
+## 4.1 `adaptive`（可选，对抗与治理保证台账）
 
-证明型结论之外的控制（设备信号、检测、响应、接受）写在这里；`required=false` 时不检查，`required=true` 时 `check_case` 强制下列字段。
+证明型结论之外的控制（设备信号、检测、响应、接受）写在这里；治理型控制（F2–F4）按 `control_class=empirical` 或 `hybrid` 登记，非 12 类威胁场景的 `threat_scenarios` 写 `other`，细节进人读字段（见 [governance-assurance.md](governance-assurance.md) §6）；`required=false` 时不检查，`required=true` 时 `check_case` 强制下列字段。
 
 ```json
 "adaptive": {

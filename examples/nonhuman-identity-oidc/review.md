@@ -5,7 +5,7 @@
 - 评审模式：**自评审**（作者 + AI 辅助自检），独立性 **I1**：AI 辅助且在此披露。
 - 非作者独立评审：**未执行**。A 档不设独立评审门槛（S 档才要求 I≥I2 非作者评审 + COI），故本记录不构成独立验证。
 - 利益冲突（COI）：无外部利益；作者同时是证书与决策页的主要撰写者，存在自评审偏差风险，已在假设账本与本记录披露。
-- 评审依据：[certificate-template.md](../../references/certificate-template.md) 的评审退回条件、[review-checklist.md](../../references/review-checklist.md) 的 G4 检查项、`check.sh --case` 的机器检查、红队第 1 轮评审（`.demo-briefs/redteam-oidc.md`，12 条发现）、红队第 2 轮评审（`.demo-briefs/redteam2-oidc.md`，B1–B6 + N1–N6）。
+- 评审依据：[certificate-template.md](../../references/certificate-template.md) 的评审退回条件、[review-checklist.md](../../references/review-checklist.md) 的 G4 检查项、`check.sh --case` 的机器检查、红队第 1 轮（12 条发现）与第 2 轮（B1–B6 + N1–N6）自检记录。**证据等级说明（E0）**：两轮红队的原始对话/简报未入库（原引用的 `.demo-briefs/` 路径在本仓不存在），按「自报 = E0」口径引用，只作评审过程留痕，不构成可复跑证据。
 
 ## 2 红队第 1 轮发现的关闭记录
 
@@ -50,7 +50,7 @@
 | 公理审计无 sorry/axiom/unsafe，公理集在白名单内 | pass | `gen_axiom_audit.py --check --dir` → OK（22 条 theorem/lemma） |
 | 覆盖分母/分子/清单版本/hash 可复跑 | pass-with-warning | 4/11（人工核对清单与 meta 一致）；`coverage.py --check --case` → exit 0，两条 INFO：`out_of_scope` 为字符串 id、coverage not measured（已显式 `measured=false`） |
 | 假设账本有 owner/证据等级/复审日期，E0 进 deficit | pass | 13 条假设，D-01–D-06 登记 |
-| 首屏预算（≤15 行、≤300 汉字、裸编号 0、六问齐全） | pass | `report_metrics.py --budget` 通过（10 行 / 299 字 / 裸编号 0） |
+| 首屏预算（≤15 行、≤300 汉字、裸编号 0、六问齐全） | pass | `report_metrics.py --budget` 通过（13 行 / 298 字 / 裸编号 0） |
 | 证书 §0 无裸编号、无重复人读卡 | pass | 结论卡仅机器字段 + 结论 + 证据范围 |
 | 无未替换的双花括号与尖括号占位内容 | pass | 全目录扫描无占位符 |
 | 内部链接与路径可解析 | pass | 全部相对链接指向仓库内存在的文件（含本轮修复的 O0/O1/O2 卡与 glossary 链接） |
@@ -84,10 +84,10 @@
 | G3-Q1 | O0 因硬约束不满足被淘汰（不是成本问题），O1 因吊销/检测两个维度低分只保留为降级路径，O2 是推荐；加权分数有算式（O2=0.30×5+…=3.80），但各分数只有方向性来源（成本为 E0 估计、检测未实测），分数只用于方案比较、不得当证据。 | `decision-matrix.md:28-30`（淘汰/降级理由）、`:20-24`（分数与算式）、`:5,44`（估计口径）；`tradeoff.md:31`（成本未实测）；`meta.json:16-53`（E0 缺口） | 回退：回 G2 补证据，矩阵结论不可用 |
 | G3-Q2 | 未答（实测口径）：权重敏感性只有 3 个情景（成本 0.40 / 检测 0.25 / 绑定 0.15），不是严格 ±10%；O0 成本只有「0.5 人日/次、90 天轮换」估计，净收益没有测法/日期/样本（`tradeoff.md:31` 明说成本未实测）；证书 §13.2 的「净收益正」是模型内判定，不是实测。 | `decision-matrix.md:32-40`；`options/O0-status-quo/option-card.md:12`；`tradeoff.md:31`；`proof-certificate.md:373-381`；`decision-matrix.md:5` | 降档：未测净收益最高 B，decision ≤ pilot/defer，不得 go |
 | G3-Q3 | 接受四件套在 `meta.adaptive.acceptance` 齐：owner=平台/基础设施安全负责人、限额单起 ¥150 万/年 ¥400 万、到期 2027-06-30（≤12 个月）、补偿=云审计/出口 DLP/季度演练；但接受书仍是 E0 提案未签（D-05），未签前限额不生效。 | `meta.json:226-231`；`lanes/governance.md:13-17`；`assumptions.md:18`（A-12）；`meta.json:42-46`（D-05） | 进 deficit：缺件不得 go；到期自动回退 |
-| G4-Q1 | 首屏六问一句一答齐全：挡住什么（一句话）、信任根、最大风险点、挡不住怎么办、能否上、什么会推翻；`report_metrics.py --budget` 记录通过（10 行 / 299 汉字 / 裸编号 0，2026-12-06）。 | `decision.md:5-10`；`review.md:53`（机检记录）；命令：`python3 scripts/report_metrics.py --budget examples/nonhuman-identity-oidc/decision.md examples/nonhuman-identity-oidc/proof-certificate.md` | 停：退回决策页，G4 不签 |
+| G4-Q1 | 首屏六问一句一答齐全：挡住什么（一句话）、信任根、最大风险点、挡不住怎么办、能否上、什么会推翻，另有「被滥用/被骗/误操作」治理行；`report_metrics.py --budget` 记录通过（13 行 / 298 汉字 / 裸编号 0，2026-12-07 复跑）。 | `decision.md:5-14`；`review.md:53`（机检记录）；命令：`python3 scripts/report_metrics.py --budget examples/nonhuman-identity-oidc/decision.md examples/nonhuman-identity-oidc/proof-certificate.md` | 停：退回决策页，G4 不签 |
 | G4-Q2 | 7 条 claim 台账 AC-01..07 均有 valid_until/owner/evidence（formal 引定理名、hybrid 明标 E0 asserted），证书 §11 的 EV-01..11 带证据等级、日期与 SHA-256，复跑命令在证据线 §3；E0 行不附 hash、自报即 E0，未与 E2 混列。 | `meta.json:106-218`；`proof-certificate.md:317-333`；`lanes/evidence.md:26-36`（复跑命令与期望输出）；`proof-certificate.md:361-371`（S1–S9 逐项状态） | 降档：结论降为 asserted；过期自动降级 |
 | G4-Q3 | 两轮红队共 23 条编号记录（R1–R12、B1–B6、N1–N4/N6）均有逐条关闭/接受记录，未关闭项 R2/R6 由 N1 核对清单与 D-06 承接、有 RK-01/RK-07 补偿监控；但红队是 AI 辅助自评审（I1、solo），没有独立账号复跑——「独立账号」口径未答，不构成独立验证。 | `review.md:10-41`（两轮闭合记录）、`review.md:5-8`（自评审披露）；`lanes/evidence.md:8`（I0/I1 口径）；`proof-certificate.md:339-346`（RK-01/RK-07）；`lanes/governance.md:11` | 停：未关闭高严重项 = fail，不得签 S/A |
-| G4-Q4 | 证书明说「不主张系统整体安全」、未与实现做 refinement，且列明不覆盖读返回内容/错误码/时序/侧信道与 7 类模型外风险；边界外按 §12 残余风险表接受、接受人为平台/基础设施安全负责人（A-12 接受书未签 D-05），对外统一表述为「在声明的模型、条件与版本下通过检查」。 | `proof-certificate.md:38,49,150`；`proof-certificate.md:136-154`（不建模清单）、`:335-346`（残余风险）；`lanes/governance.md:45-47`（表述底线） | 停：退回证书（§1/§6 未写边界） |
+| G4-Q4 | 是治理型保证问题：F1 未授权侵入主导（模型内拒绝，保住 grade A），F2 不在本层，F3 欺骗性授权与 F4 非预期次要——账号被接管/审批被欺骗时凭证可能有效、身份可能被冒用，**不写「防住」**；受害方=被冒充员工、生产部署角色与云资源。证书 §6 写主要失败类与上限，§12 加救济列，§13.0 写制度四问+七环（发现/救济两环 missing）；对外仍只写「在声明的模型、条件与版本下通过检查」。 | `proof-certificate.md` §6、§12、§13.0；`threat-model.md` §4.1；`decision.md` §0「被滥用/被骗/误操作」行；`lanes/governance.md` 接受记录 | 停：退回证书（§1/§6 未写边界） |
 
 **小结**：16 行均给出回答与证据指针；其中 G2-Q2 的「删防御」半问、G2-Q3 的行为级证据、G3-Q2 的实测净收益、G4-Q3 的独立账号四项按未答留痕（默认动作见该行），分别沿用模型级/设计口径，不据此升档。
 

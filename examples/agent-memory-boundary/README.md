@@ -5,6 +5,8 @@
 
 > 性质：设计评审与形式化论证，不是渗透测试、认证或合规结论；模型未与生产代码绑定（无 refinement），证明强度上限 L2。
 
+> **迁移注（旧口径）**：本案例沿用旧版决策页与证书结构，未按治理型保证逐项标注失败类与七环；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
+
 ## 结论
 
 - **claim_status**：conditional（模型内不变量已证，实现级证据为受控实验且统计只给上界）

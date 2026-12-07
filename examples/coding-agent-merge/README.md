@@ -40,6 +40,7 @@ shasum -a 256 -c evidence/SHA256SUMS
 - **只评执行权**：不评 Agent 生成质量、幻觉与内容安全。
 - **模型外**：多 Agent 合谋、盲批、workflow 语义（pull_request_target）、依赖包内容、会话复用、全量回滚（见 §12 残余风险与 `meta.deficit`）。
 - **证据等级**：现状与演练数字为 E0 自报摘要（按 `references/glossary.md` 的 E 级定义），只支撑 pilot，不支撑 go；平台配置核对为 E1；独立复核是 D-06/D-08 的关闭证据。
+- **迁移注（旧口径）**：本案例沿用旧版决策页与证书结构（未按治理型保证逐项标注失败类与七环）；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`，失败类/七环以 `threat-model.md` §4.1 与证书 §13.3 为准。
 - **成本口径**：单点买通 500 元；改配置 3000 元；锁文件 4000 元；审批链 4000 元；沙箱凭据 8000 元；外联通道 8000 元/月；事故 5 万元、供应链/数据 20 万元。
 - **公理**：30 条定理实测 20 条无公理、7 条仅 propext、3 条三重白名单公理；无 sorry/axiom。单独复跑：`cd lean && lake build && python3 ../../scripts/gen_axiom_audit.py --check --dir .`
 
@@ -63,6 +64,6 @@ shasum -a 256 -c evidence/SHA256SUMS
 
 1. 现状与演练证据为自报（E1），D-06/D-07/D-08 关闭前只能支撑 pilot。
 2. 覆盖为模型覆盖而非实测（`measured=false`），按规范封顶 A，本案例取 B。
-3. 全量多服务回滚未演练（A-07 / R-06），`rollback_p90` 仅按单服务口径引用。
-4. 盲批与会话复用是最高残余风险（R-01/R-02），依赖抽检与 OIDC 短时凭据兜底。
+3. 全量多服务回滚未演练（A-07 / R-09），`rollback_p90` 仅按单服务口径引用。
+4. 盲批与会话复用是最高残余风险（R-01/R-06），依赖抽检与 OIDC 短时凭据兜底。
 5. `coverage.out_of_scope` 受 schema 限制只能写字符串 id，详细原因见证书 §9 与 `meta.deficit`。

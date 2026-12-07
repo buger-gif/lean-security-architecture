@@ -83,7 +83,7 @@
 | RV-1 | 中 | `lanes/ops.md` §4 / P6 | 回滚步骤存在但未演练；fail-closed 误拒可能造成发布中断，可用性未验证（HC2） | 2026-12-18 前完成 staging 误拒 + 回滚演练并留记录（E-4） | open |
 | RV-2 | 高 | `decision.md` 补偿控制表 / PO-2 | 12 条 unmodeled 承担控制仅 E0/E1，存在“清单外风险被声明性兜底”的风险；仅靠表格登记不足以证明兜底有效 | 逐条采集证据（E-8..E-12）升 E2；期间保持 `conditional`，不得声称实现级验证通过；任一条缺 Owner 即降为未验证档（unavailable） | open |
 | RV-3 | 低 | `proof-certificate.md` §3.4 / `lanes/logic.md` | 资产库模块有 7 条定理（含 `strict_lax_disjoint`），示例 B 文档只列 6 条 | 本 case 已按真实模块路径与 7 条定理核对；示例 B 文档的条目数差异已转复核协调人记录，**不修改** `references/` | open（转报告） |
-| RV-4 | 低 | `references/examples.md` 示例 B 复跑命令 | 示例 B 复制命令写 `--case examples/tenant-isolation`，该 case 未测量，命令只打印清单覆盖，易被误读为“6/18 已测” | 报告复核协调人修正文档口径；本 case 提供可复跑命令（§5） | open（转报告） |
+| RV-4 | 低 | `references/examples.md` 示例 B 复跑命令 | 示例 B 复制命令写 `--case examples/tenant-isolation`，该 case 未测量，命令只打印清单覆盖，易被误读为“6/18 已测” | 报告复核协调人修正文档口径；本 case 提供可复跑命令（§5） | closed（文档口径已由复核协调人修正；本 case 可复跑命令见 §5） |
 
 > 高严重度未关闭时，不得签署 G4，也不得在 `decision.md` 写 `go`。RV-2 为高且 open，故本记录结论为“有条件通过”，`decision` 只能保持 `go-with-controls`。
 

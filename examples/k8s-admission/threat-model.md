@@ -45,6 +45,17 @@
 4. **U4**：供应链替换镜像标签，使“准入时校验的镜像”与“实际运行的镜像”不一致。
 5. **U5**：滥用 ServiceAccount 令牌调用 apiserver，或利用 `automountServiceAccountToken` 默认挂载扩大权限。
 
+## 4.1 失败类（治理型保证：F1–F4）
+
+> 编号注记：本表 F1–F4 为治理失败类（见 `references/governance-assurance.md`），与证书 §3.3 的数据流 F1–F11 编号无关，不混用。
+
+| 失败类 | 本 case 的形态 | 受害方 | 对结论的约束 |
+|---|---|---|---|
+| F1 未授权侵入（主导） | T2 提交 privileged/hostPID/hostPath 等逃逸配置；T3 经已入侵工作负载提权 | 集群节点、其他租户工作负载与数据 | strict VAP 在模型内拒绝 6 条 modeled（PO-1）；grade A 理论档成立，但不含 12 条 unmodeled 与实机验证 |
+| F2 授权内滥用（次要） | T1/T4 用合法权限走豁免通道、把命名空间打成 privileged、滥用 SA 令牌 | 集群与业务数据 | 只能证「豁免有台账/双签/到期」（PO-3），不证「不会被滥用」；台账未建立（deficit ①） |
+| F3 欺骗性授权（否，不适用） | 本层无面向最终用户的授权/确认动作；审批人被骗按 F2 内部滥用与 F4 误配登记 | — | 不写「骗不到/不会被绕过」 |
+| F4 非预期行为（次要） | 策略误配、fail-open、GitOps 外手工改回宽松、误伤平台组件 | 发布可用性、集群安全 | fail-closed 未演练（PO-4 open）、策略漂移与误伤检测未验证（RR-3/RR-4） |
+
 ## 5. 向量映射（与 assets/vectors 对齐）
 
 - 向量文件：`assets/vectors/k8s-escape.yaml`（版本 0.1.0；本 case 不复制其内容，避免双源漂移；哈希由 `coverage.py` 打印）。

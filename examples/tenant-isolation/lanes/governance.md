@@ -28,10 +28,10 @@
 
 | 载体 | 主张 | 决策 | 等级 | 覆盖 |
 |---|---|---|---|---|
-| meta.json | conditional | go-with-controls | B | 0/0，null（未测量） |
-| 证明书结论卡 | conditional | go-with-controls | B | 未测量，不渲染百分比 |
-| decision.md | conditional | go-with-controls | B | 未测量 |
-| review.md | conditional 通过 | 采用 O1 + 控制项 | B | 未测量 |
+| meta.json | conditional | go-with-controls | A（理论最高档，未实机验证） | 0/0，null（未测量） |
+| 证明书结论卡 | conditional | go-with-controls | A（理论最高档，未实机验证） | 未测量，不渲染百分比 |
+| decision.md | conditional | go-with-controls | A（理论最高档，未实机验证） | 未测量 |
+| review.md | conditional 通过 | 采用 O1 + 控制项 | A（理论最高档，未实机验证） | 未测量 |
 
 ## 5. 复核意见
 

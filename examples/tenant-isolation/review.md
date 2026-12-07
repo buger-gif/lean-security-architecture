@@ -34,7 +34,7 @@
 
 ### 3.2 G1 — 模型与主张匹配
 
-- [x] §3 设计图有信任边界与编号数据流（B1–B4、F1–F6），组件编号 C1–C6
+- [x] §3 设计图有信任边界与编号数据流（B1–B4、D1–D6），组件编号 C1–C6
 - [x] §3.4 图元素 → 模型 → 定理/PO → 证据 对应表齐全
 - [x] PO-1 至 PO-4 与 references/examples.md 示例 A 一致
 - [x] 模型边界如实声明：不含前缀语法、后端语义、读返回内容、错误码、存在性、大小、时序、侧信道
@@ -66,6 +66,8 @@
 - [x] 结论卡含定理速览 ≤5 条（含"不证明什么"与公理审计）
 - [x] 残余风险每条含 owner、触发条件、复审日期
 - [x] 三种结论表述（claim_status / decision / deficit）在 meta / proof-certificate / decision / review 一致
+- [x] G4-Q4：主要失败类 F1 主导、A2/A3 触发 F2/F4；限损（拒绝+日审）、归因（配置双人复核）、救济（无赔付）与接受人见证书 §13
+- [x] ⑬–⑱：不适用（迁移），见 references/review-checklist.md 迁移注记
 - [x] `python3 scripts/check_case.py --case examples/tenant-isolation --lean` 通过；`./scripts/check.sh --case examples/tenant-isolation` 通过
 
 ## 4. 评审发现

@@ -3,7 +3,7 @@ name: lean-security-architecture
 description: "Use when a task asks for a security architecture review, a threat model, an architecture decision record, or Lean 4 proof obligations for a design. Output: a reviewable case with an explicit model, an assumption ledger, and a proof certificate; L2 model-level evidence only. 安全架构评审/方案选型/证明书/假设账本/定理包格式与引用; not for code audit / penetration test / certification, compliance sign-off, or generic architecture advice."
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   repository: https://github.com/buger-gif/lean-security-architecture
   keywords: "security architecture, lean4, threat model, architecture decision record, proof obligations, formal verification, theorem pack, 安全架构评审, 方案选型, 证明书, 假设账本, 定理包"
 ---
@@ -23,7 +23,7 @@ metadata:
 | 层 | 内容 | 何时打开 |
 |---|---|---|
 | L0 | 本文件：路由 + 硬底线 + 执行主线 | 每次任务 |
-| L1 | 场景参考：`workflows` / `lanes` / `threat-scenarios` / `assurance-modes` / `adaptive-assurance` / `computer-use-agents` | 进入对应阶段或威胁场景时 |
+| L1 | 场景参考：`workflows` / `lanes` / `threat-scenarios` / `assurance-modes` / `adaptive-assurance` / `governance-assurance` / `computer-use-agents` | 进入对应阶段或威胁场景时 |
 | L2 | 方法模板：`method` / `decision` 模板 / `certificate-template` / `review-checklist` / `decision-matrix-template` | 写决策页、证明书、组织评审时 |
 | L3 | 资产与示例：`examples` / 定理包 / `assets/lean` / `lean-landscape` / `links` | 找可复用定理、对照示例时 |
 
@@ -40,6 +40,7 @@ metadata:
 | 评审清单 + 16 个门禁提问卡 | [references/review-checklist.md](references/review-checklist.md) §0 |
 | 保证模式（secure / business-first / observe；约等推导） | [references/assurance-modes.md](references/assurance-modes.md)；[references/method.md](references/method.md) §14 |
 | 对抗型保证：成本公理、claim 台账、遥测 L1–L5、响应、接受 | [references/adaptive-assurance.md](references/adaptive-assurance.md) §1–§5 |
+| 治理型保证：授权内滥用、欺诈 / 钓鱼、误操作与非预期（失败类、损失控制链、结论上限） | [references/governance-assurance.md](references/governance-assurance.md) §1–§6 |
 | 威胁场景 12 类（含 MCP 委托、浏览器与电脑操作、非人身份 OIDC、编码 Agent、记忆边界） | [references/threat-scenarios.md](references/threat-scenarios.md) §0 总表 → 对应场景节 |
 | Agent 直接操作电脑（OS/桌面/浏览器）的方案谱系与攻击面 | [references/computer-use-agents.md](references/computer-use-agents.md) §2、§3、§5、§8 |
 | 跨角色找间隙、控制点有效性 | [references/role-collision.md](references/role-collision.md) §3–§8、§11 |
@@ -50,7 +51,7 @@ metadata:
 | 示例 A–K（五个新场景 demo 在 G–K） | [references/examples.md](references/examples.md) |
 | 术语与标准映射 / `meta.json` 字段 | [references/glossary.md](references/glossary.md) / [references/meta-schema.md](references/meta-schema.md) |
 | 内置 SecurityArch 场景模型 | [assets/lean/README.md](assets/lean/README.md)；入口 [assets/lean/SecurityArch.lean](assets/lean/SecurityArch.lean) |
-| 模型边界与非目标、路线图 | [README.md 的「模型边界与非目标」](README.md#模型边界与非目标)；[CHANGELOG.md](CHANGELOG.md) Unreleased |
+| 模型边界与非目标、路线图 | [README.md 的「模型边界与非目标」](README.md#模型边界与非目标)；[CHANGELOG.md](CHANGELOG.md) 最近版本 |
 
 ## 30 秒上手
 
@@ -83,12 +84,13 @@ metadata:
 - **不得把未证内容写成"已证明安全"或"可上线"**；`refuted` 不得写成可上线；结论必须与证据匹配。
 - **等级含义**：`S` = 实际验证通过（实现级验证）；`A` = 理论最高档（模型内成立、未实机验证）；`B` = 未验证；`C` = 被排除。档位不进决策页（见 [method.md](references/method.md) §1.3、§15.1）。
 - **报告标准**：TLDR/结论层里每个数字都必须配技术短语，点名技术点/攻击面/假设（[method.md](references/method.md) §12，退回条件 22）；首屏必须回答安全六问（[method.md](references/method.md) §13，退回条件 23）。
+- **证明只管"无权限者被拒"**：授权内滥用、被骗后授权（钓鱼 / 欺诈）、非预期误行为属 F2–F4，只能主张"损失有界 / 可发现 / 可归因 / 可救济"，不得写成"防住"或"不会发生"（[method.md](references/method.md) §17、[governance-assurance.md](references/governance-assurance.md)）。
 - **对外只交付一页决策**：决策条 + 六问 + 三道门 + 旁路面 + 退出卡 + 条件 + 签字；模板见 [assets/templates/case/decision.md](assets/templates/case/decision.md)，九条硬规则见 [method.md](references/method.md) §15.5.1。
 - **未答的门禁问题必须执行默认动作**：停 / 回流上游 / 降档 / 进`deficit`，并在 `review.md` §3.0 留痕（[review-checklist.md](references/review-checklist.md) §0）；不得"答不上来 + defer 或 deficit + go"。
 
 ## 执行主线（速查）
 
-W0 入口分诊（问题、硬约束、owner、kill criteria、可逆性、范围、保证模式）→ W1 方案发散（≥3 个机制不同选项含基线 O0）→ W2 验证取证（每选项 × 每线 pass/conditional/fail/inconclusive + 证据指针）→ W3 收敛比较（硬约束、权重敏感性、支配性、翻转条件）→ W4 决策与证明（`adr` / 证明书 / 决策页 / `meta`）+ W4.5 对抗与度量（成本 `floor`/`slope`/`half_life`、遥测、响应、接受）→ W5 变更复审。
+W0 入口分诊（问题、硬约束、owner、kill criteria、可逆性、范围、保证模式）→ W1 方案发散（≥3 个机制不同选项含基线 O0）→ W2 验证取证（每选项 × 每线 pass/conditional/fail/inconclusive + 证据指针）→ W3 收敛比较（硬约束、权重敏感性、支配性、翻转条件）→ W4 决策与证明（`adr` / 证明书 / 决策页 / `meta`）+ W4.5 对抗与度量（成本 `floor`/`slope`/`half_life`、遥测、响应、接受、治理损失控制链）→ W5 变更复审。
 
 五道门 G0–G4 失败退回上一阶段、不得带病前进；输入最低集 7 条见 [workflows.md](references/workflows.md) §1.4；完整 18 文件 / 轻量 2 文件契约见 [workflows.md](references/workflows.md) §6 与 [meta-schema.md](references/meta-schema.md)；执行模式 `lane_mode=solo|team|independent` 见 [workflows.md](references/workflows.md) §3。
 

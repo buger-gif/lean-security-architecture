@@ -22,6 +22,8 @@ python3 scripts/report_metrics.py --budget examples/qwenwork-desktop-agent-secur
 
 先读 `decision.md`（一页决策 + 安全六问），再看 `proof-certificate.md` 的 16 条证明义务与反例；`threat-model.md` 给出信任边界与 18 条攻击路径，`assumptions.md` 是假设账本，`lanes/` 是五线记录。
 
+> **格式注记（迁移窗口）**：本案例为旧格式——`decision.md` 无 §0 表，结论状态见 `decision.md:9`；新口径 ⑬–⑱ 不适用（迁移），复核见 `references/review-checklist.md` 迁移注记。
+
 ## 关键边界
 
 三版共用同一个本地客户端执行策略；企业版增加的是治理、日志、设备与 Hooks，不是把执行面搬出用户电脑。auto 模式的 QXC 限制「工作区外写」，但允许读工作区、出站网络默认开放；内置命令规则只有 2 条（危险命令/提权）。标准版 schema 把自定义 `rules` 擦除，因此「后台配了禁止外发」不等于客户端执行。旗舰版可自定义规则，但 Hooks/审查 fail-open、profile 无签名、AI 日志只到元数据。

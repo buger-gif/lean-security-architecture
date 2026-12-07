@@ -89,10 +89,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.6.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.7.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.6.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.7.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -224,6 +224,7 @@ lean-security-architecture/
 | [references/workflows.md](references/workflows.md) | W0–W5 细则、入口类型 I1–I5、路由 R1–R5、门禁 G0–G4、执行模式、停止规则 |
 | [references/lanes.md](references/lanes.md) | 验证线 V1–V5、独立性等级、结论口径、合并与仲裁 |
 | [references/method.md](references/method.md) | 建模、五项证明义务、证据等级、模型边界、报告叙述标准（§12：数字必须配技术短语；§13：安全六问）、何时不要用 Lean |
+| [references/governance-assurance.md](references/governance-assurance.md) | 治理型保证：授权内滥用、欺诈 / 钓鱼与非预期行为的失败分类、损失控制链、制度信任根与结论上限 |
 | [references/certificate-template.md](references/certificate-template.md) | 14 节证明书模板、图示规范与注意力预算 |
 | [references/review-checklist.md](references/review-checklist.md) | 门禁与证明书的评审清单；§0 第一性提问卡（16 个门禁问句 + 未答默认动作） |
 | [references/decision-matrix-template.md](references/decision-matrix-template.md) | 先硬约束、后加权打分的决策矩阵 |
@@ -322,13 +323,14 @@ done
 
 - **等级。** 证据为 L2：Lean 模型已检查，但没有证明模型与实现等价。L3（refinement、代码提取、DRT）不在范围内。
 - **不覆盖。** 读语义、读返回内容、错误码、存在性、时序与大小侧信道；内核 0-day；供应链；配置漂移；人的操作。
+- **不证明"不发生"。** 授权内滥用、被骗后授权（钓鱼 / 欺诈）、非预期误行为属 F2–F4，只能主张损失有界 / 可发现 / 可归因 / 可救济，不能写成"防住"（见 [references/method.md](references/method.md) §17、[references/governance-assurance.md](references/governance-assurance.md)）。
 - **不是证书。** 不构成安全认证、审计意见、合规结论或法律意见。无任何担保。
 - **人的责任。** 模型是否忠实、假设是否为真、评审是否诚实，都不自动保证。工具只校验结构与证据指针，不校验证据本身的真假。
 - **禁止表述。** 仓库及其产物不得写"已证明安全""系统安全""可认证""数学证明系统 X 安全"。允许："在模型 M 与假设 A 下，命题 P 已机器检查"。
 
 ## 版本与兼容性
 
-- **版本 0.4.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **版本 0.7.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
 - **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。19 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
 - **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
 - **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。

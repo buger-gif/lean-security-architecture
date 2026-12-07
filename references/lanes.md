@@ -290,7 +290,11 @@ V1 | PO-2 | pass | lanes/logic.md#PO-2 · lean/Proof.lean:42 |
 - **不可验证项**：如"团队有安全意识"，一律进 `assumptions.md`（owner/证据/有效期），不得写成 `pass`。
 - **owner 签字**：决策 owner 接受残余风险；V5 owner 对前置条件缺口签字。
 
-### 6.3 判定与裁剪
+### 6.3 与运行时治理的分工
+
+V5 管**组织前置条件**（谁批、例外、到期）；运行时损失控制（预防 / 准入、限损、发现、归因、处置、救济、改进）不在这里展开，见 [method.md](method.md) §17 与 [governance-assurance.md](governance-assurance.md)。主要危害属 F2–F4 时，V5 结论必须引用损失控制链断点，不能只写"组织已接受"。
+
+### 6.4 判定与裁剪
 
 | 判定 | 条件 |
 |---|---|

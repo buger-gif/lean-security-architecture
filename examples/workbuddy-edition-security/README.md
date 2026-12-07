@@ -19,6 +19,8 @@ python3 scripts/report_metrics.py --budget examples/workbuddy-edition-security/d
 
 ## 读法
 
-先读 `decision.md`（一页决策 + 安全六问），再看 `proof-certificate.md` 的 15 条证明义务与反例；`threat-model.md` 给出信任边界与 10 条攻击路径，`assumptions.md` 是假设账本，`lanes/` 是五线记录。
+先读 `decision.md`（一页决策 + 安全六问），再看 `proof-certificate.md` 的 15 条证明义务与反例；`threat-model.md` 给出信任边界与 19 条攻击路径（建模 13 / 未覆盖 6），`assumptions.md` 是假设账本，`lanes/` 是五线记录。
+
+> **格式注记（迁移窗口）**：本案例为旧格式——`decision.md` 无 §0 表，结论状态见 `decision.md:9`；新口径 ⑬–⑱ 不适用（迁移），复核见 `references/review-checklist.md` 迁移注记。
 
 关键边界：沙箱是 macOS `sandbox-exec` + SBPL，只把"宿主写/删"编成内核拒绝；凭据读取、外发、检测有效性都不在 SBPL 内。企业版增量（托管锁、三场景检测、中央审计）都建立在"CLI 读取的托管配置可信"上——这条假设被 `env_tamper_disables_runtime` 直接反驳，因此案例给的是 `go-with-controls`，不是"企业版更安全"。

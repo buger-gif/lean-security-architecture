@@ -96,3 +96,11 @@
 - **VersionConstraint（版本约束）**：`pin`（证明针对精确版本）、`range`（区间）、`gate`（机制自某版本起存在，只说明存在性）、`delta`（行为变更把结论拆成两条）。`gate` 不能当作性质已证。
 - **Component / ConfigItem（组件与配置）**：组件记录 name/spec/upstream/version/commit/license；配置项记录 key/value/source/check/required。它们是定理前提，不是背景描述：`required` 的配置不满足时该引用作废。
 - **引用串（citation string）**：`<pack-id>@<pack-version>#<entry-id>`。引用前核对版本、配置、假设与 TCB、证据对象、时效；规则见 [theorem-pack-guide.md](theorem-pack-guide.md) §2。
+
+## 八、治理型保证
+
+- **失败类（F1–F4）**：按"谁触发、以什么权限触发"划分的四类失败——F1 未授权侵入、F2 授权内滥用、F3 欺骗性授权（钓鱼 / 社工 / 账号接管）、F4 非预期行为（系统自身误判 / 级联 / 配置错误）。失败类决定结论上限：F2–F4 不得写"防住"，`proved` 只给有界命题。见 [governance-assurance.md](governance-assurance.md) §1。
+- **损失控制链（loss-control chain）**：预防 / 准入 → 限损 → 发现 → 归因 → 处置 → 救济 → 改进 七环；每环需 owner、指标、时限、证据与状态，断环进 `deficit`。只有预防环不构成治理闭环。
+- **治理型保证（governance assurance）**：证明型、对抗型之外的第三类主张——不证"不发生"，证"损失有界、可发现、可归因、可撤销、可救济"，并把不可证部分交给制度与接受。
+- **制度信任根（institutional trust root）**：F2–F4 的信任根，四问为规则可执行、证据可采信、处置可落地、损失可承担；不能 Lean 证，只能记 `assurance_state` 与 `valid_until`。
+- **治理型不变量**：效应有界（`effect_bounded`）、可逆（`reversible`）、可归因（`attributable`）、职责分离（`separation`）、意图绑定（`intent_bound`）等结构性质，可作 PO 候选，但只证结构，不证治理有效性。

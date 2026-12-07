@@ -24,9 +24,9 @@
 | 公理审计陈述 | 通过 | §8.5：20 空 / 7 propext / 3 三重（30 条） | 与实测输出一致（R1-04 关闭，第 2 轮复核实测） |
 | 决策相容 | 通过 | decision=pilot、grade=B，符合 meta-schema B 档 | 不再用 go-with-controls 配 B（R1-05 关闭） |
 | 覆盖与清单 | 部分通过 | 13/18，SHA-256 已登记；未覆盖 5 条有 owner/due | measured=false，按规则封顶 A，取 B |
-| 数字口径统一 | 通过 | 500/3000/4000/8000 元、8000 元/月、6/9 个月半衰期 | 全文档一致（R1-08 关闭） |
+| 数字口径统一 | 通过 | 3000/4000/8000 元、8000 元/月、6/9 个月半衰期；500 元级社会旁路改按 F2 治理、不入口径 | 全文档一致（R1-08 关闭；F2 治理见证书 §13.3） |
 | 证据可复核 | 部分通过 | §11 十列含日期/valid_until/SHA-256/复跑命令 | 自报摘要按 glossary 记 E0，配置核对 E1；独立复核未完成（D-06/D-08） |
-| 首屏与预算 | 通过 | decision 首屏 11 行/288 字/裸编号 0；证书 §0 13 行/282 字 | `report_metrics --budget` 通过 |
+| 首屏与预算 | 通过 | decision 首屏 12 行/297 字/裸编号 0；证书 §0 13 行/282 字 | `report_metrics --budget` 通过 |
 | 评审独立性 | 部分通过 | 本记录 I1；红队意见已进返工 | I2 独立评审待补（S6） |
 
 ## 3 红队 12 条处置
@@ -75,10 +75,10 @@
 | G3-Q1 | 已答（弱）：唯一输家 A 的淘汰原因有指针（安全维度五条 1–2 分、安全分 1.45、加权 3.25；B 3.70/C 3.60），根因是无前置阻断+2026-07 已自合并 1 次；但 11 维逐格分数没有逐条证据 ID，属评审判断，矩阵也只声明用于排序、不代替证书 §13.2 净收益，未按默认动作回 G2 补证据。 | `decision-matrix.md:19-31`、`options/O0-status-quo/option-card.md:12-25`、`decision.md:20`、`proof-certificate.md:294-305`（§13.2）、`review.md:56`（B4 复算） | 回退：回 G2 补证据，矩阵结论不可用 |
 | G3-Q2 | 未答：没有权重 ±10% 敏感性表（矩阵只有一组权重），净收益也未实测——18 分钟/PR 是 E0 估算（262×18≈78.6 人时/半年），现状 412/268 是 E0 自报摘要；只有 O0 成本被定价（0 元 vs 5 万/20 万）。 | `decision-matrix.md:3`（唯一权重、无敏感性表）、`evidence/scm-audit-2026H1.md:57-61`（18 分钟 E0 估算）、`decision-matrix.md:33-37`（成本口径）、`proof-certificate.md:294-305`（净收益为定性判定） | 降档：未测净收益最高 B，decision ≤ pilot/defer，不得 go（案例正是 pilot/B，符合） |
 | G3-Q3 | 已答：四件套齐——owner 企业安全委员会、限额 3 仓库/每周 ≤40 Agent PR/单次人审 ≤20 分钟、到期 2027-03-31（<12 个月）、补偿每周抽检 10% 人审记录+人审 SLA 超 4 小时自动降双人审批；残余风险也逐条有 owner/due/监测。 | `meta.json:260-265`（acceptance 四件套）、`proof-certificate.md:264-276`（R-01~R-09 含 owner/due/监测）、`review.md:77-83`（D-06/D-07/D-08）、`assumptions.md:32-36`（E0 假设到期未关降 defer） | 进 deficit：缺件不得 go；到期自动回退 |
-| G4-Q1 | 已答：首屏 11 行/288 字、裸编号 0（`report_metrics --budget` 通过），用三行两两成对回答「解决什么/谁拍板、信任根/最大风险、挡不住/什么会推翻」，另 L3-6 四行给决策/风险/兜底/推翻；六问都有答案，但形式是两句一行而非严格一问一行。 | `decision.md:3-14`（首屏与 §0 六问）、`review.md:29`（首屏与预算通过）、`decision.md:6`（结论状态） | 停：退回决策页，G4 不签 |
+| G4-Q1 | 已答：首屏 12 行/297 字、裸编号 0（`report_metrics --budget` 通过），用三行两两成对回答「解决什么/谁拍板、信任根/最大风险、挡不住/什么会推翻」，另 L3-6 四行给决策/风险/兜底/推翻；六问都有答案，但形式是两句一行而非严格一问一行。 | `decision.md:3-14`（首屏与 §0 六问）、`review.md:29`（首屏与预算通过）、`decision.md:6`（结论状态） | 停：退回决策页，G4 不签 |
 | G4-Q2 | 已答（弱）：7 条 claim 均有 theorem/strength/evidence/bypass_cost/valid_until/owner（claim-1~6 至 2027-06-30、claim-7 至 2027-03-31），证书 §11 十列证据带日期、valid_until、SHA-256 与复跑命令；但 E-03/E-04 是 E0 自报摘要、原始导出未归档，只能校验 hash 不能复算，独立复核在 D-06/D-08，故对外只写「有证据」，过期由 §14 自动降 defer。 | `meta.json:128-252`（claims 与 valid_until）、`proof-certificate.md:249-262`（§11 十列）、`proof-certificate.md:309-315`（§14）、`evidence/README.md:5-10`（自报与未独立复核）、`evidence/scm-audit-2026H1.md:51-55`（无法对外复算） | 降档：结论降为 asserted；过期自动降级（案例只如实标注 E0/E1 与复核缺口，未显式改结论词） |
 | G4-Q3 | 已答（弱）：两轮红队 12+6 条都有处置（第一轮 R1-01~R1-12，其中 R1-06/R1-09 部分关闭；第二轮 B1~B6 全关闭），未关闭的 D-06/D-07/D-08 与 R-01~R-09 均有 owner/due/监测/补偿；但红队签署与 I2 独立评审未完成（S6），且「部分关闭」实际由 D-06/D-08 承接，故只签 conditional/pilot/B、不签 S/A。 | `review.md:32-58`（两轮处置）、`review.md:77-83`（未关闭项）、`proof-certificate.md:264-276`（残余监测）、`proof-certificate.md:288-289`（S5/S6 状态）、`meta.json:46-64`（D-06~D-08） | 停：未关闭高严重项 = fail，不得签 S/A |
-| G4-Q4 | 已答（弱）：证书明列 9 项不建模（SCM 实现、CI workflow 语义、依赖包内容、评审阅读深度、多 Agent 合谋、会话冒用、force 标志、分类标记、硬件密钥）+ 模型↔代码未绑定（L2）+ 范围 Out，边界外靠抽检/规则回归/SBOM/OIDC 补偿；责任分工有（企业安全委员会 Owner、平台工程门禁、SRE 回滚），但没有「模型外事故由谁承担」的独立责任条款。 | `proof-certificate.md:126-140`（§6 九项边界）、`proof-certificate.md:40-43`（§1.3 范围）、`decision.md:69`（签字/分工）、`threat-model.md:83-87`、`proof-certificate.md:280-292`（S1~S9） | 停：退回证书（§1/§6 未写边界） |
+| G4-Q4 | 已答（弱）：证书明列 9 项不建模（SCM 实现、CI workflow 语义、依赖包内容、评审阅读深度、多 Agent 合谋、会话冒用、force 标志、分类标记、硬件密钥）+ 模型↔代码未绑定（L2）+ 范围 Out，边界外靠抽检/规则回归/SBOM/OIDC 补偿；责任分工有（企业安全委员会 Owner、平台工程门禁、SRE 回滚）。迁移备注：按治理型保证补 F2/F4 失败类（F 编号为失败类，红队发现编号与之无关），赔付上限待法务按试点合同核定、追责到人、申诉通道与企业安全委员会为接受人，受害方=试点仓库开发者与依赖其发布的业务方，七环断点见证书 §13.3。 | `proof-certificate.md:126-140`（§6）、`proof-certificate.md:40-43`（§1.3）、`decision.md:69`（签字/分工）、`threat-model.md:83-87`、`proof-certificate.md:280-292`（S1~S9）、证书 §13.3 | 停：退回证书（§1/§6 未写边界） |
 
 ## 4 分歧与未采纳项
 

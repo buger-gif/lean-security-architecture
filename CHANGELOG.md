@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
 ### Added
 
 - **HTML review report templates** (`assets/templates/report/`).
@@ -18,6 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   than a live attestation. The templates document the data shape, ID
   cross-links, screenshot regeneration, and the fixed counts that must be
   updated when collections change.
+- **Governance assurance reference** (`references/governance-assurance.md`).
+  Adds a third assurance class beside proof-based and adversarial assurance:
+  failure classes F1–F4 (unauthorized intrusion, authorized abuse, deceptive
+  authorization such as phishing/fraud, unintended behavior), the seven-link
+  loss-control chain (prevent → bound → detect → attribute → respond →
+  compensate → improve), the institutional trust root, governance metrics, and
+  claim limits. Wired into `method.md` §13/§17, `SKILL.md` round/logic lists,
+  `lanes.md` §6.3/§6.4, threat scenarios, the decision and threat-model
+  templates, review checklist G4-Q4 plus a new 20th item, certificate return
+  condition 25, G4 criterion ⑰, `meta-schema.md` §4.1, and `report_metrics.py`
+  (residual handling now requires 限损/发现 among governance words).
 
 ## [0.6.0] - 2026-12-06
 
@@ -530,7 +543,10 @@ Initial public release.
   scan fail closed.
 - MIT license, contribution guide, security policy, code of conduct and CI.
 
-[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/buger-gif/lean-security-architecture/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.7.0
+[0.6.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.6.0
+[0.5.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.5.0
 [0.4.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.4.0
 [0.3.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.3.0
 [0.1.0]: https://github.com/buger-gif/lean-security-architecture/releases/tag/v0.1.0

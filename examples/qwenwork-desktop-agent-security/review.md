@@ -2,7 +2,7 @@
 
 ## 评审状态
 
-- **模型/证书**：作者自检通过（`lake build` 6 jobs；`gen_axiom_audit.py` 单独生成 `Audit.lean` 并检查 16 条公理）。
+- **模型/证书**：作者自检通过（`lake build` 6 jobs；`gen_axiom_audit.py` 单独生成 `Audit.lean` 并检查 16 条定理的公理审计）。
 - **独立评审**：`case-reviewer`（非作者）于 2026-12-06 最终复核 **APPROVE**；7 项阻断问题全部闭合。
 - **利益冲突**：作者为安全架构团队，无厂商雇佣/资助关系；结论不构成对 QwenWork 的推荐或认证。
 
@@ -17,6 +17,8 @@
 | 结论与证据一致（否定性结论强、肯定性结论带条件） | 通过 | `proof-certificate.md` §13 |
 | 无内部标识/本机绝对路径/组织名 | 通过 | 全目录扫描 |
 | 外部链接仅公开文档 | 通过 | `README.md` 只引用 `https://docs.qwenwork.cn` |
+| G4-Q4 失败类与损失控制链 | 通过 | `proof-certificate.md` §13.3：F2/F3/F4 七环断点、接受人 企业安全委员会、无赔付救济 |
+| ⑬–⑱（新口径） | 不适用（迁移） | 本案例为旧格式；`references/review-checklist.md` 迁移窗口内按旧口径复核 |
 
 ## 独立评审发现与修复
 

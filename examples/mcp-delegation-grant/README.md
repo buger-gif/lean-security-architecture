@@ -23,4 +23,4 @@ python3 ../../scripts/report_metrics.py --budget decision.md proof-certificate.m
 
 ## 结构
 
-`decision.md`（决策一页）、`proof-certificate.md`（证明证书 14 节）、`threat-model.md`（威胁模型与 10 条向量）、`assumptions.md`（E0 假设账本）、`lanes/`（逻辑/攻击/证据/运营/治理五条线）、`options/`（O0/O1/O2 方案卡）、`review.md`（评审记录，独立评审与具名签署未完成）。
+`decision.md`（决策一页）、`proof-certificate.md`（证明证书 15 节，§0–§14）、`threat-model.md`（威胁模型与 10 条向量、§4.1 失败类）、`assumptions.md`（E0 假设账本）、`lanes/`（逻辑/攻击/证据/运营/治理五条线）、`options/`（O0/O1/O2 方案卡）、`review.md`（评审记录，独立评审与具名签署未完成）。

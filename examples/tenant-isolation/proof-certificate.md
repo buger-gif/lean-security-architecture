@@ -96,12 +96,12 @@ flowchart LR
     C6["C6 控制面配置发布（模型外）"]
   end
   C5["C5 审计日志"]
-  C1 -->|"F1 请求：租户声明 + 对象键 + 动作"| C2
-  C3 -->|"F2 映射与允许列表"| C2
-  C2 -->|"F3 放行：服务凭据 + 解析后命名空间"| C4
-  C2 -.->|"F4 拒绝/允许事件"| C5
-  C4 -->|"F5 返回内容/错误码（模型外）"| C1
-  C6 -->|"F6 映射变更（审批/回滚）"| C3
+  C1 -->|"D1 请求：租户声明 + 对象键 + 动作"| C2
+  C3 -->|"D2 映射与允许列表"| C2
+  C2 -->|"D3 放行：服务凭据 + 解析后命名空间"| C4
+  C2 -.->|"D4 拒绝/允许事件"| C5
+  C4 -->|"D5 返回内容/错误码（模型外）"| C1
+  C6 -->|"D6 映射变更（审批/回滚）"| C3
 ```
 
 ### 3.1 组件
@@ -128,23 +128,23 @@ flowchart LR
 
 | 流 ID | 从 | 到 | 数据 | 是否跨越边界 | 控制点 | 模型内是否覆盖 |
 |---|---|---|---|---|---|---|
-| F1 | 租户调用方 | PEP | 租户声明 + 对象键 + 动作 | 是（B1） | PEP | 覆盖（动作与主体/对象租户） |
-| F2 | PEP | 策略源 | 映射与允许列表读取 | 是（B2） | PEP/受控配置 | 覆盖为策略输入（配置真实性为假设） |
-| F3 | PEP | 后端 | 服务凭据 + 解析后命名空间 | 是（B3） | PEP | 不覆盖（后端语义模型外） |
-| F4 | PEP | 审计日志 | 拒绝/允许事件 | 否（内侧旁路） | PEP | 部分覆盖（`Observes = .denied`） |
-| F5 | 后端 | 租户调用方 | 返回内容 / 错误码 | 是（B1/B3） | 无（模型外） | 不覆盖（模型外；转 RR-3） |
-| F6 | 控制面 | 映射配置 | 映射变更（审批/回滚） | 是（B4） | 控制面 | 不覆盖（配置冻结假设 B-POLICY-FREEZE） |
+| D1 | 租户调用方 | PEP | 租户声明 + 对象键 + 动作 | 是（B1） | PEP | 覆盖（动作与主体/对象租户） |
+| D2 | PEP | 策略源 | 映射与允许列表读取 | 是（B2） | PEP/受控配置 | 覆盖为策略输入（配置真实性为假设） |
+| D3 | PEP | 后端 | 服务凭据 + 解析后命名空间 | 是（B3） | PEP | 不覆盖（后端语义模型外） |
+| D4 | PEP | 审计日志 | 拒绝/允许事件 | 否（内侧旁路） | PEP | 部分覆盖（`Observes = .denied`） |
+| D5 | 后端 | 租户调用方 | 返回内容 / 错误码 | 是（B1/B3） | 无（模型外） | 不覆盖（模型外；转 RR-3） |
+| D6 | 控制面 | 映射配置 | 映射变更（审批/回滚） | 是（B4） | 控制面 | 不覆盖（配置冻结假设 B-POLICY-FREEZE） |
 
 ### 3.4 图元素 → 模型 → 定理/PO → 证据
 
 | 图元素 | 模型元素 | 定理 / PO | 证据 |
 |---|---|---|---|
-| C1 + F1 | `Principal`（含 tenant） | PO-3/PO-4 的输入 | E-1 可复算 |
-| C2 + F2 | `Step`、`Authorized`、`Policy` | PO-1、PO-2 | E-1 可复算 |
-| C2 判定拒绝（F4） | `Observes = .denied` | `observes_other_tenant_denied` | E-1 可复算 |
-| C2 写出（F3） | `setData` / `RawStep.write` | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write` | E-1 可复算 |
-| C4 / F5 | 模型外（`data` 抽象） | 无；转 RR-1、RR-3 | E-4 / 待采 |
-| C6 / F6 | 模型外 | 无；转 RR-2（A-PREFIX-MAP-CONTROLLED / B-POLICY-FREEZE） | E-2 / 待采 |
+| C1 + D1 | `Principal`（含 tenant） | PO-3/PO-4 的输入 | E-1 可复算 |
+| C2 + D2 | `Step`、`Authorized`、`Policy` | PO-1、PO-2 | E-1 可复算 |
+| C2 判定拒绝（D4） | `Observes = .denied` | `observes_other_tenant_denied` | E-1 可复算 |
+| C2 写出（D3） | `setData` / `RawStep.write` | `cross_tenant_write_impossible`、`reachable_no_cross_tenant_write` | E-1 可复算 |
+| C4 / D5 | 模型外（`data` 抽象） | 无；转 RR-1、RR-3 | E-4 / 待采 |
+| C6 / D6 | 模型外 | 无；转 RR-2（A-PREFIX-MAP-CONTROLLED / B-POLICY-FREEZE） | E-2 / 待采 |
 
 ## 4. 目标映射
 
@@ -358,6 +358,8 @@ flowchart TD
 模型：`assets/lean/Contract.lean` 的 `SecurityArch.Kit`（Contract v1.1）；假设集：§7 五项假设（三项关键假设仅文档级证据）；覆盖：0/0 未测量（禁止百分比，out-of-scope 见 §9）。
 
 **信任根**：对象网关的完全中介 + 受控前缀映射；网关被绕过或映射漂移即隔离失效（RR-1/RR-2）。读侧泄漏等模型外问题见 §12 的监测与业务接受处置。
+
+**制度信任根**：前缀映射发布双人复核（A-PREFIX-MAP-CONTROLLED）；拒绝告警日审（C-5）；模型外残余风险的业务接受人确定为 architecture，须于 2027-06-04 前补签；无赔付方式的损失承担需企业安全委员会书面接受。数据流/入口编号 D1–D6 与失败类 F1–F4 无关。
 
 | 维度 | 取值 | 一句理由 |
 |---|---|---|

@@ -95,11 +95,11 @@ cp -R lean-security-architecture .claude/skills/
 Archive install (no git history in the skill directory):
 
 ```bash
-# Download lean-security-architecture-0.6.0.zip and SHA256SUMS from the releases page,
+# Download lean-security-architecture-0.7.0.zip and SHA256SUMS from the releases page,
 # verify the checksum, then unpack it into your host's skills directory.
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.6.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.7.0.zip -d ~/.dsh/skills/
 ```
 
 Upgrade: re-run the install command for the new version (remove the old directory
@@ -232,6 +232,7 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 | [references/workflows.md](references/workflows.md) | W0–W5 details, entry types I1–I5, routes R1–R5, gates G0–G4, execution modes, stop rules |
 | [references/lanes.md](references/lanes.md) | Verification lanes V1–V5, independence levels, verdicts, merge and arbitration |
 | [references/method.md](references/method.md) | Modeling, the five proof obligations, evidence levels, model boundary, reporting standard (§12: every count needs a technical phrase; §13: six security questions), when not to use Lean |
+| [references/governance-assurance.md](references/governance-assurance.md) | Governance assurance: failure classes for authorized abuse, fraud/phishing and unintended behavior; loss-control chain, institutional trust root and claim limits |
 | [references/certificate-template.md](references/certificate-template.md) | The 14-section proof certificate, diagram rules, and attention budget |
 | [references/review-checklist.md](references/review-checklist.md) | Reviewer checklist for gates and certificates; §0 first-principles question card (16 gate questions with default actions when unanswered) |
 | [references/decision-matrix-template.md](references/decision-matrix-template.md) | Hard constraints first, weighted scores second |
@@ -322,13 +323,14 @@ done
 
 - **Level.** Evidence is L2: the Lean model is checked, but it is not proven equivalent to the implementation. L3 (refinement, extraction, differential random testing) is out of scope.
 - **Not covered.** Read semantics, returned content, error codes, existence, timing, and size side channels; kernel 0-days; supply chain; configuration drift; human operations.
+- **No "it cannot happen".** Authorized abuse, deceptive authorization (phishing/fraud), and unintended behavior are failure classes F2–F4: claims are limited to bounded loss / detection / attribution / remedy, never prevention (see [references/method.md](references/method.md) §17 and [references/governance-assurance.md](references/governance-assurance.md)).
 - **Not a certificate.** No security certification, audit opinion, compliance conclusion, or legal advice. No warranty of any kind.
 - **Human responsibility.** Model fidelity, assumption truth, and review honesty are not automated. The tooling validates structure and evidence pointers, not the truth of the evidence.
 - **Forbidden wording.** The repository and its outputs must not say "proven secure", "the system is safe", "certifiable", or "mathematically proven that system X is secure". Allowed: "under model M and assumptions A, proposition P is machine-checked".
 
 ## Versioning and compatibility
 
-- **Version 0.4.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
+- **Version 0.7.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
 - **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 19 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
 - **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
 - **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).

@@ -128,13 +128,13 @@
     "claims": [
       {
         "id": "claim-1",
-        "statement": "生成与执行分离：合并请求的执行者必须是人且不是变更作者；同一主体自批或 Agent/CI 账号执行合并时合并门恒拒绝（selfapprove_denied、agent_cannot_merge），正例 baseline_allows_reviewed_merge 证明门会放行经独立人审的变更。第 2 轮补充：评审人=执行者（actor_self_review_denied、actor_cannot_self_review）与 Agent 自带锁文件确认（lock_review_requires_human、lock_review_cannot_be_agent）已机检拒绝；买通一名独立评审的社会旁路仍不可机检（残余 R-01）。",
+        "statement": "生成与执行分离：合并请求的执行者必须是人且不是变更作者；同一主体自批或 Agent/CI 账号执行合并时合并门恒拒绝（selfapprove_denied、agent_cannot_merge），正例 baseline_allows_reviewed_merge 证明门会放行经独立人审的变更。第 2 轮补充：评审人=执行者（actor_self_review_denied、actor_cannot_self_review）与 Agent 自带锁文件确认（lock_review_requires_human、lock_review_cannot_be_agent）已机检拒绝；买通评审/内部人的社会旁路（500 元级）不可机检、不入口径，按 F2 治理七环承接（残余 R-01，见证书 §13.3）。",
         "control_class": "formal",
         "assurance_state": "evidenced",
         "theorem": "CodingAgent.selfapprove_denied",
         "evidence": "lean/Proof.lean PO-01、PO-02、PO-18；`cd examples/coding-agent-merge/lean && lake build` 可复跑；gen_axiom_audit 只允许白名单公理；PO-27、PO-28、PO-29、PO-30",
         "bypass_cost": {
-          "floor": "500 元（买通一名独立评审放行；技术旁路改配置/审批链另需 3000~4000 元）",
+          "floor": "3000 元（技术旁路改配置/审批链；社会旁路买通评审/内部人不计成本口径，按 F2 治理承接，见证书 §13.3）",
           "slope": "每加一道必需检查 +1000 元/月运维成本",
           "half_life": "6 个月（分支保护与 CODEOWNERS 规则默认复核周期）",
           "assumption_failure_cost": "若 SCM 允许 CI 服务账号写分支保护规则，单点钓鱼即可贯通，按一次生产事故 5 万元计",
@@ -255,7 +255,7 @@
       "mttd_p90": "15 分钟（SCM/CI 审计告警落库到值班）",
       "mttc_p90": "60 分钟（吊销会话 + 禁用 Agent 合并权限 + 网关切阻断）",
       "rollback_p90": "单服务 P90 14 分 15 秒（中位 11 分 57 秒、最快 9 分 40 秒；全量回滚未演练）",
-      "kill_switch_tested_at": "2026-11-20（试点环境关闭 Agent 合并权限演练，记录见 evidence/README.md）"
+      "kill_switch_tested_at": "E0 待归档（2026-11-20 试点环境关闭 Agent 合并权限演练；演练记录与截图尚未归档进 evidence/，归档后升 E1）"
     },
     "acceptance": {
       "owner": "企业安全委员会",

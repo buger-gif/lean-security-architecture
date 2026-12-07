@@ -26,8 +26,11 @@ Budget profiles (--budget):
     first screen: a "信任根" (trust anchor) line, the top risk point
     (风险点 / 最大风险 / 被绕过), how unsolvable items are handled
     (monitoring / mitigation / defence-in-depth / business acceptance:
-    keywords 监测 / 监控 / 缓解 / 纵深 / 接受), and what would overturn the
-    decision (推翻 / 翻盘). Numbers alone are not enough.
+    keywords 监测 / 限损 / 归因 / 救济 / 缓解 / 纵深 / 业务接受), and what
+    would overturn the decision (推翻 / 翻盘). Numbers alone are not enough.
+
+    The residual-handling check accepts the legacy monitoring words, or at least
+    2 governance words that include 限损 or 发现 (2026-12 governance extension).
 
     "Bare ID codes" are short internal codes such as O1 / P1 / C-1 / RR-2 /
     H-1 / T1 / E1 / PO / F1 — they make sense inside a team but not to a
@@ -62,6 +65,7 @@ TRUST_ROOT_TERMS = ("信任根",)
 RISK_TERMS = ("风险点", "最大风险", "可能被绕过", "会被绕过")
 FLIP_TERMS = ("推翻", "翻盘")
 RESIDUAL_TERMS = ("监测", "监控", "缓解", "纵深", "接受", "吊销", "限速", "隔离", "阻断", "回滚")
+GOVERNANCE_TERMS = ("限损", "发现", "归因", "救济", "追回", "赔付", "申诉", "受害人")
 BARE_CODE_RE = re.compile(
     r"(?<![A-Za-z0-9])(?:O[0-2]|P[1-7]|C-\d+|RR-\d+|H-\d+|T\d+|PO\d*|E[0-4]|F\d+|B\d+|V[1-5]|I[0-3])(?![A-Za-z0-9])"
 )
@@ -85,6 +89,14 @@ def cjk_len(text: str) -> int:
 def bare_codes(text: str) -> list[str]:
     """ID codes that are not inside parentheses (codes in （...） are traceability)."""
     return BARE_CODE_RE.findall(PAREN_RE.sub("", text))
+
+
+def has_residual_handling(text: str) -> bool:
+    """Legacy monitoring words pass; governing words need 限损/发现 plus one more."""
+    if any(term in text for term in RESIDUAL_TERMS):
+        return True
+    gov = sum(1 for term in GOVERNANCE_TERMS if term in text)
+    return gov >= 2 and ("限损" in text or "发现" in text)
 
 
 def visible(text: str) -> str:
@@ -194,7 +206,7 @@ def measure(path: Path) -> dict:
         "first_screen_cjk": cjk_len(first_text),
         "first_screen_bare_codes": len(bare_codes(first_text)),
         "first_screen_has_trust_root": any(term in first_text for term in TRUST_ROOT_TERMS),
-        "first_screen_has_residual_handling": any(term in first_text for term in RESIDUAL_TERMS),
+        "first_screen_has_residual_handling": has_residual_handling(first_text),
         "first_screen_has_risk_point": any(term in first_text for term in RISK_TERMS),
         "first_screen_has_flip_condition": any(term in first_text for term in FLIP_TERMS),
         "section0_lines": len(sec0_nonblank),
@@ -225,7 +237,8 @@ def budget_violations(kind: str, data: dict, light: bool = False) -> list[str]:
     for key, (limit, direction) in budget.items():
         value = data.get(key, 0)
         if direction == "max" and value > limit:
-            violations.append(f"{key}={value} > {limit} (max)")
+            hint = "；编号放括号（如（F3））" if key == "first_screen_bare_codes" else ""
+            violations.append(f"{key}={value} > {limit} (max){hint}")
         elif direction == "min" and value < limit:
             violations.append(f"{key}={value} < {limit} (min)")
     if kind == "decision":
@@ -234,7 +247,7 @@ def budget_violations(kind: str, data: dict, light: bool = False) -> list[str]:
         if not data.get("first_screen_has_risk_point"):
             violations.append("first_screen=缺少“最大风险点”：哪个组件/数据流最可能被绕过")
         if not data.get("first_screen_has_residual_handling"):
-            violations.append("first_screen=缺少“挡不住怎么办”：监测 / 缓解 / 纵深 / 业务接受")
+            violations.append("first_screen=缺少“挡不住怎么办”：监测 / 限损 / 归因 / 救济 / 缓解 / 纵深 / 业务接受")
         if not data.get("first_screen_has_flip_condition"):
             violations.append("first_screen=缺少“什么会推翻”：反例 / 触发条件 / 失效场景")
     return violations

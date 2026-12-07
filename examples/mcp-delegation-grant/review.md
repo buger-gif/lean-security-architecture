@@ -63,7 +63,7 @@
 | G4-Q1 | 是：`decision.md` §0 用八行表一句一答覆盖批什么/挡住挡不住/信任根/错了赔多少/怎么退/谁担/能不能上/什么会推翻，report_metrics 预算复跑通过（首屏 14 行/235 字/裸编号 0）。 | `decision.md:3-14`；`review.md:16`（2026-12-06 复跑）；`decision.md:16-17` | — |
 | G4-Q2 | 5 条 claim 有台账（statement/theorem/evidence/valid_until=2027-03-31）与可复跑命令，但只由作者自跑、无独立复跑，按「自报=E0」目前只能记 E0 待复核；对外结论也只在证书 §11 有证据表，未逐条建 claim→证据→valid_until 台账。 | `meta.json:123-212`（claims/valid_until）、`:138/155/172/189/210`；`decision.md:91-98`（附录 A 锚点）；`lanes/evidence.md:11-16`（命令）；`proof-certificate.md:173-186`（§11）；`review.md:5-6` | — |
 | G4-Q3 | 未答：`review.md` 两轮「独立红队」只有作者侧发现→修复清单，没有独立账号、挑战计划/命令与「打破/未破/未试」结果；`review.md:6` 明确「独立评审未进行」，独立性只能记 I1（AI 辅助复核），不是 I2（非作者独立评审）；未关闭项有 §12 补偿与 pilot 限额，但无独立验证。 | `review.md:6`、`:20-43`；`decision.md:81-89`（挑战日志）；`proof-certificate.md:184`、`:212`（S6 未做）、`:192-199`（残余风险限额） | 停：未关闭高严重项 = fail，不得签 S/A |
-| G4-Q4 | 证书 §6 列明「模型不能区分的世界」（Server 自身权限、真实 token 来源、参数到 effect 映射、审批、Hub 被攻破、第三方供应链、stdio 直连、grant 目录治理、误拦率），§1 给出不包含清单；边界外责任按 Hub/Server/安全运营/采购分责并在 §12 按风险列 owner/限额/到期。 | `proof-certificate.md:40`、`:99`、`:192-199`；`lanes/governance.md:7-12`、`:26-28`；`README.md:5` | — |
+| G4-Q4 | 是治理型保证问题：主要失败类为 F2 授权内滥用（合法 grant 被恶意网页/被入侵 Agent 诱导代行、内鬼越权），F3 欺骗性授权与 F4 误操作/级联次要；受害方=被代行业务用户与第三方数据所有者。证书 §6 写明 F2 主导 → claim_status 最高 conditional、decision_grade 最高 B；§12 按七环列限损/发现/归因/处置/救济断点与 owner/限额/到期；§13 前写制度信任根四问。仍不证明「滥用不会发生」。 | `proof-certificate.md` §6（主要失败类与上限）、§12（救济列、七环断点）、§13 前（制度信任根）；`threat-model.md` §4.1、§6；`decision.md` §0「被滥用/被骗/误操作」行；`lanes/governance.md`「接受与限额」 | — |
 
 回填说明：本表由 AI 辅助复核（独立性 I1）填写，不是非作者独立评审（I2）；`meta.entry=I2` 是入口类型「既有评审」（`references/glossary.md:44`），与独立性无关。「第 1/2 轮独立红队」见 `review.md:20-43`，仅为作者侧发现→修复记录，未留独立账号、计划与结果。
 
