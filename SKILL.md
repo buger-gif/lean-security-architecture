@@ -35,6 +35,7 @@ metadata:
 | V1–V5 验证线、独立性、合并与仲裁 | [references/lanes.md](references/lanes.md) §1（独立性），按线读 §2–§6，合并 §7 |
 | 五项义务、证据等级 E0–E3、模型边界、反例、报告标准 | [references/method.md](references/method.md) §4、§5、§6、§12、§13 |
 | 决策页写法（含九条硬规则） | [references/method.md](references/method.md) §15；模板 [assets/templates/case/decision.md](assets/templates/case/decision.md) |
+| 评审报告的三种 HTML 形态（驾驶舱 / 档案 / 工作台） | [assets/templates/report/README.md](assets/templates/report/README.md) |
 | 14 节证明书 | [references/certificate-template.md](references/certificate-template.md)（先看「评审退回条件」） |
 | 评审清单 + 16 个门禁提问卡 | [references/review-checklist.md](references/review-checklist.md) §0 |
 | 保证模式（secure / business-first / observe；约等推导） | [references/assurance-modes.md](references/assurance-modes.md)；[references/method.md](references/method.md) §14 |

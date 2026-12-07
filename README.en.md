@@ -205,6 +205,7 @@ lean-security-architecture/
 ├── assets/lean/                   # 141 theorems/lemmas across 13 theorem-bearing modules (checked by --check)
 ├── assets/templates/case/         # case templates (18 files, plus lean/ for --lean)
 ├── assets/templates/lean-theorem-pack/  # theorem pack skeleton (Lean 4, validated by lake build)
+├── assets/templates/report/       # three static HTML review reports (cockpit / dossier / workbench)
 ├── assets/vectors/                # k8s-escape.yaml: 18 escape vectors, 6 modeled
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py, check_case.py, check.sh, and helpers
@@ -251,6 +252,7 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 | [references/meta-schema.md](references/meta-schema.md) | Field-by-field `meta.json` reference and schema pointer |
 | [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions; covers the `SecurityArch` scenario package (6 theorem-bearing modules, 68 theorems) and 141 theorems across `assets/lean` |
 | [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | Theorem pack skeleton: layout, build, and rename steps |
+| [assets/templates/report/README.md](assets/templates/report/README.md) | Three static HTML review-report templates (cockpit, dossier, workbench): copy, edit `report-data.js`, and replace screenshots |
 | [docs/hosts.md](docs/hosts.md) | Host compatibility matrix and verification status |
 | [docs/release-checklist.md](docs/release-checklist.md) | What is checked before a release |
 

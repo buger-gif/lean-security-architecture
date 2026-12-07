@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent WorkBuddy 安全 · 评审工作台</title>
+<style>
+  :root{
+    --bg:#f2f2ec; --surface:#ffffff; --surface-2:#f7f7f2; --ink:#16211d; --muted:#66726b;
+    --faint:#8c968f; --line:#e1e1d8; --line-2:#cfd1c6; --accent:#0d6a53; --accent-2:#e3f0ea;
+    --red:#b04431; --red-2:#f9ece8; --amber:#a0741d; --amber-2:#faf1dd; --blue:#2f5f7c; --blue-2:#eaf2f8;
+    --navy:#0f3540; --navy-2:#163f4a;
+    --sans:"Avenir Next","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    --mono:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+    --r:7px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:13px; line-height:1.6; overflow:hidden}
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left}
+  input{font:inherit}
+  a{color:var(--accent); text-decoration:none}
+  code{font-family:var(--mono); font-size:.9em; background:#eef1ed; padding:.08em .3em; border-radius:3px}
+  .appbar{height:58px; background:var(--navy); color:#e7ede8; display:flex; align-items:center; gap:22px; padding:0 18px; position:relative; z-index:30}
+  .app-left{display:flex; align-items:center; gap:12px; min-width:190px}
+  .logo{width:30px; height:30px; border-radius:6px; background:var(--accent); color:#fff; display:grid; place-items:center; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:-.04em}
+  .caseid{display:flex; flex-direction:column; line-height:1.25}
+  .caseid b{font-family:var(--mono); font-size:10.5px; color:#9fb3aa; font-weight:500; letter-spacing:.1em}
+  .caseid span{font-size:12.5px; color:#f0f4f0; font-weight:600; white-space:nowrap}
+  .app-tabs{display:flex; gap:2px; align-self:stretch; margin-left:4px}
+  .atab{padding:0 13px; color:#a9b8b0; font-size:12.5px; display:flex; align-items:center; gap:6px; border-bottom:2px solid transparent; position:relative; white-space:nowrap}
+  .atab:hover{color:#fff; background:rgba(255,255,255,.04)}
+  .atab.active{color:#fff; border-bottom-color:var(--accent); font-weight:600}
+  .atab .cnt{font-family:var(--mono); font-size:9px; background:rgba(255,255,255,.1); padding:1px 4px; border-radius:3px; color:#c6d4cc}
+  .app-right{margin-left:auto; display:flex; align-items:center; gap:10px}
+  .search{display:flex; align-items:center; gap:7px; background:#1b2c34; border:1px solid #2a3d46; border-radius:6px; padding:0 8px; height:30px; width:230px}
+  .search svg{width:12px;height:12px;color:#8da198;flex:none}
+  .search input{background:none; border:0; outline:0; color:#eaf0eb; font-size:11.5px; width:100%; min-width:0}
+  .search input::placeholder{color:#83978d}
+  .search kbd{font-family:var(--mono); font-size:9px; color:#8da198; border:1px solid #3b4e57; padding:0 4px; border-radius:3px; line-height:16px}
+  .grade-pill{display:flex; align-items:center; gap:6px; background:#17352f; border:1px solid #235046; color:#a9e0cf; padding:4px 8px; border-radius:5px; font-size:10px; font-family:var(--mono)}
+  .grade-pill b{font-family:var(--sans); font-size:12px}
+  .iconbtn{width:30px; height:30px; border:1px solid #2a3d46; border-radius:6px; display:grid; place-items:center; color:#a9b8b0; font-size:13px}
+  .iconbtn:hover{color:#fff; border-color:#44606b}
+  .insp-toggle{display:none}
+
+  .workspace{display:grid; grid-template-columns:224px minmax(0,1fr) 368px; height:calc(100vh - 58px)}
+  .rail{border-right:1px solid var(--line); background:var(--surface-2); overflow:auto; padding:16px 12px 24px}
+  .rail-block{margin-bottom:18px}
+  .rail-title{font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); padding:0 7px 7px; display:flex; justify-content:space-between}
+  .rail-title span{color:var(--faint); letter-spacing:0; text-transform:none}
+  .rail-item{display:flex; align-items:center; gap:8px; width:100%; padding:6px 7px; border-radius:5px; font-size:11.5px; color:#46524b; line-height:1.45; border:1px solid transparent}
+  .rail-item:hover{background:#e9eeea}
+  .rail-item.active{background:var(--accent-2); border-color:#c6e1d5; color:#0a5b48; font-weight:600}
+  .rail-item .n{margin-left:auto; font-family:var(--mono); font-size:9.5px; color:var(--faint)}
+  .rail-item .dot{width:6px;height:6px;border-radius:50%;flex:none}
+  .dot.block{background:var(--red)}.dot.high{background:var(--amber)}.dot.mid{background:var(--blue)}
+  .dot.good{background:var(--accent)}.dot.neutral{background:#8d968e}
+  .rail-sub{padding:0 7px; font-size:10.5px; color:var(--muted); line-height:1.75}
+  .rail-sub b{color:var(--ink); font-weight:600}
+  .casebox{border:1px solid var(--line); background:var(--surface); border-radius:var(--r); padding:11px 11px 10px; margin:0 4px 16px}
+  .casebox .k{font-family:var(--mono); font-size:8.5px; letter-spacing:.1em; color:var(--faint); text-transform:uppercase}
+  .casebox h2{font-size:13px; margin:4px 0 3px; line-height:1.4}
+  .casebox p{margin:0; font-size:10.5px; color:var(--muted); line-height:1.6}
+  .progress{margin-top:9px; height:4px; background:#e7ece7; border-radius:2px; overflow:hidden}
+  .progress i{display:block; width:0; height:100%; background:var(--red)}
+  .casebox .pm{display:flex; justify-content:space-between; font-family:var(--mono); font-size:8.5px; color:var(--faint); margin-top:4px}
+  .rail-role{display:flex; gap:5px; flex-wrap:wrap; padding:0 7px}
+  .rolebtn{font-size:10px; border:1px solid var(--line-2); border-radius:4px; padding:3px 6px; color:var(--muted); background:var(--surface)}
+  .rolebtn:hover{border-color:var(--accent); color:var(--accent)}
+  .rail-note{margin:0 7px; padding:9px 10px; border:1px dashed var(--line-2); border-radius:6px; font-size:10.5px; color:var(--muted); line-height:1.7; background:#f1f4f0}
+  .rail-note b{color:#3d4a43; font-weight:600}
+
+  .board{min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--bg)}
+  .board-head{padding:18px 22px 12px; background:var(--bg); border-bottom:1px solid var(--line); display:flex; align-items:flex-start; gap:18px}
+  .board-head .k{font-family:var(--mono); font-size:8.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--faint); margin-bottom:4px}
+  .board-head h1{font-size:21px; letter-spacing:-.02em; margin:0 0 2px; font-weight:650; line-height:1.3}
+  .board-head p{margin:0; font-size:11px; color:var(--muted)}
+  .board-head .meta{margin-left:auto; display:flex; align-items:center; gap:8px; padding-top:6px; flex-wrap:wrap; justify-content:flex-end}
+  .countpill{font-family:var(--mono); font-size:10px; color:#4b5a52; background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:3px 7px; white-space:nowrap}
+  .board-scroll{overflow:auto; padding:14px 22px 40px; flex:1; min-height:0}
+  .board-foot{height:30px; border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-family:var(--mono); font-size:8.5px; color:var(--faint); background:var(--surface-2); letter-spacing:.03em}
+  .board-foot b{color:#5d6a62; font-weight:500}
+
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px}
+  .kpi{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:11px 12px}
+  .kpi span{font-size:10px; color:var(--muted); display:block; margin-bottom:2px}
+  .kpi b{font-family:var(--mono); font-size:20px; letter-spacing:-.04em; font-weight:600; line-height:1.2}
+  .kpi small{font-size:9.5px; color:var(--faint); display:block; margin-top:1px}
+  .kpi.alert b{color:var(--red)}
+  .grid2{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:10px; margin-bottom:10px}
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:13px 14px}
+  .panel-head{display:flex; align-items:center; gap:8px; margin-bottom:9px}
+  .panel-head .k{font-family:var(--mono); font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+  .panel-head .r{margin-left:auto; font-family:var(--mono); font-size:9px; color:var(--faint)}
+  .verdict h2{font-size:17px; letter-spacing:-.02em; margin:0 0 6px; line-height:1.35}
+  .verdict p{margin:0; font-size:11.5px; color:#4e5b53; line-height:1.75}
+  .verdict .facts{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px}
+  .fact{border-top:1px solid var(--line); padding-top:6px}
+  .fact span{font-size:9px; color:var(--faint); display:block; font-family:var(--mono); letter-spacing:.06em; text-transform:uppercase}
+  .fact b{font-size:10.5px; font-weight:600; line-height:1.45; display:block; margin-top:2px}
+  .queue{list-style:none; margin:0; padding:0}
+  .queue li{display:grid; grid-template-columns:34px 1fr 14px; gap:7px; align-items:start; padding:7px 0; border-top:1px solid var(--line); cursor:pointer}
+  .queue li:first-child{border-top:0; padding-top:0}
+  .queue li:hover b{color:var(--red)}
+  .qid{font-family:var(--mono); font-size:9.5px; color:var(--faint); padding-top:1px}
+  .queue b{font-size:11px; font-weight:600; line-height:1.5; display:block}
+  .queue small{font-size:9.5px; color:var(--muted); display:block; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .queue .ar{color:var(--faint); font-size:11px}
+  .heat{display:grid; grid-template-columns:repeat(9,1fr); gap:3px}
+  .heat button{height:22px; border-radius:3px; border:1px solid transparent; position:relative; font-family:var(--mono); font-size:7.5px; color:#fff; display:grid; place-items:center; opacity:.9}
+  .heat button:hover{outline:2px solid #9db9ae; outline-offset:1px; opacity:1}
+  .heat button[data-tone="proved"]{background:#2d6f54}
+  .heat button[data-tone="assume"]{background:#ad802b;color:#2a2110}
+  .heat button[data-tone="open"]{background:#b24a36}
+  .heat button[data-tone="residual"]{background:#7d867f;color:#121614}
+  .legend{display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:9px; color:var(--muted)}
+  .legend i{width:6px;height:6px;border-radius:1px;display:inline-block;margin-right:4px;vertical-align:0}
+  .legend-note{margin-top:7px;font-family:var(--mono);font-size:8px;color:var(--faint);line-height:1.5}
+  .sixrow{display:grid; grid-template-columns:1fr 1fr; gap:0 18px}
+  .sixrow button{display:grid; grid-template-columns:22px 1fr 12px; gap:7px; padding:7px 0; border-top:1px solid var(--line); align-items:start; font-size:11px; color:#3f4c44; line-height:1.55}
+  .sixrow button:nth-child(-n+2){border-top:0}
+  .sixrow button:hover{color:var(--accent)}
+  .sixrow .qn{font-family:var(--mono); font-size:8.5px; color:var(--faint); padding-top:2px}
+  .sixrow b{display:block; font-size:11px; margin-bottom:1px}
+  .sixrow .six-main{display:block;min-width:0}
+  .sixrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .sixrow .six-a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:10px;line-height:1.5}
+  .sixrow .ar{color:var(--faint)}
+
+  /* list rows */
+  .list{border:1px solid var(--line); background:var(--surface); border-radius:var(--r); overflow:hidden}
+  .row{display:grid; grid-template-columns:42px minmax(0,1fr) auto 14px; gap:10px; align-items:center; width:100%; padding:10px 12px 10px 0; border-top:1px solid var(--line); position:relative; min-height:52px}
+  .row:first-child{border-top:0}
+  .row:hover{background:#f7faf7}
+  .row.selected{background:var(--accent-2)}
+  .row.selected::after{content:""; position:absolute; right:0; top:0; bottom:0; width:2px; background:var(--accent)}
+  .row .bar{width:3px; height:100%; position:absolute; left:0; top:0; bottom:0; background:transparent}
+  .row .bar.block{background:var(--red)}.row .bar.high{background:var(--amber)}.row .bar.mid{background:var(--blue)}
+  .row-id{font-family:var(--mono); font-size:10px; color:var(--muted); text-align:right; padding-left:9px}
+  .row-main{min-width:0; padding-left:2px}
+  .row-main b{display:block; font-size:12px; font-weight:600; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row-main small{display:block; color:var(--muted); font-size:10px; line-height:1.5; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row-tags{display:flex; gap:3px; flex-wrap:wrap; justify-content:flex-end}
+  .tag{font-family:var(--mono); font-size:8.5px; line-height:1.5; padding:1px 4px; border:1px solid var(--line-2); border-radius:3px; color:#5d6a63; background:#f4f6f3; white-space:nowrap}
+  .tag.block{color:#892c1b; border-color:#e6bab0; background:var(--red-2)}
+  .tag.high{color:#78540f; border-color:#e3d0a2; background:var(--amber-2)}
+  .tag.mid{color:#2b5878; border-color:#bdd4e3; background:var(--blue-2)}
+  .tag.good{color:#105f4a; border-color:#badccd; background:var(--accent-2)}
+  .row .chev{color:#a6b0a8; font-size:11px; text-align:right; padding-right:1px}
+  .row:hover .chev{color:var(--accent)}
+  .row .stack{display:flex; flex-direction:column; align-items:flex-end; gap:2px}
+  .row .meta-line{font-family:var(--mono); font-size:8.5px; color:var(--faint); white-space:nowrap}
+
+  /* table */
+  .tbl{width:100%; border-collapse:separate; border-spacing:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; font-size:11px}
+  .tbl th{position:sticky; top:0; z-index:2; text-align:left; font-family:var(--mono); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); font-weight:500; background:var(--surface-2); padding:7px 9px; border-bottom:1px solid var(--line-2); white-space:nowrap}
+  .tbl td{padding:8px 9px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.55}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl tbody tr{cursor:pointer}
+  .tbl tbody tr:hover td{background:#f7faf7}
+  .tbl tbody tr.selected td{background:var(--accent-2)}
+  .tbl .mono{font-family:var(--mono); font-size:9.5px; color:#44524a}
+  .tbl .claim{max-width:430px}
+  .tbl .num{font-family:var(--mono); font-size:8.5px; color:var(--faint); white-space:nowrap}
+
+  /* variants */
+  .vgrid{display:grid; grid-template-columns:repeat(6,1fr); gap:6px}
+  .vcard{border:1px solid var(--line); background:var(--surface); border-radius:5px; padding:8px 8px 7px; min-height:70px; transition:.12s; position:relative}
+  .vcard:hover{transform:translateY(-1px); box-shadow:0 4px 10px rgba(23,33,29,.06); border-color:var(--line-2)}
+  .vcard.selected{border-color:var(--accent); background:var(--accent-2)}
+  .vcard .vid{font-family:var(--mono); font-size:8px; color:var(--faint); display:flex; justify-content:space-between}
+  .vcard .vf{font-family:var(--mono); font-size:8.5px; line-height:1.45; margin:4px 0 5px; color:#35433b; overflow-wrap:anywhere; display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vcard .vs{font-size:8px; display:flex; align-items:center; gap:3px; color:var(--muted)}
+  .vcard .vs i{width:5px;height:5px;border-radius:50%;display:block}
+  .vcard[data-tone="proved"] .vs i{background:#2d6f54}
+  .vcard[data-tone="assume"] .vs i{background:#ad802b}
+  .vcard[data-tone="open"] .vs i{background:#b24a36}
+  .vcard[data-tone="residual"] .vs i{background:#7d867f}
+
+  /* review */
+  .section-label{display:flex; align-items:center; gap:8px; margin:16px 0 7px}
+  .section-label:first-child{margin-top:0}
+  .section-label h2{font-size:12px; margin:0; font-weight:650}
+  .section-label .n{margin-left:auto; font-family:var(--mono); font-size:8.5px; color:var(--faint)}
+  .check{display:grid; grid-template-columns:28px 1fr auto; gap:8px; padding:6px 8px; border-top:1px solid var(--line); font-size:10.5px; line-height:1.55; cursor:pointer}
+  .check:first-child{border-top:0}
+  .check:hover{background:#f7faf7}
+  .check .pid{font-family:var(--mono); font-size:9px; color:var(--faint); padding-top:1px}
+  .check .st{color:#46534b}
+  .check .gap{color:var(--red); font-weight:600}
+  .check .ow{font-family:var(--mono); font-size:8px; color:var(--faint); white-space:nowrap; padding-top:2px}
+  .trig{display:grid; grid-template-columns:28px 1fr; gap:8px; padding:6px 8px; border-top:1px solid var(--line); font-size:10.5px; line-height:1.55; cursor:pointer}
+  .trig:first-child{border-top:0}
+  .trig:hover{background:#f7faf7}
+  .trig .tid{font-family:var(--mono); font-size:8.5px; color:var(--faint); padding-top:1px}
+  .trig b{display:block; font-size:10.5px; font-weight:600; line-height:1.5}
+  .trig span{color:var(--muted); font-size:9.5px}
+
+  /* inspector */
+  .inspector{background:var(--surface); border-left:1px solid var(--line); overflow:auto; position:relative}
+  .insp-head{padding:18px 18px 13px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(255,255,255,.96); backdrop-filter:blur(8px); z-index:3}
+  .insp-head .k{font-family:var(--mono); font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin-bottom:5px; display:flex; align-items:center; gap:7px}
+  .insp-head h2{font-size:17px; line-height:1.4; margin:0; letter-spacing:-.015em; font-weight:650; padding-right:24px}
+  .insp-close{position:absolute; top:14px; right:12px; width:24px; height:24px; border:1px solid var(--line); border-radius:4px; color:var(--muted); font-size:11px; display:none; place-items:center; background:var(--surface)}
+  .insp-close:hover{border-color:var(--ink); color:var(--ink)}
+  .insp-body{padding:14px 18px 44px; font-size:11.5px; line-height:1.8; color:#3f4c44}
+  .insp-body p{margin:0 0 10px}
+  .insp-badges{display:flex; gap:5px; flex-wrap:wrap; margin:0 0 12px}
+  .brief-facts{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line);margin:14px 0 12px}
+  .brief-facts div{padding:9px 10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .brief-facts span{display:block;font-family:var(--mono);font-size:7.5px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+  .brief-facts b{display:block;font-family:var(--serif);font-size:19px;line-height:1.2;margin-top:2px;color:var(--ink)}
+  .brief-next{border-left:2px solid var(--accent);padding:6px 0 6px 10px;margin-top:14px;font-size:10.5px;line-height:1.6;color:var(--muted)}
+  .ibadge{font-family:var(--mono); font-size:8.5px; border:1px solid var(--line-2); border-radius:3px; padding:2px 5px; color:#56645c; background:#f4f6f3}
+  .ibadge.block{color:#892c1b; border-color:#e6bab0; background:var(--red-2)}
+  .ibadge.high{color:#78540f; border-color:#e3d0a2; background:var(--amber-2)}
+  .ibadge.good{color:#105f4a; border-color:#badccd; background:var(--accent-2)}
+  .isection{border-top:1px solid var(--line); padding-top:10px; margin-top:12px}
+  .isection:first-of-type{border-top:0; margin-top:0; padding-top:0}
+  .isection .lbl{font-family:var(--mono); font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); margin-bottom:3px}
+  .isection p{margin:0; font-size:11.5px; line-height:1.8}
+  .kv{display:grid; grid-template-columns:74px 1fr; gap:6px 10px; font-size:11px; margin:0}
+  .kv dt{font-family:var(--mono); font-size:8.5px; color:var(--faint); padding-top:2px; letter-spacing:.03em}
+  .kv dd{margin:0; line-height:1.65; overflow-wrap:anywhere}
+  .copybox{display:flex; align-items:center; gap:7px; border:1px solid var(--line); background:#f3f5f2; border-radius:4px; padding:6px 7px; font-family:var(--mono); font-size:9px; margin-top:5px; overflow-wrap:anywhere}
+  .copybox button{margin-left:auto; font-family:var(--sans); font-size:9.5px; color:var(--accent); white-space:nowrap; border-bottom:1px solid #b7d9cc}
+  .chips{display:flex; gap:4px; flex-wrap:wrap; margin-top:6px}
+  .chip{font-family:var(--mono); font-size:9px; padding:2px 5px; border:1px solid var(--line-2); border-radius:3px; background:#f4f6f3; color:#4e5b53; cursor:pointer}
+  .chip:hover{border-color:var(--accent); color:var(--accent)}
+  .actions{display:flex; gap:6px; margin-top:14px}
+  .act{border:1px solid var(--line-2); border-radius:5px; padding:6px 9px; font-size:10.5px; color:#3f4c44; background:var(--surface); display:inline-flex; align-items:center; gap:5px}
+  .act:hover{border-color:var(--accent); color:var(--accent)}
+  .act.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .act.primary:hover{background:#0b6954}
+  .insp-empty{padding:40px 20px; text-align:center; color:var(--faint); font-size:11px}
+  .insp-foot{border-top:1px solid var(--line); margin-top:18px; padding-top:10px; font-family:var(--mono); font-size:8.5px; color:var(--faint); display:flex; justify-content:space-between; gap:10px}
+  .scrim{display:none}
+  .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(6px); background:var(--navy); color:#eef4ef; font-size:10.5px; padding:6px 13px; border-radius:5px; z-index:80; opacity:0; transition:.18s; pointer-events:none}
+  .toast.on{opacity:1; transform:translateX(-50%)}
+
+  @media (max-width:1360px){
+    .workspace{grid-template-columns:200px minmax(0,1fr) 320px}
+    .grid2{grid-template-columns:minmax(0,1fr)}
+    .sixrow{gap:0 14px}
+  }
+  @media (max-width:1220px){
+    .workspace{grid-template-columns:210px minmax(0,1fr)}
+    .inspector{position:fixed; top:58px; right:0; bottom:0; width:min(380px,92vw); z-index:40; transform:translateX(102%); transition:transform .25s; box-shadow:-16px 0 40px rgba(14,26,32,.14)}
+    body.insp-open .inspector{transform:none}
+    body.insp-open .scrim{display:block; position:fixed; inset:58px 0 0 0; background:rgba(14,26,32,.28); z-index:35}
+    .insp-close{display:grid}
+    .insp-toggle{display:grid}
+    .app-tabs .atab{padding:0 9px}
+    .search{width:180px}
+  }
+  @media (max-width:900px){
+    .rail{display:none}
+    .workspace{grid-template-columns:1fr}
+    .app-left{min-width:0}
+    .app-tabs{overflow-x:auto; scrollbar-width:none}
+    .app-tabs::-webkit-scrollbar{display:none}
+    .search{width:150px}
+    .grid2{grid-template-columns:1fr}
+    .kpis{grid-template-columns:1fr 1fr}
+    .vgrid{grid-template-columns:repeat(3,1fr)}
+    .board-scroll{padding:12px 14px 40px}
+    .board-head{padding:14px 14px 10px}
+    .sixrow{grid-template-columns:1fr}
+    .sixrow button:nth-child(2){border-top:1px solid var(--line)}
+  }
+  @media (max-width:640px){
+    .app-left .caseid{display:none}
+    .grade-pill{display:none}
+    .search{width:120px}
+    .kpis{grid-template-columns:1fr}
+    .vgrid{grid-template-columns:repeat(2,1fr)}
+    .row{grid-template-columns:3px 32px minmax(0,1fr) 12px}
+    .row-tags{display:none}
+    .board-head .meta{display:none}
+  }
+  /* 宽屏桌面：加大正文与右栏字号，仍保持 100vh 工作台形态 */
+  @media (min-width:1600px){
+    .rail-item{font-size:12px}
+    .rail-sub{font-size:11px}
+    .casebox h2{font-size:13.5px}
+    .casebox p{font-size:11px}
+    .kpi span{font-size:10.5px}
+    .kpi b{font-size:22px}
+    .kpi small{font-size:10px}
+    .verdict h2{font-size:18px}
+    .verdict p{font-size:12px}
+    .fact span{font-size:9.5px}
+    .fact b{font-size:11px}
+    .queue b{font-size:11.5px}
+    .queue small{font-size:10px}
+    .tbl{font-size:11.5px}
+    .row-main b{font-size:12.5px}
+    .row-main small{font-size:10.5px}
+    .insp-head h2{font-size:18px}
+    .insp-body{font-size:12px}
+    .isection p{font-size:12px}
+  }
+  @media print{
+    body{overflow:visible; background:#fff}
+    .appbar,.rail,.inspector,.board-foot,.scrim,.toast{display:none!important}
+    .workspace{display:block; height:auto}
+    .board-scroll{overflow:visible}
+    .board-head{border:0}
+  }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="app-left">
+    <div class="logo">LSA</div>
+    <div class="caseid"><b>WB-DEMO</b><span>Agent WorkBuddy 安全</span></div>
+  </div>
+  <nav class="app-tabs" id="appTabs">
+    <button class="atab active" data-tab="overview">总览</button>
+    <button class="atab" data-tab="findings">评审<span class="cnt">9</span></button>
+    <button class="atab" data-tab="plan">方案<span class="cnt">12</span></button>
+    <button class="atab" data-tab="proof">证明<span class="cnt">15</span></button>
+    <button class="atab" data-tab="coverage">覆盖<span class="cnt">19</span></button>
+    <button class="atab" data-tab="review">复审<span class="cnt">6</span></button>
+  </nav>
+  <div class="app-right">
+    <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input id="search" type="search" placeholder="搜索 S1 / 托管配置 / C5 …"><kbd>/</kbd></label>
+    <div class="grade-pill"><b>A</b> 理论最高档</div>
+    <button class="iconbtn insp-toggle" onclick="toggleInspector()" title="详情面板" aria-label="打开详情面板">☰</button>
+    <button class="iconbtn" onclick="window.print()" title="打印 / PDF">⎙</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="rail" id="rail"></aside>
+
+  <main class="board">
+    <div class="board-head" id="boardHead"></div>
+    <div class="board-scroll" id="boardBody"></div>
+    <div class="board-foot"><span>WB-DEMO · REV 2026-12-06 · <b>模板示例数据</b></span><span>点击行查看详情 · <b>/</b> 搜索 · <b>Esc</b> 关闭</span></div>
+  </main>
+
+  <aside class="inspector" id="inspector"></aside>
+  <div class="scrim" onclick="closeInspector()"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="report-data.js"></script>
+<script>
+const D=window.REPORT, $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function inline(s){
+  const codes=[];
+  const src=String(s??'').replace(/`([^`]*)`/g,(m,c)=>{codes.push(c);return `\u0001${codes.length-1}\u0001`;});
+  let t=esc(src);
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
+  t=t.replace(/\u0001(\d+)\u0001/g,(m,i)=>`<code>${esc(codes[+i])}</code>`);
+  return t;
+}
+const first=s=>{const m=String(s).match(/^(.+?[。；;])/);return m?m[1]:s;};
+const levelTone=s=>/阻塞/.test(s)?'block':/^高/.test(s)?'high':/^中/.test(s)?'mid':'neutral';
+const vTone=s=>/已证/.test(s)?'proved':/不可打/.test(s)?'residual':/未证实|假设/.test(s)?'assume':'open';
+
+const state={tab:'overview', issueLevel:'all', poKind:'all', riskOwner:'all', q:'', sel:null};
+const DEFAULTS={findings:['issue','S1'],plan:['plan','C1'],proof:['po','PO-WB-01'],coverage:['variant','V1'],review:['risk','R1']};
+const HEADS={
+  overview:{k:'Dashboard',t:'评审驾驶舱',s:'一屏看清结论、证据与待办'},
+  findings:{k:'Review / Findings',t:'评审发现',s:'3 阻塞 · 4 高 · 2 中 · 按严重度排序'},
+  plan:{k:'Design / Controls',t:'方案控制项',s:'策略锁 · 沙箱 · 检测 · 审计 · 12 个控制项'},
+  proof:{k:'Proof / Obligations',t:'证明义务',s:'Lean 机器检查 · 15/15 · 0 sorryAx'},
+  coverage:{k:'Coverage / Variants',t:'攻击面覆盖',s:'19 个威胁变体 · 5 条可达性判定'},
+  review:{k:'Risk / Recurrence',t:'残余风险与复审',s:'6 条风险 · 6 个触发 · 6 个前置条件'}
+};
+const PLAN_SHORT={C1:'托管策略锁',C2:'三场景检测',C3:'未登录关闭',C4:'审批默认拒绝',C5:'沙箱规则',C6:'限制 FullAccess',C7:'网络强制',C8:'中央审计',C9:'本地审计链',C10:'MDM 基线',C11:'租户边界',C12:'未覆盖补偿'};
+const relatedForIssue=id=>({S1:['C1','C10'],S2:['C2','C7','C12'],S3:['C8','C9'],S4:['C5','C6'],S5:['C7','C12'],S6:['C8','C9'],S7:['C2','C12'],S8:['C11'],S9:['C12']}[id]||[]);
+const issuesForControl=c=>D.issues.filter(i=>relatedForIssue(i.id).includes(c)).map(i=>i.id);
+
+function setTab(tab){
+  state.tab=tab; state.q=''; $('#search').value='';
+  state.sel=DEFAULTS[tab]?{type:DEFAULTS[tab][0],id:DEFAULTS[tab][1]}:null;
+  $$('.atab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.body.classList.remove('insp-open');
+  render();
+  history.replaceState(null,'','#'+tab);
+}
+$$('.atab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$('#search').addEventListener('input',e=>{state.q=e.target.value.trim();renderHead();renderBoard();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&document.activeElement!==$('#search')){e.preventDefault();$('#search').focus();}
+  if(e.key==='Escape'){document.body.classList.remove('insp-open');}
+});
+
+function render(){renderRail();renderHead();renderBoard();renderInspector();}
+function renderHead(){
+  const h=HEADS[state.tab];
+  let count='';
+  if(state.tab==='findings')count=filteredIssues().length;
+  else if(state.tab==='plan')count=filteredPlan().length;
+  else if(state.tab==='proof')count=filteredPOs().length;
+  else if(state.tab==='coverage')count=filteredVariants().length;
+  else if(state.tab==='review')count=filteredRisks().length;
+  $('#boardHead').innerHTML=`<div><div class="k">${h.k}</div><h1>${h.t}</h1><p>${h.s}</p></div>
+    <div class="meta">${count!==''?`<span class="countpill">${count} 条</span>`:''}<span class="countpill">A · review</span><span class="countpill">2026-12-06</span></div>`;
+}
+
+/* ================= RAIL ================= */
+function renderRail(){
+  const r=$('#rail'); let h='';
+  if(state.tab==='overview'){
+    h=`<div class="casebox"><div class="k">Case</div><h2>Agent WorkBuddy 安全</h2><p>受管设备上的 Agent 运行基座是否成立</p>
+      <div class="progress"><i style="width:0%"></i></div><div class="pm"><span>阻塞关闭 0/3</span><span>REV 12-06</span></div></div>
+      <div class="rail-block"><div class="rail-title">本卷 <span>Contents</span></div>
+        ${[['findings','审阅发现','9'],['plan','方案控制项','12'],['proof','证明义务','15'],['coverage','覆盖矩阵','19'],['review','风险与复审','6']].map(([t,l,n])=>`<button class="rail-item" onclick="setTab('${t}')">${l}<span class="n">${n}</span></button>`).join('')}
+      </div>
+      <div class="rail-block"><div class="rail-title">按角色 <span>Paths</span></div><div class="rail-role"><button class="rolebtn" onclick="setTab('findings')">决策者</button><button class="rolebtn" onclick="setTab('plan')">架构评审</button><button class="rolebtn" onclick="setTab('proof')">形式化复核</button></div></div>
+      <div class="rail-note"><b>提示</b>：等级 A 表示模型内已证、未实机验证；不得写成 S 级或“已证明安全”。</div>`;
+  }
+  if(state.tab==='findings'){
+    const c=l=>D.issues.filter(i=>i.tone===l).length;
+    h=`<div class="rail-block"><div class="rail-title">严重度 <span>Severity</span></div>
+      ${[['all','全部',D.issues.length],['block','阻塞',c('block')],['high','高',c('high')],['mid','中',c('mid')]].map(([k,l,n])=>`<button class="rail-item ${state.issueLevel===k?'active':''}" onclick="setIssueLevel('${k}')"><span class="dot ${k==='all'?'neutral':k}"></span>${l}<span class="n">${n}</span></button>`).join('')}
+      </div>
+      <div class="rail-block"><div class="rail-title">判据 <span>Rule</span></div><div class="rail-note">验收必须同时覆盖<b>策略、检测、审计</b>；S1/S2/S3 任一未关闭，企业版会退化为普通版强度。</div></div>
+      <div class="rail-block"><div class="rail-title">关联控制 <span>Controls</span></div><div class="chips">${[...new Set(D.issues.flatMap(i=>relatedForIssue(i.id)))].map(c=>`<button class="chip" onclick="jump('plan','${c}')">${c}</button>`).join('')}</div></div>`;
+  }
+  if(state.tab==='plan'){
+    h=`<div class="rail-block"><div class="rail-title">控制项 <span>12</span></div>${D.plan.map(p=>`<button class="rail-item ${state.sel&&state.sel.type==='plan'&&state.sel.id===p.id?'active':''}" onclick="select('plan','${p.id}')"><span class="dot ${p.id==='C1'?'good':'neutral'}"></span>${p.id} ${PLAN_SHORT[p.id]||''}<span class="n">›</span></button>`).join('')}</div>
+      <div class="rail-block"><div class="rail-title">改动 <span>Files</span></div><div class="rail-note"><b>7 个文件</b>：策略、检测矩阵、沙箱规则、审计管道、MDM 基线、租户边界、Lean 模型。C1/C2 先落地。</div></div>`;
+  }
+  if(state.tab==='proof'){
+    const kc=k=>D.pos.filter(p=>p.kind===k).length;
+    h=`<div class="rail-block"><div class="rail-title">义务类型 <span>Kind</span></div>
+      ${[['all','全部',D.pos.length],['safety','安全',kc('safety')],['coverage','覆盖',kc('coverage')],['non_vacuity','非空虚',kc('non_vacuity')],['hyperproperty','超属性',kc('hyperproperty')],['sufficiency','充分性',kc('sufficiency')]].map(([k,l,n])=>`<button class="rail-item ${state.poKind===k?'active':''}" onclick="setPoKind('${k}')">${l}<span class="n">${n}</span></button>`).join('')}</div>
+      <div class="rail-block"><div class="rail-title">公理 <span>Axioms</span></div><div class="rail-note"><b>仅 propext</b>；无自定义 <code>axiom</code> / <code>sorry</code> / <code>unsafe</code>。</div></div>
+      <div class="rail-block"><div class="rail-title">提醒 <span>Scope</span></div><div class="rail-note">证明对象是模型，不是线上系统。实现吻合度由 6 条假设与 P1–P6 承担。</div></div>`;
+  }
+  if(state.tab==='coverage'){
+    const cnt=t=>D.variants.filter(v=>vTone(v.status)===t).length;
+    h=`<div class="rail-block"><div class="rail-title">状态 <span>Status</span></div>
+      ${[['proved','已证',cnt('proved')],['assume','假设',cnt('assume')],['open','未证实',cnt('open')],['residual','不可打/残余',cnt('residual')]].map(([t,l,n])=>`<div class="rail-item"><span class="dot ${t==='proved'?'good':t==='assume'?'high':t==='open'?'block':'neutral'}"></span>${l}<span class="n">${n}</span></div>`).join('')}</div>
+      <div class="rail-block"><div class="rail-title">读法 <span>Note</span></div><div class="rail-note">“未证实”只对 2026-12-06 快照成立；N1–N5 均未建模，需按触发条件重跑。</div></div>
+      <div class="rail-block"><div class="rail-title">相关 <span>Reachability</span></div>${D.reach.map(n=>`<button class="rail-item" onclick="select('reach','${n.id}')"><span class="dot ${/不可打/.test(n.verdict)?'good':'high'}"></span>${n.id}<span class="n">›</span></button>`).join('')}</div>`;
+  }
+  if(state.tab==='review'){
+    const owners=[...new Set(D.risks.map(r=>r.owner))];
+    h=`<div class="rail-block"><div class="rail-title">Owner <span>Filter</span></div>
+      <button class="rail-item ${state.riskOwner==='all'?'active':''}" onclick="setOwner('all')">全部<span class="n">${D.risks.length}</span></button>
+      ${owners.map(o=>`<button class="rail-item ${state.riskOwner===o?'active':''}" onclick="setOwner('${esc(o)}')">${esc(o)}<span class="n">${D.risks.filter(r=>r.owner===o).length}</span></button>`).join('')}</div>
+      <div class="rail-block"><div class="rail-title">复审 <span>Cadence</span></div><div class="rail-note">任一触发条件成立 → 重跑对应证据，并在 2 周内更新结论。最近复审 <b>2027-03</b>。</div></div>
+      <div class="rail-block"><div class="rail-title">前置 <span>P1–P6</span></div><button class="rail-item" onclick="select('pre','P2')">P2 托管通道 <span class="n">待核</span></button><button class="rail-item" onclick="select('pre','P6')">P6 审计管道 <span class="n">待核</span></button>`;
+  }
+  r.innerHTML=h;
+}
+
+/* ================= OVERVIEW ================= */
+function overviewHTML(){
+  const blocks=D.issues.filter(i=>i.tone==='block');
+  return `<div class="kpis">
+    <div class="kpi"><span>证明义务</span><b>15/15</b><small>machine-checked · 0 sorry</small></div>
+    <div class="kpi"><span>显式假设</span><b>6</b><small>1 条已证 / 5 条待验证</small></div>
+    <div class="kpi alert"><span>阻塞发现</span><b>3</b><small>S1 / S2 / S3 未关闭</small></div>
+    <div class="kpi"><span>残余风险</span><b>6</b><small>6 个复审触发</small></div>
+  </div>
+  <div class="grid2">
+    <section class="panel verdict">
+      <div class="panel-head"><span class="k">Verdict</span><span class="r">A · 未实机</span></div>
+      <h2>结论是“有条件采用”，不是“已证明安全”。</h2>
+      <p>受管设备 + 企业版 + 出口网关 + 审计管道同时成立时，可作为企业 Agent 运行基座；S1 / S2 / S3 任一未关闭，企业版会退化为普通版强度。</p>
+      <div class="facts">
+        <div class="fact"><span>挡住</span><b>宿主写/删、凭据读取、未强制外发</b></div>
+        <div class="fact"><span>挡不住</span><b>改环境变量、检测 fail-open、审计丢失</b></div>
+        <div class="fact"><span>信任根</span><b>托管配置 + 内核沙箱 + 云端判定 + 审计</b></div>
+        <div class="fact"><span>最大风险</span><b>客户端完整性：改环境变量即失守</b></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><span class="k">Blockers</span><span class="r">3 / 3 open</span></div>
+      <ul class="queue">${blocks.map(i=>`<li onclick="jump('issue','${i.id}')"><span class="qid">${i.id}</span><span><b>${esc(i.title)}</b><small>${esc(first(i.consequence))}</small></span><span class="ar">›</span></li>`).join('')}</ul>
+    </section>
+  </div>
+  <section class="panel" style="margin-bottom:10px">
+    <div class="panel-head"><span class="k">Coverage heat</span><span class="r">19 variants · 点击下钻</span></div>
+    <div class="heat">${D.variants.map(v=>`<button data-tone="${vTone(v.status)}" title="${esc(v.id+' '+v.status)}" onclick="jump('variant','${v.id}')">${v.id.replace('V','')}</button>`).join('')}</div>
+    <div class="legend"><span><i style="background:#2d6f54"></i>已证</span><span><i style="background:#ad802b"></i>假设</span><span><i style="background:#b24a36"></i>未证实</span><span><i style="background:#7d867f"></i>不可打/残余</span></div>
+    <div class="legend-note">V14–V19（敏感检测 / AutoGrant / SSO / 注入 / 数据网关 / 备份）只在威胁模型覆盖，未进证明矩阵。</div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><span class="k">Six questions</span><span class="r">点击查看全文</span></div>
+    <div class="sixrow">${D.six.map((x,i)=>`<button onclick="select('six',${i})"><span class="qn">${String(i+1).padStart(2,'0')}</span><span class="six-main"><b>${esc(x.q)}</b><span class="six-a">${inline(first(x.a))}</span></span><span class="ar">↗</span></button>`).join('')}</div>
+  </section>`;
+}
+
+/* ================= FILTERS ================= */
+function filteredIssues(){
+  return D.issues.filter(i=>(state.issueLevel==='all'||i.tone===state.issueLevel)&&(!state.q||[i.id,i.title,i.mechanism,i.consequence].join(' ').toLowerCase().includes(state.q.toLowerCase())));
+}
+function filteredPOs(){
+  return D.pos.filter(p=>(state.poKind==='all'||p.kind===state.poKind)&&(!state.q||[p.id,p.claim,p.theorem,p.kind].join(' ').toLowerCase().includes(state.q.toLowerCase())));
+}
+function filteredPlan(){return D.plan.filter(p=>!state.q||[p.id,p.what,p.where,p.note].join(' ').toLowerCase().includes(state.q.toLowerCase()));}
+function filteredVariants(){return D.variants.filter(v=>!state.q||[v.id,v.form,v.control,v.theorem,v.status].join(' ').toLowerCase().includes(state.q.toLowerCase()));}
+function filteredReach(){return D.reach.filter(n=>!state.q||[n.id,n.conclusion,n.verdict,n.basis,n.trigger].join(' ').toLowerCase().includes(state.q.toLowerCase()));}
+function filteredRisks(){
+  return D.risks.filter((r,idx)=>(state.riskOwner==='all'||r.owner===state.riskOwner)&&(!state.q||[r.risk,r.trigger,r.impact,r.owner,'R'+(idx+1)].join(' ').toLowerCase().includes(state.q.toLowerCase())));
+}
+function setIssueLevel(k){state.issueLevel=k; const first=filteredIssues()[0]; if(first)state.sel={type:'issue',id:first.id}; render();}
+function setPoKind(k){state.poKind=k; const first=filteredPOs()[0]; if(first)state.sel={type:'po',id:first.id}; render();}
+function setOwner(o){state.riskOwner=o; const first=filteredRisks()[0]; if(first)state.sel={type:'risk',id:'R'+(D.risks.indexOf(first)+1)}; render();}
+
+/* ================= BOARD ================= */
+function renderBoard(){
+  const b=$('#boardBody');
+  if(state.tab==='overview'){b.innerHTML=overviewHTML();return;}
+  if(state.tab==='findings'){b.innerHTML=`<div class="list">${filteredIssues().map(i=>`
+    <button class="row" data-key="issue:${i.id}" onclick="select('issue','${i.id}')">
+      <span class="bar ${i.tone}"></span><span class="row-id">${esc(i.id)}</span>
+      <span class="row-main"><b>${esc(i.title)}</b><small>${esc(first(i.mechanism))}</small></span>
+      <span class="row-tags">${relatedForIssue(i.id).map(c=>`<span class="tag">${c}</span>`).join('')}<span class="tag ${i.tone}">${esc(i.level)}</span></span><span class="chev">›</span></button>`).join('')||empty()}</div>`;
+      markSelected();return;}
+  if(state.tab==='plan'){b.innerHTML=`<div class="list">${filteredPlan().map(p=>`
+    <button class="row" data-key="plan:${p.id}" onclick="select('plan','${p.id}')">
+      <span class="bar" style="background:${p.id==='C1'?'var(--accent)':'var(--line-2)'}"></span><span class="row-id">${esc(p.id)}</span>
+      <span class="row-main"><b>${inline(p.what)}</b><small class="mono" style="font-family:var(--mono)">${inline(p.where)}</small></span>
+      <span class="row-tags"><span class="tag">${issuesForControl(p.id).length} 关联发现</span><span class="tag neutral">控制项</span></span><span class="chev">›</span></button>`).join('')}</div>`;
+      markSelected();return;}
+  if(state.tab==='proof'){b.innerHTML=`<table class="tbl"><thead><tr><th style="width:74px">PO</th><th>命题</th><th style="width:200px">定理</th><th style="width:78px">类型</th><th style="width:58px">公理</th></tr></thead><tbody>${filteredPOs().map(p=>`
+    <tr data-key="po:${p.id}" onclick="select('po','${p.id}')"><td class="mono">${esc(p.id)}</td><td class="claim">${inline(p.claim)}</td><td class="mono">${esc(p.theorem)}</td><td><span class="tag">${esc(p.kind)}</span></td><td class="mono">${p.axiom?'propext':'—'}</td></tr>`).join('')||`<tr><td colspan="5">${empty()}</td></tr>`}</tbody></table>`;
+      markSelected();return;}
+  if(state.tab==='coverage'){b.innerHTML=`<div class="vgrid">${filteredVariants().map(v=>`
+    <button class="vcard" data-tone="${vTone(v.status)}" data-key="variant:${v.id}" onclick="select('variant','${v.id}')"><span class="vid"><span>${esc(v.id)}</span><span>›</span></span><span class="vf">${esc(v.form.replace(/`/g,''))}</span><span class="vs"><i></i>${esc(v.status.split('（')[0])}</span></button>`).join('')}</div>
+    <div class="section-label" style="margin-top:18px"><h2>可达性判定</h2><span class="n">N1–N5</span></div>
+    <div class="list">${filteredReach().map(n=>`<button class="row" data-key="reach:${n.id}" onclick="select('reach','${n.id}')"><span class="bar" style="background:${/不可打/.test(n.verdict)?'var(--accent)':'var(--amber)'}"></span><span class="row-id">${esc(n.id)}</span><span class="row-main"><b>${inline(n.conclusion)}</b><small>${inline(n.verdict)}</small></span><span class="chev">›</span></button>`).join('')}</div>`;
+      markSelected();return;}
+  if(state.tab==='review'){b.innerHTML=`
+    <div class="section-label"><h2>残余风险</h2><span class="n">${filteredRisks().length} / 6</span></div>
+    <table class="tbl"><thead><tr><th style="width:28px"></th><th>风险</th><th style="width:180px">触发 / 判据</th><th style="width:74px">Owner</th></tr></thead><tbody>${filteredRisks().map(r=>{const id='R'+(D.risks.indexOf(r)+1);return `<tr data-key="risk:${id}" onclick="select('risk','${id}')"><td class="num">${id}</td><td>${inline(r.risk)}<br><span style="color:var(--faint);font-size:9.5px">${inline(first(r.impact))}</span></td><td style="font-size:10px">${inline(r.trigger)}</td><td class="mono">${esc(r.owner)}</td></tr>`}).join('')||`<tr><td colspan="4">${empty()}</td></tr>`}</tbody></table>
+    <div class="grid2" style="margin-top:12px;grid-template-columns:1fr 1fr">
+      <div><div class="section-label"><h2>前置条件</h2><span class="n">P1–P6</span></div><div style="border:1px solid var(--line);background:var(--surface);border-radius:var(--r)">${D.preconditions.map(p=>`<div class="check" onclick="select('pre','${p.kind.split(' ')[0]}')"><span class="pid">${esc(p.kind.split(' ')[0])}</span><span class="st">${inline(p.status)}${/未实现|待核|未组织|未定/.test(p.status)?' <span class="gap">· 缺口</span>':''}</span><span class="ow">${esc(p.owner)}</span></div>`).join('')}</div></div>
+      <div><div class="section-label"><h2>复审触发</h2><span class="n">6</span></div><div style="border:1px solid var(--line);background:var(--surface);border-radius:var(--r)">${D.triggers.slice(0,6).map((t,i)=>`<div class="trig" onclick="select('trig','T${String(i+1).padStart(2,'0')}')"><span class="tid">T${String(i+1).padStart(2,'0')}</span><span><b>${inline(t.trigger)}</b><span>${esc(t.owner)}</span></span></div>`).join('')}</div></div>
+    </div>`;
+    markSelected();return;}
+}
+function empty(){return `<div style="padding:30px;text-align:center;color:var(--faint);font-size:11px">没有匹配条目。清空搜索或筛选再试。</div>`;}
+function markSelected(){
+  if(!state.sel)return;
+  const key=state.sel.type+':'+state.sel.id;
+  $$('[data-key]').forEach(el=>el.classList.toggle('selected',el.dataset.key===key));
+}
+function select(type,id){
+  state.sel={type,id};
+  renderRail(); markSelected(); renderInspector();
+  if(window.matchMedia('(max-width:1220px)').matches) document.body.classList.add('insp-open');
+}
+function jump(type,id){
+  const tab={issue:'findings',plan:'plan',po:'proof',variant:'coverage',reach:'coverage',risk:'review',pre:'review',trig:'review',six:'overview',assumption:'proof'}[type]||'overview';
+  setTab(tab); state.sel={type,id};
+  if(tab==='proof'&&type==='assumption') state.sel={type:'assumption',id};
+  renderRail(); markSelected(); renderInspector();
+  if(window.matchMedia('(max-width:1220px)').matches) document.body.classList.add('insp-open');
+}
+function toggleInspector(){document.body.classList.toggle('insp-open');}
+function closeInspector(){document.body.classList.remove('insp-open');}
+
+/* ================= INSPECTOR ================= */
+function renderInspector(){
+  const el=$('#inspector'); const s=state.sel;
+  if(!s){
+    const bl=D.issues.filter(i=>i.tone==='block');const sh={S1:'客户端完整性',S2:'检测 fail-open',S3:'审计丢失'};
+    el.innerHTML=`<div class="insp-head"><div class="k">Case brief</div><h2>Agent WorkBuddy 安全</h2></div>
+      <div class="insp-body">
+        <p>${inline(D.case.oneLiner)}</p>
+        <div class="brief-facts">
+          <div><span>等级</span><b>A</b></div>
+          <div><span>证明义务</span><b>15/15</b></div>
+          <div><span>显式假设</span><b>6</b></div>
+          <div><span>阻塞发现</span><b>3</b></div>
+        </div>
+        <div class="isection"><div class="lbl">三条阻塞</div><div class="chips">${bl.map(i=>`<button class="chip" onclick="jump('issue','${i.id}')" title="${esc(i.title)}">${i.id} ${esc(sh[i.id]||'')}</button>`).join('')}</div></div>
+        <div class="brief-next">下一步：先关 S1 / S2 / S3 的验收语义与证据，再核对 P2 托管通道与 P6 审计管道；两者未闭合前，A 只是模型内结论。</div>
+        <div class="insp-foot"><span>REV 2026-12-06</span><span>A / review</span></div>
+      </div>`;return;}
+  let h='';
+  if(s.type==='issue'){const x=D.issues.find(i=>i.id===s.id);h=insp('Review finding',x.id,x.title,`<span class="ibadge ${x.tone}">${esc(x.level)}</span>`,
+    `<div class="isection"><div class="lbl">机制 / 证据</div><p>${inline(x.mechanism)}</p></div><div class="isection"><div class="lbl">后果</div><p>${inline(x.consequence)}</p></div>
+     <div class="isection"><div class="lbl">关联控制</div><div class="chips">${relatedForIssue(x.id).map(c=>`<button class="chip" onclick="jump('plan','${c}')">${c}</button>`).join('')}</div></div>
+     <div class="actions"><button class="act primary" onclick="jump('plan','C2')">查看方案 C2</button><button class="act" onclick="copyText('${esc(x.id)} · ${esc(x.title)}')">复制编号</button></div>`);}
+  if(s.type==='plan'){const p=D.plan.find(i=>i.id===s.id);const rel=issuesForControl(p.id);h=insp('Control',p.id,p.what.replace(/`/g,''),'<span class="ibadge good">控制项</span>',
+    `<div class="isection"><div class="lbl">落点</div><div class="copybox"><span>${inline(p.where)}</span><button onclick="copyText('${esc(p.where.replace(/`/g,''))}')">复制</button></div></div>
+     <div class="isection"><div class="lbl">备注</div><p>${inline(p.note||'—')}</p></div>
+     <div class="isection"><div class="lbl">关联发现</div>${rel.length?`<div class="chips">${rel.map(i=>`<button class="chip" onclick="jump('issue','${i}')">${i}</button>`).join('')}</div>`:'<p style="color:var(--faint)">无直接关联发现。</p>'}</div>
+     <div class="actions"><button class="act" onclick="setTab('findings')">返回审阅</button><button class="act" onclick="setTab('proof')">查看证明义务</button></div>`);}
+  if(s.type==='po'){const p=D.pos.find(x=>x.id===s.id);h=insp('Proof obligation',p.id,p.claim,'<span class="ibadge good">已证</span>',
+    `<dl class="kv"><dt>定理</dt><dd><code>${esc(p.theorem)}</code></dd><dt>模块</dt><dd><code>${esc(p.module)}</code></dd><dt>类型</dt><dd>${esc(p.kind)}</dd><dt>公理</dt><dd>${p.axiom?'<code>propext</code>':'不依赖任何公理'}</dd><dt>状态</dt><dd>machine-checked · 0 sorry</dd></dl>
+     <div class="isection"><div class="lbl">证据路径</div><div class="copybox"><span>${esc(p.evidence)}</span><button onclick="copyText('${esc(p.evidence)}')">复制</button></div></div>
+     <div class="isection"><div class="lbl">关联假设</div><div class="chips"><button class="chip" onclick="jump('assumption','A-WB-02')">A-WB-02 托管通道</button><button class="chip" onclick="jump('assumption','A-WB-04')">A-WB-04 受管设备</button></div></div>`);}
+  if(s.type==='assumption'){const a=D.assumptions.find(x=>x.id===s.id);if(!a){el.innerHTML='<div class="insp-empty">未找到该假设。</div>';return;}h=insp('Assumption',a.id,first(a.statement).replace(/。$/,''),`<span class="ibadge ${a.level==='A'?'good':'high'}">级别 ${esc(a.level)}</span>`,
+    `<div class="isection"><div class="lbl">假设</div><p>${inline(a.statement)}</p></div><div class="isection"><div class="lbl">失效后果</div><p>${inline(a.impact)}</p></div>
+     <dl class="kv"><dt>证据</dt><dd>${esc(a.evidence)}</dd><dt>Owner</dt><dd>${esc(a.owner)}</dd><dt>复审</dt><dd>${esc(a.review)}</dd><dt>状态</dt><dd>${esc(a.status)}</dd></dl>`);}
+  if(s.type==='variant'){const v=D.variants.find(x=>x.id===s.id);h=insp('Variant',v.id,v.form.replace(/`/g,''),`<span class="ibadge ${vTone(v.status)==='open'?'block':vTone(v.status)==='proved'?'good':'high'}">${esc(v.status.split('（')[0])}</span>`,
+    `<dl class="kv"><dt>控制</dt><dd>${inline(v.control)}</dd><dt>定理/假设</dt><dd>${inline(v.theorem)}</dd><dt>状态</dt><dd>${inline(v.status)}</dd></dl><div class="actions"><button class="act" onclick="setTab('coverage')">回到矩阵</button><button class="act" onclick="jump('plan','C1')">查看 C1</button></div>`);}
+  if(s.type==='reach'){const n=D.reach.find(x=>x.id===s.id);h=insp('Reachability',n.id,n.conclusion.replace(/`/g,''),`<span class="ibadge ${/不可打/.test(n.verdict)?'good':'high'}">${/不可打/.test(n.verdict)?'当前不可打':'可打/未证实'}</span>`,
+    `<div class="isection"><div class="lbl">判定</div><p>${inline(n.verdict)}</p></div><div class="isection"><div class="lbl">依据</div><p>${inline(n.basis)}</p></div><div class="isection"><div class="lbl">复审触发</div><p>${inline(n.trigger)}</p></div>`);}
+  if(s.type==='risk'){const idx=parseInt(s.id.slice(1))-1,r=D.risks[idx];if(!r){renderInspector();return;}h=insp('Residual risk',s.id,r.risk,'<span class="ibadge high">残余风险</span>',
+    `<dl class="kv"><dt>触发</dt><dd>${inline(r.trigger)}</dd><dt>影响</dt><dd>${inline(r.impact)}</dd><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>复审</dt><dd>${esc(r.review)}</dd></dl>`);}
+  if(s.type==='pre'){const p=D.preconditions.find(x=>x.kind.startsWith(s.id));h=insp('Precondition',s.id,p.kind,`<span class="ibadge ${/未实现|待核|未组织|未定/.test(p.status)?'high':'good'}">${/未实现|待核|未组织|未定/.test(p.status)?'缺口':'满足'}</span>`,
+    `<div class="isection"><div class="lbl">状态</div><p>${inline(p.status)}</p></div><dl class="kv"><dt>Owner</dt><dd>${esc(p.owner)}</dd></dl>`);}
+  if(s.type==='trig'){const i=parseInt(s.id.slice(1))-1,t=D.triggers[i];h=insp('Review trigger',s.id,t.trigger,`<span class="ibadge">${esc(t.owner)}</span>`,
+    `<div class="isection"><div class="lbl">判据</div><p>${inline(t.criterion)}</p></div><div class="isection"><div class="lbl">动作</div><p>${inline(t.action)}</p></div>`);}
+  if(s.type==='six'){const i=s.id,x=D.six[i];const rel={0:['C2','C5','C6'],1:['S1','S2','S3','C10','C12'],2:['A-WB-01','A-WB-02','A-WB-04','C1'],3:['S1','C10','A-WB-04'],4:['C7','C8','C12'],5:['A-WB-02','A-WB-04','C7','C8'],6:['S1','S2','S3','C10','C12']}[i]||[];h=insp('Security question','Q'+(i+1),x.q,'<span class="ibadge">首屏六问</span>',`<div class="isection"><p>${inline(x.a)}</p></div><div class="isection"><div class="lbl">关联</div><div class="chips">${rel.map(r=>`<button class="chip" onclick="jump('${/^S\d/.test(r)?'issue':/^A/.test(r)?'assumption':/^P/.test(r)?'pre':/^V/.test(r)?'variant':/^N/.test(r)?'reach':/^PO/.test(r)?'po':/^R/.test(r)?'risk':/^T/.test(r)?'trig':'plan'}','${r}')">${r}</button>`).join('')}</div></div>`);}
+  el.innerHTML=h;
+  el.scrollTop=0;
+}
+function insp(kicker,id,title,badges,body){
+  return `<div class="insp-head"><div class="k">${kicker} <span style="color:var(--faint)">/ ${esc(id)}</span></div><h2>${inline(title)}</h2><button class="insp-close" onclick="closeInspector()">✕</button></div>
+  <div class="insp-body"><div class="insp-badges">${badges}<span class="ibadge">${esc(id)}</span></div>${body}<div class="insp-foot"><span>WB-DEMO · A</span><span>源：公开示例 / 证明书</span></div></div>`;
+}
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>toast('已复制'));return;}
+  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('已复制');
+}
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1200);}
+
+/* init */
+const h=location.hash.replace('#','');
+if(['findings','plan','proof','coverage','review'].includes(h)) setTab(h); else setTab('overview');
+</script>
+</body>
+</html>

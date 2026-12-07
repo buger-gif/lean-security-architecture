@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **HTML review report templates** (`assets/templates/report/`).
+  Three static, dependency-free reading modes over one `report-data.js`:
+  a decision cockpit, an editorial dossier, and a review workbench, plus a
+  selection index. The sample data is adapted from the public
+  `examples/workbuddy-edition-security` case; it contains no internal
+  identifiers or deployment details, and is explicitly illustrative rather
+  than a live attestation. The templates document the data shape, ID
+  cross-links, screenshot regeneration, and the fixed counts that must be
+  updated when collections change.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added

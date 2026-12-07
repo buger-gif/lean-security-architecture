@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>评审报告 HTML · 三套方案选型</title>
+<style>
+:root{
+  --paper:#f5f3ec; --surface:#fffefa; --surface-2:#f9f7f1;
+  --ink:#131f19; --ink-2:#34423a; --muted:#65716a; --faint:#939b94;
+  --line:#e5e1d6; --line-2:#d4cec0;
+  --navy:#0e323d; --teal:#155847; --rust:#b64a32; --amber:#a3761d;
+  --r:14px; --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:
+  radial-gradient(1200px 520px at 78% -8%, #fbfaf4 0%, transparent 60%),
+  var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1220px;margin:0 auto;padding:0 28px}
+.top{padding:26px 0 0;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:29px;height:29px;border-radius:8px;background:var(--navy);color:#f5f3ec;display:grid;place-items:center;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.04em}
+.brand b{display:block;font-size:12px;letter-spacing:.02em}
+.brand span{display:block;font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.1em;margin-top:2px}
+.meta{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.05em;text-align:right;line-height:1.7}
+.hero{padding:58px 0 34px;border-bottom:1px solid var(--line-2)}
+.kicker{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--rust);display:flex;align-items:center;gap:8px}
+.kicker:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--rust)}
+h1{font-family:var(--serif);font-size:clamp(38px,5.2vw,64px);line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:16px 0 16px;max-width:920px}
+h1 em{font-style:normal;color:var(--teal)}
+.lede{max-width:760px;font-size:14px;line-height:1.85;color:var(--ink-2);margin:0}
+.lede b{font-weight:650}
+.hero-foot{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px;font-family:var(--mono);font-size:8.5px;color:var(--faint);letter-spacing:.04em}
+.hero-foot span{display:flex;align-items:center;gap:7px}
+.hero-foot i{width:4px;height:4px;border-radius:50%;background:var(--line-2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:30px 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(22,33,29,.03);transition:transform .18s ease, box-shadow .18s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -26px rgba(14,50,61,.35)}
+.shot{display:block;position:relative;background:var(--surface-2);border-bottom:1px solid var(--line);overflow:hidden}
+.shot img{display:block;width:100%;height:238px;object-fit:cover;object-position:top center;filter:saturate(.96)}
+.shot:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(229,225,214,.4);pointer-events:none}
+.shot .num{position:absolute;left:12px;top:10px;z-index:2;font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:#fff;background:rgba(14,50,61,.8);padding:4px 7px;border-radius:4px;backdrop-filter:blur(4px)}
+.card-body{padding:17px 17px 16px;display:flex;flex-direction:column;flex:1}
+.card h2{font-family:var(--serif);font-size:25px;line-height:1.2;letter-spacing:-.02em;font-weight:600;margin:0 0 2px}
+.card .en{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:10px}
+.card p{font-size:11.5px;line-height:1.75;color:var(--muted);margin:0 0 12px;min-height:60px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:15px}
+.tag{font-family:var(--mono);font-size:8px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);padding:3px 6px;border-radius:99px;letter-spacing:.02em}
+.tag.hot{color:var(--rust);border-color:#e7cabf;background:#fbf1ec}
+.card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.best{font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.03em;line-height:1.5}
+.open{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:#fff;background:var(--navy);text-decoration:none;padding:8px 11px;border-radius:7px;white-space:nowrap}
+.open:hover{background:var(--teal)}
+.sec{padding:34px 0 0;border-top:1px solid var(--line-2);margin-top:32px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:14px}
+.sec h3{font-family:var(--serif);font-size:28px;letter-spacing:-.02em;margin:0;font-weight:600}
+.sec .note{font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.05em}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:10.5px}
+th,td{text-align:left;padding:11px 13px;border-top:1px solid var(--line);vertical-align:top;line-height:1.55}
+thead th{border-top:0;background:var(--surface-2);font-family:var(--mono);font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500}
+tbody th{font-weight:600;font-family:var(--mono);font-size:8.5px;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;background:#fbfaf4;border-right:1px solid var(--line)}
+td b{color:var(--ink);font-weight:650}
+td .hl{color:var(--teal);font-weight:650}
+.reco{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;margin-top:8px}
+.reco-main{background:var(--navy);color:#f2f0e8;border-radius:var(--r);padding:24px 26px;position:relative;overflow:hidden}
+.reco-main:after{content:"03";position:absolute;right:18px;bottom:-26px;font-family:var(--serif);font-size:150px;line-height:1;color:rgba(255,255,255,.055);letter-spacing:-.06em}
+.reco-main .k{font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:#9fb6ae;margin-bottom:10px}
+.reco-main h4{font-family:var(--serif);font-size:30px;line-height:1.25;margin:0 0 10px;font-weight:600;letter-spacing:-.02em;position:relative;z-index:1}
+.reco-main p{font-size:11.5px;line-height:1.8;color:#c7d4ce;margin:0;max-width:560px;position:relative;z-index:1}
+.reco-main p b{color:#fff;font-weight:650}
+.reco-side{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:19px 20px}
+.reco-side .k{font-family:var(--mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:10px}
+.reco-side ol{margin:0;padding:0;list-style:none;counter-reset:item}
+.reco-side li{counter-increment:item;display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:10.5px;line-height:1.65;color:var(--muted)}
+.reco-side li:first-child{border-top:0}
+.reco-side li:before{content:"0" counter(item);flex:0 0 18px;font-family:var(--mono);font-size:8px;color:var(--faint);padding-top:2px}
+.reco-side li b{color:var(--ink);font-weight:650}
+.foot{margin-top:36px;border-top:1px solid var(--line-2);padding:18px 0 30px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.04em;line-height:1.8}
+@media(max-width:1040px){.grid{grid-template-columns:1fr 1fr}.reco{grid-template-columns:1fr}}
+@media(max-width:720px){.wrap{padding:0 17px}.grid{grid-template-columns:1fr}.hero{padding:38px 0 26px}.shot img{height:210px}.reco-main:after{font-size:110px}.top{align-items:flex-start}.meta{display:none}}
+/* 宽屏桌面（MacBook 1800 / 27" 2560 逻辑宽） */
+@media(min-width:1600px){
+  .wrap{max-width:1480px;padding:0 34px}
+  .top{padding:30px 0 0}
+  .hero{padding:62px 0 38px}
+  h1{font-size:clamp(64px,4.4vw,72px)}
+  .kicker{font-size:10px}
+  .lede{max-width:860px;font-size:15.5px;line-height:1.9}
+  .hero-foot{font-size:9.5px;gap:30px;margin-top:26px}
+  .grid{gap:22px;padding:34px 0 10px}
+  .shot img{height:268px}
+  .card-body{padding:20px 20px 18px}
+  .card h2{font-size:27px}
+  .card .en{font-size:9px;margin-bottom:11px}
+  .card p{font-size:12.5px;line-height:1.8;min-height:66px}
+  .tag{font-size:9px;padding:4px 8px}
+  .best{font-size:9px}
+  .open{font-size:9.5px;padding:9px 13px}
+  table{font-size:11.5px}
+  th,td{padding:13px 15px}
+  thead th{font-size:9px}
+  tbody th{font-size:9.5px}
+  .sec h3{font-size:30px}
+  .reco-main{padding:28px 30px}
+  .reco-main h4{font-size:34px}
+  .reco-main p{font-size:12.5px}
+  .reco-side{padding:22px 24px}
+  .reco-side li{font-size:11.5px}
+  .foot{font-size:9px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">LSA</div>
+      <div><b>Lean Security Architecture</b><span>REPORT RENDERER · SELECTION</span></div>
+    </div>
+    <div class="meta">WB-DEMO · WorkBuddy 普通版/企业版<br>2026-12-06 · 3 CANDIDATES</div>
+  </header>
+
+  <section class="hero">
+    <div class="kicker">评审报告的可选形态</div>
+    <h1>同一份评审，<em>三种读法</em>。</h1>
+    <p class="lede">同一份评审，三种读法：三套模板都由同一份 <b>report-data.js</b> 驱动，Tab、要点、下钻都在。差别不在信息量，而在<b>先给谁看、在什么场景看</b>。示例数据改编自公开案例 <b>workbuddy-edition-security</b>，替换数据即可复用。</p>
+    <div class="hero-foot"><span><i></i>3 套可交互模板</span><span><i></i>同一数据源</span><span><i></i>打印 / PDF 均可用</span><span><i></i>桌面 1280–1800 自适应</span></div>
+  </section>
+
+  <main class="grid">
+    <article class="card">
+      <a class="shot" href="demo-1-cockpit.html" target="_blank" aria-label="打开 01 决策驾驶舱">
+        <span class="num">01 / COCKPIT</span>
+        <img src="shot-d1.png" alt="决策驾驶舱首屏">
+      </a>
+      <div class="card-body">
+        <h2>决策驾驶舱</h2>
+        <div class="en">Decision cockpit</div>
+        <p>首屏把“挡什么 / 挡不住什么 / 能不能上”拍在桌上：六问卡、三条阻塞、证明与假设指标，右侧抽屉一路下钻到证据。</p>
+        <div class="tags"><span class="tag hot">最适合拍板</span><span class="tag">信息密度高</span><span class="tag">下钻最顺</span></div>
+        <div class="card-foot"><span class="best">给评审会 / 决策人<br>一页结论 + 随手追问</span><a class="open" href="demo-1-cockpit.html" target="_blank">打开 01 →</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="demo-2-dossier.html" target="_blank" aria-label="打开 02 精读档案">
+        <span class="num">02 / DOSSIER</span>
+        <img src="shot-d2.png" alt="精读档案卷首">
+      </a>
+      <div class="card-body">
+        <h2>精读档案</h2>
+        <div class="en">Editorial dossier</div>
+        <p>像读一份认真排过的评审档案：宋体大标题、连续正文、边注和编号章节。要点仍在，但不再被切成一格一格，适合从头读到尾。</p>
+        <div class="tags"><span class="tag">阅读体验最好</span><span class="tag">边注 / 证据</span><span class="tag">打印最稳</span></div>
+        <div class="card-foot"><span class="best">给架构师 / 归档<br>评审前后慢慢读</span><a class="open" href="demo-2-dossier.html" target="_blank">打开 02 →</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="demo-3-workbench.html" target="_blank" aria-label="打开 03 评审工作台">
+        <span class="num">03 / WORKBENCH</span>
+        <img src="shot-d3.png" alt="评审工作台总览">
+      </a>
+      <div class="card-body">
+        <h2>评审工作台</h2>
+        <div class="en">Review workbench</div>
+        <p>三栏工作台：左筛选、中列表 / 矩阵、右常驻详情。全局搜索、跨模块跳转、键盘操作，适合评审现场一条条过、当场定位到方案与假设。</p>
+        <div class="tags"><span class="tag hot">最适合过会</span><span class="tag">操作感强</span><span class="tag">全局搜索</span></div>
+        <div class="card-foot"><span class="best">给评审现场 / 多人<br>投屏逐条过</span><a class="open" href="demo-3-workbench.html" target="_blank">打开 03 →</a></div>
+      </div>
+    </article>
+  </main>
+
+  <section class="sec">
+    <div class="sec-head"><h3>怎么选</h3><span class="note">SAME DATA · DIFFERENT READING MODES</span></div>
+    <table>
+      <thead><tr><th>维度</th><th>01 决策驾驶舱</th><th>02 精读档案</th><th>03 评审工作台</th></tr></thead>
+      <tbody>
+        <tr><th>首屏</th><td>六问卡 + 指标 + 阻塞</td><td>标题 + 摘要 + 要点</td><td>指标 + 判定 + 阻塞队列</td></tr>
+        <tr><th>下钻</th><td>右侧抽屉，点击即走</td><td>侧边 sheet，轻量</td><td>右栏常驻，选中即换</td></tr>
+        <tr><th>阅读方式</th><td>卡片化、扫读</td><td>连续长文、从头读</td><td>列表 / 表格、按条过</td></tr>
+        <tr><th>搜索</th><td>无（靠目录）</td><td>无（靠目录）</td><td><span class="hl">全局搜索 / 筛选</span></td></tr>
+        <tr><th>跨模块跳转</th><td>有，按钮式</td><td>有，链接式</td><td><span class="hl">最完整，带返回路径</span></td></tr>
+        <tr><th>打印 / PDF</th><td>好</td><td><span class="hl">最好，分页友好</span></td><td>一般（工作台形态）</td></tr>
+        <tr><th>最适合</th><td>领导汇报 / 决策会</td><td>归档 / 深读 / 审计</td><td>评审现场 / 多人过会</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><h3>我的建议</h3><span class="note">IF YOU ONLY PICK ONE</span></div>
+    <div class="reco">
+      <div class="reco-main">
+        <div class="k">Recommended default</div>
+        <h4>默认发 03 工作台，<br>归档另存 02。</h4>
+        <p>评审报告的真实使用场景通常是<b>开会时逐条过</b>：有人问“S3 对应哪个方案”，要能当场跳到 C5；有人问“这条假设谁背”，要能翻到 A-WB-02。03 的三栏和搜索就是为这个动作设计的。会后要留档、给没参会的人读，则用 <b>02 档案版</b>，排版和打印都更稳。</p>
+      </div>
+      <div class="reco-side">
+        <div class="k">下一步</div>
+        <ol>
+          <li><b>先点开三套</b>，各看 1 分钟首屏和一次下钻。</li>
+          <li><b>告诉我选哪套</b>，或指出想混搭的部分（如 03 的骨架 + 02 的标题）。</li>
+          <li>选定后复制 <b>assets/templates/report/</b>，只改 <b>report-data.js</b> 与截图。</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>示例数据：examples/workbuddy-edition-security（公开） · 证明书 / 威胁模型 / meta.json<br>模板：assets/templates/report/ · report-data.js</span>
+    <span>示例数据 · 交互仅改变呈现<br>TEMPLATE · 2026-12-06</span>
+  </footer>
+</div>
+</body>
+</html>
