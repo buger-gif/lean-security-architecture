@@ -220,8 +220,12 @@ body.caseview { overflow: hidden; }
 .rail-note { margin-top: 18px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.55; }
 
 /* 中栏：结论板 */
-.board { min-width: 0; display: flex; flex-direction: column; }
-.board-head { padding: 24px 34px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 254, 250, 0.72), rgba(255, 254, 250, 0)); }
+/* 中栏必须是「高度受限」的 flex 列：grid 子项默认 min-height:auto，内容会把
+ * .board 撑得比 .shell 高（实测 1234px > 1111px），body 又是 overflow:hidden，
+ * 于是整栏被裁掉、.board-scroll 拿不到可滚动高度。min-height:0 + overflow:hidden
+ * 让 .board 严格贴合 .shell 的轨道高度，滚动交给 .board-scroll。 */
+.board { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.board-head { flex: none; padding: 24px 34px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 254, 250, 0.72), rgba(255, 254, 250, 0)); }
 .board-head h1 { margin: 8px 0 6px; font-size: clamp(23px, 2.2vw, 30px); line-height: 1.18; letter-spacing: -0.03em; font-weight: 650; max-width: 900px; }
 .board-head .oneliner { margin: 4px 0 12px; max-width: 860px; font-size: 13.5px; color: var(--ink-2); }
 .board-head .chips { margin-top: 2px; }

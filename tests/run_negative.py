@@ -35,6 +35,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+try:
+    from lean_env import LeanEnvError, resolve_lean_env
+except ImportError:  # running as a plain script from another cwd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    try:
+        from lean_env import LeanEnvError, resolve_lean_env
+    except ImportError:  # pragma: no cover - only when the checkout is incomplete
+        LeanEnvError = RuntimeError  # type: ignore[assignment,misc]
+
+        def resolve_lean_env(*_args, **_kwargs):  # type: ignore[misc]
+            raise LeanEnvError("scripts/lean_env.py is missing from this checkout")
+
 FAIL = "FAIL"
 PASS = "PASS"
 WHITELIST = {"propext", "Classical.choice", "Quot.sound"}
@@ -66,6 +78,8 @@ def copy_audit_assets(repo: Path, copy_root: Path) -> None:
     scripts_dir = copy_root / "scripts"
     scripts_dir.mkdir(exist_ok=True)
     shutil.copyfile(repo / "scripts" / "gen_axiom_audit.py", scripts_dir / "gen_axiom_audit.py")
+    # gen_axiom_audit.py imports the shared toolchain resolver from a sibling file.
+    shutil.copyfile(repo / "scripts" / "lean_env.py", scripts_dir / "lean_env.py")
 
 
 def run_audit(repo_copy: Path) -> subprocess.CompletedProcess[str]:
@@ -79,15 +93,17 @@ def run_audit(repo_copy: Path) -> subprocess.CompletedProcess[str]:
 
 
 def run_lean_file(lean_dir: Path, file_path: Path) -> subprocess.CompletedProcess[str] | None:
-    """Return `lake env lean <file>` result, or None when lake is unavailable."""
-    lake = shutil.which("lake")
-    if lake is None:
+    """Return `lake env lean <file>` result, or None when Lean is unavailable."""
+    try:
+        env = resolve_lean_env(lean_dir)
+    except LeanEnvError:
         return None
     return subprocess.run(
-        [lake, "env", "lean", str(file_path)],
+        [env.lake, "env", "lean", str(file_path)],
         cwd=str(lean_dir),
         capture_output=True,
         text=True,
+        env=env.subprocess_env(),
     )
 
 

@@ -162,6 +162,27 @@ lean --version   # 4.36.0
 
 The first `lake build` downloads the pinned toolchain and may take a few minutes. This project has no mathlib dependency.
 
+**How the toolchain is found (the elan shim does not need to be on `PATH`)**
+
+`check.sh`, `check_case.py`, `gen_axiom_audit.py` and `tests/run_negative.py` share `scripts/lean_env.py`, which reads `lean-toolchain` (pinned `v4.36.0`) and then executes `$HOME/.elan/toolchains/<toolchain>/bin/lake` directly, falling back to `lake` on `PATH` only last. Reason: the elan shim can hang while downloading or self-updating (measured: `~/.elan/bin/lean --version` did not return for 20s, while the toolchain binary returned 4.36.0 in 0.3s). Every probe/build has a timeout, so nothing hangs silently.
+
+```bash
+# print the resolved toolchain
+python3 scripts/lean_env.py --request-dir assets/lean
+
+# pin explicitly (CI, unusual installs, or to freeze a toolchain)
+export LEAN_TOOLCHAIN_BIN="$HOME/.elan/toolchains/leanprover--lean4---v4.36.0/bin"
+export LEAN_BUILD_TIMEOUT=3600      # seconds; defaults: build 1800, audit 900
+```
+
+If `lean-toolchain` names a version that is not installed, the newest installed toolchain is used and flagged `[version mismatch]`; if there is none at all, the scripts print install / explicit-path / `--no-lean` instructions instead of starting a build that cannot succeed.
+
+**`--lean` vs `--no-lean` (do not be fooled by a false pass)**
+
+- `./scripts/check.sh` (default, `--lean`) actually runs `lake build` plus `lake env lean Audit.lean` and fails when a proof or the axiom audit fails.
+- `./scripts/check.sh --no-lean` only validates the structural contract. A case with `lean/` still PASSes, but it prints `WARNING: Lean build skipped (--no-lean): ... NOT compiled`. Treat that line as "the proof was not verified", not as acceptance evidence.
+- Calling the scripts with a relative path from inside a case directory fails; run from the repository root or use absolute script paths (`new_case.py` prints absolute `next` commands).
+
 ## Quickstart (10 minutes)
 
 ```bash
@@ -196,6 +217,22 @@ Expected behavior:
 - Step 3 validates the skill frontmatter, relative links, templates, and repository layout; Lean steps are skipped with an install hint.
 
 Without Lean: skip the `lake build` line. A case can still cite an existing machine-checked theorem in `assets/lean/` as evidence (the theoretical maximum is allowed); with no reusable theorem it stays at the unverified level. Light cases follow the same cap.
+
+## Verifying the HTML reports
+
+The report CSS is inlined into every rendered page, so **any CSS change makes all rendered pages stale**; re-render and verify with:
+
+```bash
+python3 scripts/render_case_report.py            # re-render reports/*.html
+python3 scripts/render_case_report.py --check    # expect "up to date (N files)"
+python3 scripts/check_report_html.py --self-test # CSS/HTML structural invariants + mutation guard
+```
+
+`check_report_html.py` guards a real regression: with `body.caseview{overflow:hidden}`, a grid child without `min-height:0` lets `.board` grow past `.shell` (measured 1234px > 1111px at 2560×1167, clipping ~123px and leaving `.board-scroll` with no scrollable height). It checks `.board` (`min-width`/`min-height`/`overflow`/`display`/`flex-direction`), `.board-scroll` (`min-height`/`overflow`), `.shell` height, the `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` nesting, and that the inline `<style>` matches the template. `--self-test` removes `min-height:0` / the `board-scroll` block and asserts the checks fail, so the guard cannot rot silently.
+
+Do not use `tidy -q -e` as the acceptance gate: it reports many bogus `invalid character code` errors on UTF-8 Chinese. Use `render_case_report.py --check` + `check_report_html.py`, or record tidy's known false positives separately instead of failing CI on them.
+
+**Python environment:** the scripts use the standard library only (Python 3.9+). If the machine has several virtualenvs, confirm which interpreter `python3` resolves to (`python3 -c 'import sys; print(sys.executable)'`); create an isolated venv when needed rather than relying on a PATH that happens to hit another workspace's `.venv`.
 
 ## Workflow at a glance
 

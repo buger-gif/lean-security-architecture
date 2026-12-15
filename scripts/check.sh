@@ -2,7 +2,7 @@
 # Repository self-check for the lean-security-architecture skill package.
 #
 # Usage:
-#   ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
+#   ./scripts/check.sh [--lean|--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
 #
 #   (no arguments)  repository self-check:
 #                     protected-file snapshot -> validate_skill.py ->
@@ -20,6 +20,8 @@
 #                   statements.lock name set), and the theorem packs are
 #                   checked with check_packs.py --static-only (toolchain,
 #                   forbidden-construct scan, P1/P2 structure, no lake needed)
+#   --lean          force the Lean steps (the default); kept as an explicit
+#                   alias for scripts that pass a mode flag
 #   --full          additionally run tests/run_negative.py,
 #                   tests/run_security_tests.py and coverage.py --check
 #   --json          one machine-readable JSON line per step on stdout
@@ -33,8 +35,14 @@
 #                   (.sensitive-terms file or SENSITIVE_TERMS env var); release
 #                   gates should use it, ordinary CI runs do not need it
 #
+# Lean 解析：不再要求 elan shim 在 PATH 上可用。scripts/lean_env.py 会先读
+# lean-toolchain，再直接使用 $HOME/.elan/toolchains/<toolchain>/bin（实测
+# shim 调 lean --version 会挂起，直连二进制 0.3s 返回）；也可显式指定
+#   LAKE_BIN=/abs/toolchain/bin/lake 或 LEAN_TOOLCHAIN_BIN=/abs/toolchain/bin
+# 解析失败会打印可操作的安装/指定路径提示，不会静默挂死。
+#
 # Exit codes: 0 = all checks passed, 1 = a check failed, 2 = usage or
-# environment problem (invalid argument, python3/lake missing, bad regex).
+# environment problem (invalid argument, python3/lean toolchain missing, bad regex).
 #
 # 构建期完整性：任何 Lean 构建（lake build / lake env lean / 脚本内的
 # gen_axiom_audit.py --check）之前，对受保护文件做 SHA-256 快照；构建后复算，
@@ -71,8 +79,9 @@ SNAPSHOT_ARMED=0
 
 usage() {
   cat <<'USAGE'
-Usage: ./scripts/check.sh [--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
+Usage: ./scripts/check.sh [--lean|--no-lean] [--full] [--json] [--case <dir>] [--require-terms]
 
+  --lean           force the Lean build (the default; explicit alias)
   --no-lean        skip the Lean build (axiom audit and theorem-pack checks run
                    in --static-only mode)
   --full           also run negative tests, security tests and the coverage check
@@ -99,6 +108,7 @@ die_env() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-lean) NO_LEAN=1 ;;
+    --lean) NO_LEAN=0 ;;
     --full) FULL=1 ;;
     --json) JSON=1 ;;
     --require-terms) REQUIRE_TERMS=1 ;;
@@ -137,6 +147,48 @@ TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/lean-security-check.XXXXXX") || die_env 'ca
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM HUP
 PROTECTED_BEFORE="$TMP_DIR/protected-before.txt"
 PROTECTED_AFTER="$TMP_DIR/protected-after.txt"
+
+# Lean 工具链解析（不依赖 elan shim）。--no-lean 时不解析，避免无 Lean 的
+# 文档/脚本改动被环境卡住；--case 模式在解析失败时降级为静态审计并给出警告，
+# 仓库自检则维持 exit 2（要跳过请显式 --no-lean）。
+# 保留调用方已导出的 LAKE_BIN / LEAN_TOOLCHAIN_BIN（CI 或手工 pin 时不能丢），
+# 解析成功后由 lean_env.py 的结果覆盖。
+LAKE_BIN=${LAKE_BIN:-}
+LEAN_TOOLCHAIN_BIN=${LEAN_TOOLCHAIN_BIN:-}
+LEAN_ENV_LOG="$TMP_DIR/lean-env.err"
+if [ "$NO_LEAN" -eq 0 ]; then
+  if LEAN_SHELL=$( "$PYTHON" "$REPO_ROOT/scripts/lean_env.py" \
+        --request-dir "$REPO_ROOT/assets/lean" --shell 2>"$LEAN_ENV_LOG" ); then
+    eval "$LEAN_SHELL"
+    export LAKE_BIN LEAN_TOOLCHAIN_BIN
+  fi
+  # 显式 pin 了错误路径时立刻失败：不要带着一个不可执行的 LAKE_BIN 去跑
+  # 后面的步骤（Python 脚本会以 exit 2 报环境错误，信息反而更绕）。
+  if [ -n "$LAKE_BIN" ] && [ ! -x "$LAKE_BIN" ]; then
+    [ -s "$LEAN_ENV_LOG" ] && cat "$LEAN_ENV_LOG" >&2
+    printf 'error: LAKE_BIN is set but not executable: %s\n' "$LAKE_BIN" >&2
+    printf 'unset it to let scripts/lean_env.py auto-detect, or point it at <toolchain>/bin/lake.\n' >&2
+    exit 2
+  fi
+fi
+
+LEAN_BUILD_TIMEOUT=${LEAN_BUILD_TIMEOUT:-1800}
+LEAN_AUDIT_TIMEOUT=${LEAN_AUDIT_TIMEOUT:-900}
+export LEAN_BUILD_TIMEOUT LEAN_AUDIT_TIMEOUT
+
+# 跨平台超时包装：优先 GNU timeout/gtimeout，缺失时退化为直接执行（脚本已在
+# 解析阶段用带超时的探测避免 shim 挂死）。
+_run_timed() {
+  local limit=$1
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$limit" "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout "$limit" "$@"
+  else
+    "$@"
+  fi
+}
 
 _json_escape() {
   # Escape a string for inclusion in a JSON document using python3.
@@ -342,6 +394,14 @@ _step_catalog() {
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_pack_catalog.py )
 }
 
+# 报告页与模板的静态一致性：render --check 抓 stale，check_report_html 抓
+# 「CSS 允许 .board 长高」这类会让 .board-scroll 失去滚动的结构性回归
+# （tidy -q -e 对中文 UTF-8 有假阳性，不在这里当验收）。
+_step_report_html() {
+  ( cd "$REPO_ROOT" && "$PYTHON" scripts/render_case_report.py --check ) &&
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --self-test )
+}
+
 _step_axiom_audit() {
   if [ "$NO_LEAN" -eq 1 ]; then
     ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check --static-only )
@@ -399,11 +459,11 @@ _step_coverage() {
 }
 
 _step_lean_build() {
-  ( cd "$REPO_ROOT/assets/lean" && lake build )
+  ( cd "$REPO_ROOT/assets/lean" && _run_timed "$LEAN_BUILD_TIMEOUT" "$LAKE_BIN" build )
 }
 
 _step_lean_audit() {
-  ( cd "$REPO_ROOT/assets/lean" && lake env lean Audit.lean )
+  ( cd "$REPO_ROOT/assets/lean" && _run_timed "$LEAN_AUDIT_TIMEOUT" "$LAKE_BIN" env lean Audit.lean )
 }
 
 _step_packs() {
@@ -605,8 +665,12 @@ if [ -n "$CASE_DIR" ]; then
     case_lean=1
   fi
   case_build=0
-  if [ "$case_lean" -eq 1 ] && [ "$NO_LEAN" -eq 0 ] && command -v lake >/dev/null 2>&1; then
+  if [ "$case_lean" -eq 1 ] && [ "$NO_LEAN" -eq 0 ] && [ -n "$LAKE_BIN" ]; then
     case_build=1
+  fi
+  if [ "$case_lean" -eq 1 ] && [ "$NO_LEAN" -eq 0 ] && [ -z "$LAKE_BIN" ]; then
+    printf 'warning: Lean toolchain not found; the case Lean project will only be statically audited.\n' >&2
+    [ -s "$LEAN_ENV_LOG" ] && cat "$LEAN_ENV_LOG" >&2
   fi
   case_audit_cmd="$PYTHON scripts/gen_axiom_audit.py --check --dir $case_abs/lean"
   case_log="$TMP_DIR/case.log"
@@ -641,6 +705,14 @@ if [ -n "$CASE_DIR" ]; then
       >"$TMP_DIR/case-reports.log" 2>&1
     case_budget_rc=$?
   fi
+  # case 的 html 槽位若已渲染（render_case_report.py --case-dir），复用模板 CSS
+  # 的结构不变量做 smoke；未渲染时静默跳过，不阻塞旧 case。
+  case_html_rc=0
+  if [ -f "$case_abs/html/index.html" ]; then
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --case-dir "$case_abs" ) \
+      >"$TMP_DIR/case-html.log" 2>&1
+    case_html_rc=$?
+  fi
   if [ "$case_build" -eq 1 ]; then
     if ! _step_integrity_verify >"$TMP_DIR/case-integrity.log" 2>&1; then
       cat "$TMP_DIR/case-integrity.log" >&2
@@ -656,6 +728,14 @@ if [ -n "$CASE_DIR" ]; then
   fi
   if [ "$final_rc" -eq 0 ] && [ "$case_budget_rc" -ne 0 ]; then
     final_rc=1
+  fi
+  if [ "$final_rc" -eq 0 ] && [ "$case_html_rc" -ne 0 ]; then
+    final_rc=1
+  fi
+  if [ "$case_html_rc" -ne 0 ]; then
+    printf -- '--- case report html output ---\n' >&2
+    cat "$TMP_DIR/case-html.log" >&2
+    printf -- '--- end case report html output ---\n' >&2
   fi
   if [ "$case_budget_rc" -ne 0 ]; then
     printf -- '--- case report budget output ---\n' >&2
@@ -676,6 +756,9 @@ if [ -n "$CASE_DIR" ]; then
       _emit_json case_integrity "$([ "$case_integrity_rc" -eq 0 ] && printf 1 || printf 0)" "$case_integrity_rc" "case protected-file integrity" 0
     fi
     _emit_json case_report_budget "$([ "$case_budget_rc" -eq 0 ] && printf 1 || printf 0)" "$case_budget_rc" "report_metrics --budget (case reports)" 0
+    if [ -f "$case_abs/html/index.html" ]; then
+      _emit_json case_report_html "$([ "$case_html_rc" -eq 0 ] && printf 1 || printf 0)" "$case_html_rc" "check_report_html.py --case-dir (case html)" 0
+    fi
     _emit_json check_case "$([ "$case_rc" -eq 0 ] && printf 1 || printf 0)" "$case_rc" "$case_cmd" 0
     exit "$final_rc"
   fi
@@ -686,17 +769,21 @@ fi
 # --------------------------------------------------------------------------- #
 # repository self-check
 # --------------------------------------------------------------------------- #
-if [ "$NO_LEAN" -eq 0 ] && ! command -v lake >/dev/null 2>&1; then
+if [ "$NO_LEAN" -eq 0 ] && [ -z "$LAKE_BIN" ]; then
+  [ -s "$LEAN_ENV_LOG" ] && cat "$LEAN_ENV_LOG" >&2
   cat >&2 <<'HINT'
-error: 'lake' was not found on PATH, so the Lean build cannot run.
+error: no usable Lean 4 toolchain was found, so the Lean build cannot run.
 
-Install Lean 4 with elan:
-
-  curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
-  source "$HOME/.elan/env"
-
-Then rerun ./scripts/check.sh, or use ./scripts/check.sh --no-lean to skip
-the Lean steps while working on documentation/scripts only.
+Options:
+  1) install elan, then reload PATH:
+       curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y
+       source "$HOME/.elan/env"
+  2) or pin the real toolchain binary directly (the elan shim can hang while it
+     downloads/updates; the scripts prefer this absolute path anyway):
+       export LEAN_TOOLCHAIN_BIN="$HOME/.elan/toolchains/<toolchain-name>/bin"
+       export LAKE_BIN="$LEAN_TOOLCHAIN_BIN/lake"     # optional, same effect
+  3) or skip the Lean steps while working on docs/scripts:
+       ./scripts/check.sh --no-lean
 HINT
   exit 2
 fi
@@ -711,6 +798,7 @@ run_step validate_skill "python3 scripts/validate_skill.py" _step_validate_skill
 run_step catalog "python3 scripts/gen_pack_catalog.py (catalog entries match pack locks)" _step_catalog
 run_step paths "absolute-path/secret scan" _step_path_scan
 run_step report_budgets "python3 scripts/report_metrics.py --budget (templates + examples)" _step_report_budgets
+run_step report_html "render_case_report.py --check + check_report_html.py --self-test" _step_report_html
 if [ "$NO_LEAN" -eq 1 ]; then
   run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check --static-only" _step_axiom_audit
 else
@@ -719,20 +807,20 @@ fi
 run_step example_audit "gen_axiom_audit.py --check --dir examples/*/lean cases/*/lean" _step_example_audits
 
 if [ "$NO_LEAN" -eq 1 ]; then
-  skip_step lean_build "cd assets/lean && lake build" "--no-lean"
-  skip_step lean_audit "cd assets/lean && lake env lean Audit.lean" "--no-lean"
+  skip_step lean_build "lean_env.py + lake build" "--no-lean"
+  skip_step lean_audit "lean_env.py + lake env lean Audit.lean" "--no-lean"
   run_step packs "packs: check_packs.py --all --static-only" _step_packs_nolean
   run_step template_pack "packs: template pack check (static)" _step_template_pack --static-only
   skip_step build_integrity "protected-file integrity re-check" "--no-lean"
 else
-  run_step lean_build "cd assets/lean && lake build" _step_lean_build
+  run_step lean_build "lean_env.py + \"$LAKE_BIN\" build (cd assets/lean)" _step_lean_build
   if [ -n "$FAILED_STEPS" ]; then
     case " $FAILED_STEPS " in
-      *" lean_build "*) skip_step lean_audit "cd assets/lean && lake env lean Audit.lean" "depends on lean_build" ;;
-      *) run_step lean_audit "cd assets/lean && lake env lean Audit.lean" _step_lean_audit ;;
+      *" lean_build "*) skip_step lean_audit "lean_env.py + lake env lean Audit.lean" "depends on lean_build" ;;
+      *) run_step lean_audit "lean_env.py + \"$LAKE_BIN\" env lean Audit.lean (cd assets/lean)" _step_lean_audit ;;
     esac
   else
-    run_step lean_audit "cd assets/lean && lake env lean Audit.lean" _step_lean_audit
+    run_step lean_audit "lean_env.py + \"$LAKE_BIN\" env lean Audit.lean (cd assets/lean)" _step_lean_audit
   fi
   run_step packs "packs: check_packs.py --all" _step_packs
   run_step template_pack "packs: template pack check" _step_template_pack

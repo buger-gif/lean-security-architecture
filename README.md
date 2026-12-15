@@ -137,7 +137,7 @@ unzip -q lean-security-architecture-0.8.1.zip -d ~/.dsh/skills/
 | 依赖 | 用途 | 缺失后果 |
 |---|---|---|
 | Python 3.9+（CI：3.9 跑 Ubuntu 22.04，3.12 跑 ubuntu-latest） | case 脚手架、契约检查、覆盖率 | 脚本无法运行，只能手工读模板 |
-| Lean 4.36.0 + elan | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；没有可复用定理时最高只能到未验证档，引用已有机器检查定理可到理论最高档 |
+| Lean 4.36.0 + elan（脚本自动定位 toolchain，shim 不必在 PATH） | 机器检查的模型（V1 验证线，L2 证据） | 用 `--no-lean`；结构仍被校验；没有可复用定理时最高只能到未验证档，引用已有机器检查定理可到理论最高档 |
 | bash 3.2+ | `scripts/check.sh` | 逐个运行 Python 脚本 |
 | git | 克隆、case 版本管理 | 改为下载压缩包 |
 
@@ -150,6 +150,31 @@ lean --version   # 4.36.0
 ```
 
 首次 `lake build` 会下载固定版本的 toolchain，可能需要几分钟。本项目不依赖 mathlib。
+
+**Lean 工具链是怎么被找到的（不必把 elan shim 放上 PATH）**
+
+`scripts/check.sh`、`check_case.py`、`gen_axiom_audit.py`、`tests/run_negative.py` 共用 `scripts/lean_env.py` 解析工具链：先读 `lean-toolchain`（固定 `v4.36.0`），再直接执行 `$HOME/.elan/toolchains/<toolchain>/bin/lake`，最后才回退到 PATH 上的 `lake`。之所以绕过 shim：elan 的 shim 在下载/自更新时可能**挂住**（实测 `~/.elan/bin/lean --version` 20s 不返回，直连 toolchain 二进制 0.3s 返回 4.36.0）。所有探测/构建都带超时，不会静默卡死。
+
+```bash
+# 查看解析到了哪个工具链
+python3 scripts/lean_env.py --request-dir assets/lean
+
+# 手动指定（CI、非常规安装、或想固定到某个 toolchain 时）
+export LEAN_TOOLCHAIN_BIN="$HOME/.elan/toolchains/leanprover--lean4---v4.36.0/bin"
+# 或只指定 lake
+export LAKE_BIN="$HOME/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lake"
+
+# 构建超时（秒，默认 lean build 1800 / axiom audit 900）
+export LEAN_BUILD_TIMEOUT=3600
+```
+
+`lean-toolchain` 里的版本在已安装 toolchain 中找不到时，脚本会用最新已装版本并在输出里标 `[version mismatch]`；完全找不到时给出安装/指定路径/`--no-lean` 三种提示，而不是继续跑一个会失败的构建。
+
+**`--lean` 与 `--no-lean` 的区别（不要被「假通过」骗到）**
+
+- `./scripts/check.sh`（默认 `--lean`）会真的 `lake build` + `lake env lean Audit.lean`，证明/公理审计没通过就失败。
+- `./scripts/check.sh --no-lean` 只做结构契约检查；有 `lean/` 的 case 仍会 PASS，但会显式打印 `WARNING: Lean build skipped (--no-lean): ... NOT compiled`。看到这条就说明**证明没有被验证**，别把它当验收结论。
+- 从 case 目录里用相对路径调脚本会找不到文件；请从仓库根运行，或用绝对路径（`new_case.py` 打印的 next 命令就是绝对路径）。
 
 ## 快速开始（10 分钟）
 
@@ -169,7 +194,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 ./scripts/check.sh --case cases/tenant-isolation
 
 # 3) 仓库自检（不需要 Lean）
-./scripts/check.sh --no-lean   # 含注意力预算步骤：模板与 examples 的 decision/证书报告
+./scripts/check.sh --no-lean   # 含注意力预算步骤 + 报告页结构 smoke（render --check / check_report_html）
 ```
 
 从 light 升级到 full（只有 Type2 可逆决策默认 light）：
@@ -185,6 +210,22 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 - 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
 没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（可到理论最高档）；没有任何可复用定理时最高只能到未验证档。light case 同样遵守此上限。
+
+## 报告页（HTML 工作台）的验收
+
+报告页的 CSS 由 `assets/templates/report/case-report.css` 内联进每个页面，所以**改 CSS 必然让所有已渲染页面 stale**，这是预期行为，不是漏检。改完按这个顺序验收：
+
+```bash
+python3 scripts/render_case_report.py            # 重新渲染 reports/*.html
+python3 scripts/render_case_report.py --check    # 应为 "up to date (N files)"
+python3 scripts/check_report_html.py --self-test # CSS/HTML 结构不变量 + 变异自检
+```
+
+`check_report_html.py` 检查的是本轮踩到的真实回归：`body.caseview{overflow:hidden}` 下，grid 子项没有 `min-height:0` 会把 `.board` 撑到超过 `.shell`（实测 1234px > 1111px，2560×1167 视口被裁掉约 123px、`.board-scroll` 拿不到滚动高度）。它校验 `.board` 的 `min-width/min-height/overflow/display/flex-direction`、`.board-scroll` 的 `min-height/overflow`、`.shell` 的高度，以及页面里 `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` 的嵌套和内联 CSS 是否与模板一致；`--self-test` 会故意删掉 `min-height:0` / `board-scroll` 并断言检查能抓到，防止守卫腐烂。
+
+不要用 `tidy -q -e` 当验收：它对 UTF-8 中文会报大量 `invalid character code` 假阳性。要更严格的 HTML5 解析就用 `render_case_report.py --check` + `check_report_html.py`，或把 tidy 的已知假阳性单独记录（不要混进 CI 失败）。
+
+**Python 环境**：脚本只用标准库（Python 3.9+）。如果机器上有多个虚拟环境（例如跨工作区共用的 `.venv`），先确认 `python3` 指向谁：`python3 -c 'import sys; print(sys.executable)'`。需要隔离时用 `python3 -m venv .venv && . .venv/bin/activate`，不要依赖 PATH 里碰巧命中的解释器。
 
 ## 工作流一览
 

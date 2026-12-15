@@ -1252,8 +1252,12 @@ def main(argv=None):
 
     if args.check:
         if stale:
+            # 模板 CSS 是内联进每个页面的：改 CSS 后所有页面都会 stale，这是预期
+            # 行为（而不是漏检）。重渲后请再跑 scripts/check_report_html.py，
+            # 确认 .board/.board-scroll 的结构不变量还在。
             print("out of date: %s" % ", ".join(stale), file=sys.stderr)
-            print("re-run without --check to regenerate", file=sys.stderr)
+            print("re-run without --check to regenerate, then run "
+                  "`python3 scripts/check_report_html.py --self-test`", file=sys.stderr)
             return 1
         print("up to date (%d files)" % len(rendered))
     return 0

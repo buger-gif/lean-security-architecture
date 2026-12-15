@@ -9,11 +9,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`scripts/check_report_html.py`: browser-free report guard.** Checks the report
+  template CSS invariants (`.board` must keep `min-width:0`/`min-height:0`/
+  `overflow:hidden`/`display:flex`/`flex-direction:column`, `.board-scroll`
+  `min-height:0`/`overflow:auto`, `.shell` height, `body.caseview` overflow),
+  the `.shell > .board > (.board-head, .board-scroll#board-scroll,
+  .board-foot)` nesting of `reports/*.html`, inline-CSS freshness against the
+  template, and absence of external stylesheets/scripts. `--self-test` mutates
+  the real template (drops `min-height:0`, drops `.board-scroll`) and asserts
+  the checks fail. Wired into `scripts/check.sh` as the `report_html` step and
+  into `scripts/check.sh --case` for rendered case reports.
+- **`scripts/lean_env.py`: shared Lean toolchain resolver.** Reads
+  `lean-toolchain`, then runs `$HOME/.elan/toolchains/<toolchain>/bin/lake`
+  directly instead of trusting the elan shim on `PATH` (the shim can hang;
+  measured 20s timeout vs 0.3s for the binary). Honours `LAKE_BIN`,
+  `LEAN_TOOLCHAIN_BIN`, `LAKE`, `ELAN_HOME`, flags version mismatches, probes
+  with timeouts, and emits actionable hints when nothing is usable.
 - **Per-case HTML report (opt-in).** `scripts/new_case.py` now reserves an empty `html/` directory in every new case (full and `--light`), and `scripts/render_case_report.py --case-dir <case>` renders `<case>/html/index.html` with relative links back to the markdown sources, so one case can be read offline without the repository. The report is only generated after the user asks; `decision.md` stays the single source of truth, and the examples' `reports/` output is byte-identical.
 - 九个示例案例的 HTML 工作台（`reports/`）：`scripts/render_case_report.py` 把 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/ops.md`、`lanes/governance.md` 等编成决策 / 权衡 / 旁路 / 治理 / 证据 / 原文六条阅读路径，GitHub Pages 随 push 发布；`--check` 在 CI 里拦住文档与页面漂移。
 
 ### Changed
 
+- **Lean steps resolve the toolchain instead of requiring `lake` on `PATH`.**
+  `scripts/check.sh`, `check_case.py`, `gen_axiom_audit.py` and
+  `tests/run_negative.py` all go through `scripts/lean_env.py`; builds and
+  axiom audits get explicit timeouts (`LEAN_BUILD_TIMEOUT` default 1800s,
+  `LEAN_AUDIT_TIMEOUT` default 900s, probe 8–15s). `check.sh` gained an
+  explicit `--lean` alias and a three-option hint (install elan / pin
+  `LEAN_TOOLCHAIN_BIN` / `--no-lean`) instead of a bare "lake not found".
+- **`--no-lean` no longer looks like a verified pass.** `check_case.py` prints
+  a `WARN` for the skipped build and, when `lean/` exists, a two-line
+  `WARNING: Lean build skipped (--no-lean): ... NOT compiled` after `OK`;
+  `check.sh --case` warns when it falls back to a static-only case audit.
+- **Case scaffold hints use absolute script paths.** `new_case.py` now prints
+  `python3 <abs>/scripts/check_case.py --case <abs-case> [--lean]` plus the
+  `source "$HOME/.elan/env"` / `LEAN_TOOLCHAIN_BIN` recipe, because relative
+  paths break when run from a case directory.
 - **Single source for theorem-pack data in the catalog.** The entry tables for
   `secarch-core`, the nine theory packs and the six adapter packs in
   `references/theorem-pack-catalog.md` are now generated from each pack's
@@ -37,6 +68,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   merged the trust-root and police-style-governance bullets, folded the
   limitations section into the non-goals paragraph, and reduced the grade
   bullet to a pointer.
+
+### Fixed
+
+- **Report page could not scroll (`.board` overflowed `.shell`).** With
+  `body.caseview { overflow: hidden }`, the grid child `.board` kept its
+  automatic `min-height`, so it grew to the content height (1234px) past
+  `.shell` (1111px) at 2560×1167: the page was clipped by ~123px and
+  `.board-scroll` never received a scrollable height. `.board` now sets
+  `min-height:0` (and `overflow:hidden`, `flex-direction:column` with
+  `.board-head { flex: none }`), so the board is bounded and the inner
+  `.board-scroll` owns scrolling. `reports/*.html` were re-rendered and
+  `check_report_html.py` now guards the invariant.
+- **`assumptions.md` scaffold used placeholder-only `H1/H2/H3`.** The case
+  template now registers six semantic assumptions (`H1 信任根与入口唯一性`,
+  `H2 控制面写入不可伪造`, `H3 覆盖面与分母`, `H4 运行时配置生效态`,
+  `H5 证据时效与采集口径`, `H6 工具链与复现环境`) with matching evidence,
+  invalidation and mapping sections, so new cases start from checkable rows
+  instead of being renamed by hand.
 
 ### Added
 

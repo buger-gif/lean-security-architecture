@@ -656,10 +656,16 @@ def main(argv: list[str] | None = None) -> int:
 
     count = len(CASE_FILES) + (len(LEAN_ARTIFACTS) if args.lean else 0)
     print(f"files: {count}")
+    # 用绝对路径：从 case 目录里用相对路径调脚本会找不到（README/FAQ 已写明），
+    # 这里直接给可直接粘贴的命令。
+    check_case = Path(__file__).resolve().parent / "check_case.py"
     print("next:")
-    print(f"  python3 scripts/check_case.py --case {destination}")
+    print(f"  python3 {shlex.quote(str(check_case))} --case {shlex.quote(str(destination))}")
     if args.lean:
-        print(f"  cd {destination}/lean && lake build")
+        print(f"  python3 {shlex.quote(str(check_case))} --case {shlex.quote(str(destination))} --lean")
+        print('  # Lean: `source "$HOME/.elan/env"` 或 export LEAN_TOOLCHAIN_BIN=<toolchain>/bin')
+        print(f"  # 手动构建：cd {destination}/lean && \\")
+        print('  #   "$LEAN_TOOLCHAIN_BIN/lake" build   # elan shim 可能挂起，优先直连')
     return 0
 
 

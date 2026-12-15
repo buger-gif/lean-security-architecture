@@ -45,8 +45,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
-import shutil
 import subprocess
 import sys
 import unicodedata
@@ -54,6 +54,18 @@ from datetime import date
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# Lean toolchain resolution lives in a sibling script so check_case.py,
+# gen_axiom_audit.py and check.sh all agree on which binary to use (the elan
+# shim can hang; see lean_env.py). Running `python3 /abs/path/scripts/check_case.py`
+# puts this directory on sys.path, so the import works from any cwd.
+try:
+    from lean_env import LeanEnvError, resolve_lean_env
+except ImportError:  # pragma: no cover - only when the checkout is incomplete
+    LeanEnvError = RuntimeError  # type: ignore[assignment,misc]
+
+    def resolve_lean_env(*_args, **_kwargs):  # type: ignore[misc]
+        raise LeanEnvError("scripts/lean_env.py is missing from this checkout")
 SCHEMA_PATH = REPO_ROOT / "assets" / "schemas" / "meta.schema.json"
 
 CASE_REQUIRED_FILES = [
@@ -517,28 +529,43 @@ def _standalone_token(text: str, token: str) -> bool:
     return re.search(rf"(?<![_A-Za-z0-9]){re.escape(token)}(?![_A-Za-z0-9])", text) is not None
 
 
-def _lake_available() -> bool:
-    return shutil.which("lake") is not None
+def _lake_binary(lean_dir: Path | None = None) -> str | None:
+    """Return the resolved lake path, or None when no toolchain is usable."""
+    try:
+        return resolve_lean_env(lean_dir).lake
+    except LeanEnvError:
+        return None
+
+
+def _lean_build_timeout() -> int:
+    try:
+        value = int(os.environ.get("LEAN_BUILD_TIMEOUT", ""))
+    except ValueError:
+        return 900
+    return value if value > 0 else 900
 
 
 def _check_lean_build(case_dir: Path) -> tuple[bool, str]:
     lean_dir = case_dir / "lean"
-    if not _lake_available():
-        return True, "SKIPPED (lake not installed; install via https://leanprover-community.github.io/get_started.html)"
+    try:
+        env = resolve_lean_env(lean_dir)
+    except LeanEnvError as exc:
+        return True, f"SKIPPED (Lean toolchain not found: {exc})"
     try:
         result = subprocess.run(
-            ["lake", "build"],
+            [env.lake, "build"],
             cwd=str(lean_dir),
             capture_output=True,
             text=True,
-            timeout=900,
+            timeout=_lean_build_timeout(),
+            env=env.subprocess_env(),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        return False, f"lake build could not run: {exc}"
+        return False, f"{env.lake} build could not run: {exc}"
     if result.returncode != 0:
         tail = "\n".join((result.stdout + result.stderr).strip().splitlines()[-12:])
         return False, f"lake build failed (exit {result.returncode}):\n{tail}"
-    return True, "lake build passed"
+    return True, f"lake build passed ({env.source})"
 
 
 # --------------------------------------------------------------------------- #
@@ -1043,10 +1070,16 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
             lakefile_text = _read_text(lakefile)
             record("Proof" in lakefile_text, "lean/lakefile.toml defines the Proof target")
         if skip_lean_build:
-            info("lake build skipped (--no-lean)")
+            warn(
+                "lake build skipped (--no-lean): this is a STRUCTURE-ONLY pass; "
+                "lean/Proof.lean was NOT compiled or axiom-audited"
+            )
         else:
             ok, message = _check_lean_build(case_dir)
-            record(ok, message)
+            if message.startswith("SKIPPED"):
+                warn(message + " — the Lean proof was NOT compiled")
+            else:
+                record(ok, message)
 
     return failures == 0, lines
 
@@ -1060,20 +1093,37 @@ def main(argv: list[str] | None = None) -> int:
                         help="do not build lean/ even when it exists")
     args = parser.parse_args(argv)
 
-    if args.lean and not _lake_available():
+    if args.lean and args.no_lean:
+        print("ERROR: --lean and --no-lean are mutually exclusive", file=sys.stderr)
+        return 2
+
+    case_dir = Path(args.case).expanduser().resolve()
+    lean_project = (case_dir / "lean").is_dir()
+
+    if args.lean and _lake_binary(case_dir / "lean") is None:
         print(
-            "ERROR: --lean requires the Lean toolchain, but `lake` was not found on PATH.\n"
+            "ERROR: --lean requires the Lean toolchain, but no usable "
+            "lean/lake was found.\n"
             "  install elan (https://github.com/leanprover/elan):\n"
-            "    curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y\n"
+            "    curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y\n"
+            "    source \"$HOME/.elan/env\"\n"
+            "  or pin the real toolchain (the elan shim may hang):\n"
+            "    export LEAN_TOOLCHAIN_BIN=\"$HOME/.elan/toolchains/<toolchain>/bin\"\n"
             "  or rerun with --no-lean to skip the Lean build",
             file=sys.stderr,
         )
         return 2
 
-    case_dir = Path(args.case).expanduser().resolve()
     ok, lines = run_checks(case_dir, args.lean, skip_lean_build=args.no_lean)
     print("\n".join(lines))
     if ok:
+        if args.no_lean and lean_project:
+            print(
+                "WARNING: Lean build skipped (--no-lean): this PASS covers the "
+                "file/section contract only.\n"
+                "         lean/Proof.lean was NOT compiled; re-run with --lean "
+                "for a proof-verified pass."
+            )
         print(f"OK: check_case {case_dir.name}")
         return 0
     print(f"FAILED: check_case {case_dir.name}", file=sys.stderr)

@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -53,6 +54,14 @@ AUDIT_FILE_NAME = "Audit.lean"
 ALLOWED_AXIOMS_FILE = DEFAULT_LEAN_DIR / "allowed-axioms.txt"
 STATEMENTS_LOCK = DEFAULT_LEAN_DIR / "statements.lock"
 LOCK_SCHEMA_VERSION = 1
+
+try:
+    from lean_env import LeanEnvError, resolve_lean_env
+except ImportError:  # pragma: no cover - only when the checkout is incomplete
+    LeanEnvError = RuntimeError  # type: ignore[assignment,misc]
+
+    def resolve_lean_env(*_args, **_kwargs):  # type: ignore[misc]
+        raise LeanEnvError("scripts/lean_env.py is missing from this checkout")
 
 #: 除 Audit.lean / 临时审计文件外，参与扫描的目录（任意层级）。
 EXCLUDED_DIR_NAMES = {".lake", ".git", "__pycache__", "node_modules", ".venv"}
@@ -361,7 +370,23 @@ def load_allowed_axioms() -> list[str]:
 # --------------------------------------------------------------------------- #
 # 构建与输出解析
 # --------------------------------------------------------------------------- #
-def _run(command: list[str], cwd: Path, timeout: int = 300) -> subprocess.CompletedProcess[str]:
+def _timeout_env(name: str, default: int) -> int:
+    try:
+        value = int(os.environ.get(name, ""))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def _lean_env(lean_dir: Path):
+    try:
+        return resolve_lean_env(lean_dir)
+    except LeanEnvError as exc:
+        raise EnvironmentError(str(exc)) from exc
+
+
+def _run(command: list[str], cwd: Path, timeout: int = 300,
+         env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
             command,
@@ -372,6 +397,7 @@ def _run(command: list[str], cwd: Path, timeout: int = 300) -> subprocess.Comple
             encoding="utf-8",
             errors="replace",
             timeout=timeout,
+            env=env,
         )
     except FileNotFoundError as exc:
         raise EnvironmentError(f"找不到命令 {command[0]!r}（请安装 Lean 4 / elan）") from exc
@@ -382,7 +408,10 @@ def _run(command: list[str], cwd: Path, timeout: int = 300) -> subprocess.Comple
 
 
 def _build_project(lean_dir: Path) -> None:
-    result = _run(["lake", "build"], cwd=lean_dir)
+    env = _lean_env(lean_dir)
+    result = _run([env.lake, "build"], cwd=lean_dir,
+                  timeout=_timeout_env("LEAN_BUILD_TIMEOUT", 900),
+                  env=env.subprocess_env())
     if result.returncode != 0:
         raise AuditError(
             f"lake build 失败（{_display(lean_dir)}）：\n{_tail(result.stdout)}"
@@ -397,7 +426,10 @@ def _tail(text: str, limit: int = 40) -> str:
 
 
 def _run_audit_file(lean_dir: Path, audit_name: str) -> str:
-    result = _run(["lake", "env", "lean", audit_name], cwd=lean_dir)
+    env = _lean_env(lean_dir)
+    result = _run([env.lake, "env", "lean", audit_name], cwd=lean_dir,
+                  timeout=_timeout_env("LEAN_AUDIT_TIMEOUT", 600),
+                  env=env.subprocess_env())
     output = result.stdout or ""
     if result.returncode != 0:
         raise AuditError(
