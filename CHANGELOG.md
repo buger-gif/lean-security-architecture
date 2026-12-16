@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`scripts/check_proposal.py`: 对话级方案的选型门禁。** 用户直接要“出方案”时没有 case 目录，`check_case.py` 管不到；该脚本在回答文本上检查 W1/W3 的最小契约：≥3 个机制不同候选（含 O0 基线）、硬约束先于评分、≥3 个比较维度、明确推荐 + ≥2 个落选原因、翻转条件、残余风险。`--self-test` 用单候选/缺翻转/缺残余风险三个变异断言能抓到；接进 `scripts/check.sh` 的 `proposal` 步骤。SKILL 新增「方案模式」默认动作（先发散再收敛、升格 case 的判据、反模式），workflows 新增 §2.0 对话级最小路径。
+- **`tests/fixtures/proposal/` + `tests/run_proposal_tests.py`: 门禁快照。** 7 个真实形态样例（中文表、英文表、无外框表各 1 个；单候选、缺硬约束、缺翻转条件、缺残余风险各 1 个）在文件头用 `<!-- expect: pass|fail[: reason] -->` 声明期望；runner 断言退出码 **且** 失败原因对得上，避免“因为别的原因失败也算通过”。同时给检查器补两处真实形态：接受无外框的 GFM 表（`a | b` 也是合法行），并在判定前剥掉 HTML 注释（注释是给机器看的，不该满足任何条款）。接进 `scripts/check.sh` 的 `proposal_fixtures` 步骤。
 - **`scripts/check_report_html.py`: browser-free report guard.** Checks the report
   template CSS invariants (`.board` must keep `min-width:0`/`min-height:0`/
   `overflow:hidden`/`display:flex`/`flex-direction:column`, `.board-scroll`

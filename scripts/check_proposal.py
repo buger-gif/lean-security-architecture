@@ -81,7 +81,25 @@ def _clean_cell(cell: str) -> str:
 
 
 def _table_rows(lines: list[str]) -> list[str]:
-    return [line for line in lines if TABLE_ROW_RE.match(line)]
+    """Rows of a Markdown table, with or without the optional outer pipes.
+
+    GFM does not require leading/trailing pipes (``a | b`` is a valid row),
+    and chat-level proposals often drop them; accepting both avoids rejecting
+    a well-formed comparison just because it is not boxed.
+    """
+    rows = []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if TABLE_ROW_RE.match(line):
+            rows.append(line)
+            continue
+        if stripped.startswith(("#", ">", "-", "*", "```", "<!--")):
+            continue
+        if stripped.count("|") >= 2:
+            rows.append(line)
+    return rows
 
 
 def _first_cell(row: str) -> str:
@@ -112,6 +130,9 @@ def candidate_keys(text: str) -> set[str]:
 
 def failures_for(text: str) -> tuple[list[str], dict[str, int]]:
     """Return contract violations plus a few counts for the PASS line."""
+    # HTML comments are invisible to the reader, so they must not satisfy a
+    # clause (e.g. a fixture header that names the reason it expects to miss).
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
     failures: list[str] = []
     keys = candidate_keys(text)
     rows = _table_rows(text.splitlines())

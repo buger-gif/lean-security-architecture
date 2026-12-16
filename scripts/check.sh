@@ -408,6 +408,12 @@ _step_proposal() {
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_proposal.py --self-test )
 }
 
+# 正面/反面快照：fixture 头声明期望，失败原因也必须对得上，防止
+# “因为别的原因失败也算通过”。
+_step_proposal_fixtures() {
+  ( cd "$REPO_ROOT" && "$PYTHON" tests/run_proposal_tests.py )
+}
+
 _step_axiom_audit() {
   if [ "$NO_LEAN" -eq 1 ]; then
     ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check --static-only )
@@ -806,6 +812,7 @@ run_step paths "absolute-path/secret scan" _step_path_scan
 run_step report_budgets "python3 scripts/report_metrics.py --budget (templates + examples)" _step_report_budgets
 run_step report_html "render_case_report.py --check + check_report_html.py --self-test" _step_report_html
 run_step proposal "check_proposal.py --self-test (对话级选型契约)" _step_proposal
+run_step proposal_fixtures "tests/run_proposal_tests.py (正面/反面样例快照)" _step_proposal_fixtures
 if [ "$NO_LEAN" -eq 1 ]; then
   run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check --static-only" _step_axiom_audit
 else
