@@ -114,10 +114,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.8.1.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.9.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.8.1.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.9.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
