@@ -402,6 +402,12 @@ _step_report_html() {
     ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --self-test )
 }
 
+# 对话级方案（不建 case 的“出个方案”）的选型契约：≥3 候选含 O0、硬约束、
+# 矩阵、推荐+落选理由、翻转条件、残余风险。--self-test 防守卫腐烂。
+_step_proposal() {
+  ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_proposal.py --self-test )
+}
+
 _step_axiom_audit() {
   if [ "$NO_LEAN" -eq 1 ]; then
     ( cd "$REPO_ROOT" && "$PYTHON" scripts/gen_axiom_audit.py --check --static-only )
@@ -799,6 +805,7 @@ run_step catalog "python3 scripts/gen_pack_catalog.py (catalog entries match pac
 run_step paths "absolute-path/secret scan" _step_path_scan
 run_step report_budgets "python3 scripts/report_metrics.py --budget (templates + examples)" _step_report_budgets
 run_step report_html "render_case_report.py --check + check_report_html.py --self-test" _step_report_html
+run_step proposal "check_proposal.py --self-test (对话级选型契约)" _step_proposal
 if [ "$NO_LEAN" -eq 1 ]; then
   run_step axiom_audit "python3 scripts/gen_axiom_audit.py --check --static-only" _step_axiom_audit
 else

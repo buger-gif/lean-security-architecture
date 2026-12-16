@@ -219,6 +219,7 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 python3 scripts/render_case_report.py            # 重新渲染 reports/*.html
 python3 scripts/render_case_report.py --check    # 应为 "up to date (N files)"
 python3 scripts/check_report_html.py --self-test # CSS/HTML 结构不变量 + 变异自检
+python3 scripts/check_proposal.py --self-test     # 对话级方案的选型契约（≥3 候选 + O0 + 落选 + 翻转 + 残余风险）
 ```
 
 `check_report_html.py` 检查的是本轮踩到的真实回归：`body.caseview{overflow:hidden}` 下，grid 子项没有 `min-height:0` 会把 `.board` 撑到超过 `.shell`（实测 1234px > 1111px，2560×1167 视口被裁掉约 123px、`.board-scroll` 拿不到滚动高度）。它校验 `.board` 的 `min-width/min-height/overflow/display/flex-direction`、`.board-scroll` 的 `min-height/overflow`、`.shell` 的高度，以及页面里 `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` 的嵌套和内联 CSS 是否与模板一致；`--self-test` 会故意删掉 `min-height:0` / `board-scroll` 并断言检查能抓到，防止守卫腐烂。

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`scripts/check_proposal.py`: 对话级方案的选型门禁。** 用户直接要“出方案”时没有 case 目录，`check_case.py` 管不到；该脚本在回答文本上检查 W1/W3 的最小契约：≥3 个机制不同候选（含 O0 基线）、硬约束先于评分、≥3 个比较维度、明确推荐 + ≥2 个落选原因、翻转条件、残余风险。`--self-test` 用单候选/缺翻转/缺残余风险三个变异断言能抓到；接进 `scripts/check.sh` 的 `proposal` 步骤。SKILL 新增「方案模式」默认动作（先发散再收敛、升格 case 的判据、反模式），workflows 新增 §2.0 对话级最小路径。
 - **`scripts/check_report_html.py`: browser-free report guard.** Checks the report
   template CSS invariants (`.board` must keep `min-width:0`/`min-height:0`/
   `overflow:hidden`/`display:flex`/`flex-direction:column`, `.board-scroll`
@@ -30,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **“出方案”不再默认单方案。** 用户说“出个方案/设计/选型”时，skill 先给 ≥3 个机制不同的候选与选型决策，再给推荐；缺决策问题/硬约束/决策人时一次最多问 3 个问题并用默认假设推进。对话级产物是五段（决策问题/硬约束 → 候选表 → 矩阵 → 推荐与落选 → 翻转条件与残余风险），不可逆或要签字时再升格成完整 case。
 - **Lean steps resolve the toolchain instead of requiring `lake` on `PATH`.**
   `scripts/check.sh`, `check_case.py`, `gen_axiom_audit.py` and
   `tests/run_negative.py` all go through `scripts/lean_env.py`; builds and

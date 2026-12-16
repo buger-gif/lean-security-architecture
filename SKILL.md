@@ -5,7 +5,7 @@ license: MIT
 metadata:
   version: "0.8.1"
   repository: https://github.com/buger-gif/lean-security-architecture
-  keywords: "security architecture, lean4, threat model, architecture decision record, proof obligations, formal verification, theorem pack, 安全架构评审, 方案选型, 证明书, 假设账本, 定理包"
+  keywords: "security architecture, lean4, threat model, architecture decision record, proof obligations, formal verification, theorem pack, 安全架构评审, 方案选型, 多方案比较, 选型决策, 证明书, 假设账本, 定理包"
 ---
 
 # Lean Security Architecture
@@ -50,6 +50,7 @@ metadata:
 | V1–V5 验证线、独立性、合并与仲裁 | [references/lanes.md](references/lanes.md) §1（独立性），按线读 §2–§6，合并 §7 |
 | 五项义务、证据等级 E0–E3、模型边界、反例、报告标准 | [references/method.md](references/method.md) §4、§5、§6、§12、§13 |
 | 决策页写法（含九条硬规则） | [references/method.md](references/method.md) §15；模板 [assets/templates/case/decision.md](assets/templates/case/decision.md) |
+| 用户要“出方案”/选型比较（对话级，不建 case） | [references/workflows.md](references/workflows.md) §2.0 与 W1/W3；[references/decision-matrix-template.md](references/decision-matrix-template.md)；`python3 scripts/check_proposal.py --file <answer.md>` |
 | 评审报告的三种 HTML 形态（驾驶舱 / 档案 / 工作台） | [assets/templates/report/README.md](assets/templates/report/README.md) |
 | 14 节证明书 | [references/certificate-template.md](references/certificate-template.md)（先看「评审退回条件」） |
 | 评审清单 + 16 个门禁提问卡 | [references/review-checklist.md](references/review-checklist.md) §0 |
@@ -83,6 +84,24 @@ metadata:
 **收尾一问**：`decision.md` 定稿、`check.sh --case` 通过后，问用户一句「要不要生成 HTML 报告？」——默认不生成、不重复追问；同意才跑上表最后一行，报告落在 `<case>/html/index.html`（单文件、离线可开，链接指回源 md）。
 
 没装 Lean？用 `--no-lean` 只做结构校验；没有可复用机器检查定理时最高只能到未验证档。轻量 case（Type2）引用仓库已有 Lean 定理/证据可到理论档（仍不得 `proved`、不得声称实现级验证通过）。
+
+## 方案模式：先发散，再收敛（用户要“出方案”时的默认动作）
+
+用户说“出个方案 / 帮我设计 / 怎么防 / 选型 / 改架构”时，**默认进入方案模式**：不要问“要不要多给几个选项”，也不要直接交一个方案；至少给候选集、比较与选型决策。
+
+**最少可交付集**（对话里就够，不强制建 18 个文件）：
+
+1. **候选 ≥3 且机制不同**：O0 现状/不做（必填）、O1 最小改动、O2 目标架构；确有第四种机制再上 O3。三个只是同一方案的大小档/版本档/预算档不算三个机制。
+2. **硬约束先筛**：交付窗口、合规、预算、不可用风险任一 fail 直接淘汰，不允许用高分补偿；阈值必须有来源（排期/合同/制度），不能现场发明。
+3. **加权比较**：安全强度 30% / 残余风险 20% / 成本 20% / 交付时间 15% / 可逆性 15%；每格 `分数 [来源]`，无来源按 1 分；再做支配性检查与权重 ±10% 敏感性（翻转就写“权重敏感”）。
+4. **选型决策**：推荐 1 个 + 每个落选者的淘汰阶段与原因（硬约束 / 支配性 / 分数）+ 翻转条件（哪个指标变化会改选、谁观察）+ 残余风险与接受人。不要写“综合考虑”。
+5. **自检**：`python3 scripts/check_proposal.py --file <answer.md>`（或 `--stdin`）；不过就回 W1 补候选或回 W3 补比较，别把单方案发出去。
+
+**主动性边界**：缺决策问题、硬约束、决策人时，一次最多问 3 个问题，并给“默认假设 + 该假设下的结论”继续推进；不要空转等确认。缺可验证阈值时给区间与翻转点，别用形容词。
+
+**什么时候升格成 case**：决策不可逆（Type1）、要签字/对外、要复用 Lean 定理或覆盖表、用户要存档时，走 W0–W5 建 case；否则对话级方案就是交付物。升格时把候选、矩阵、决策与翻转条件原样搬进 `options/`、`decision-matrix.md`、`adr.md`。
+
+**反模式**（出现即回 W1/W3）：只给一个方案；三份同构方案只换数字；只列优点不比牺牲；O0 稻草人；推荐理由“综合考虑”；没有翻转条件；把平局说成唯一最优（平局要写“取决于哪个权重”与选择条件）。
 
 ## 适用 / 不适用
 
