@@ -309,6 +309,26 @@ body.caseview { overflow: hidden; }
 .doc-h { font-size: 12.5px; margin: 18px 0 7px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--navy); letter-spacing: 0.01em; }
 .doc-h:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
 .doc-h + p, .doc-h + ul, .doc-h + ol, .doc-h + .tbl-wrap { margin-top: 6px; }
+
+/* 先看这一页（人话版）：决策页首屏第一块，先人话后模型/评分。 */
+.blk.first-look {
+  background: linear-gradient(180deg, #fffdf6 0%, #fffefa 70%);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+  padding: 24px 26px 22px;
+}
+.blk.first-look .blk-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.blk.first-look .blk-head h2 { font-size: 22px; letter-spacing: 0.01em; color: var(--navy); }
+.blk.first-look .blk-body h3 {
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: 14px; margin: 18px 0 6px; color: var(--navy);
+}
+.blk.first-look .blk-body h3:first-child { margin-top: 0; }
+.blk.first-look .blk-body p { font-size: 14px; line-height: 1.75; color: var(--ink); }
+.blk.first-look .blk-body .tbl { font-size: 13px; }
+.blk.first-look .blk-body .tbl th { font-size: 10.5px; }
+.blk.first-look .blk-body .tbl td { padding: 9px 12px; }
+.blk.first-look .blk-body .tbl-wrap { margin-bottom: 0; }
 .docbody p, .blk-body p { font-size: 13px; color: var(--ink-2); }
 .docbody li, .blk-body li { font-size: 12.5px; line-height: 1.62; color: var(--ink-2); margin: 2px 0; }
 .docbody ul, .blk-body ul, .docbody ol, .blk-body ol { margin: 6px 0 10px; padding-left: 19px; }
@@ -435,7 +455,8 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
   a { color: #111; text-decoration: none; }
   .tbl th { background: #eee; }
   .seal { break-inside: avoid; }
-}</style>
+}
+</style>
 </head>
 <body class="caseview">
 <header class="appbar">
@@ -460,7 +481,7 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
       </div>
     </div>
     <div class="rail-title">阅读路径</div>
-    <button class="rail-item active" data-goto="decision" type="button"><b>决策</b><span>六问、结论条、场景</span></button><button class="rail-item" data-goto="tradeoff" type="button"><b>权衡</b><span>决策矩阵、取舍、敏感性</span></button><button class="rail-item" data-goto="bypass" type="button"><b>旁路</b><span>三道门、滥用路径、反例</span></button><button class="rail-item" data-goto="governance" type="button"><b>治理</b><span>运营线、治理线、退出卡</span></button><button class="rail-item" data-goto="evidence" type="button"><b>证据</b><span>覆盖、缺口、假设、锚点</span></button><button class="rail-item" data-goto="source" type="button"><b>原文</b><span>decision.md 逐节全文</span></button>
+    <button class="rail-item active" data-goto="decision" type="button"><b>决策</b><span>先看这一页、六问、结论条</span></button><button class="rail-item" data-goto="tradeoff" type="button"><b>权衡</b><span>决策矩阵、取舍、敏感性</span></button><button class="rail-item" data-goto="bypass" type="button"><b>旁路</b><span>三道门、滥用路径、反例</span></button><button class="rail-item" data-goto="governance" type="button"><b>治理</b><span>运营线、治理线、退出卡</span></button><button class="rail-item" data-goto="evidence" type="button"><b>证据</b><span>覆盖、缺口、假设、锚点</span></button><button class="rail-item" data-goto="source" type="button"><b>原文</b><span>decision.md 逐节全文</span></button>
     <div class="rail-title">源文件</div>
     <div class="rail-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/decision.md">decision.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/tradeoff.md">tradeoff.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/decision-matrix.md">decision-matrix.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/lanes/ops.md">lanes/ops.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/lanes/governance.md">lanes/governance.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/meta.json">meta.json</a></div>
     <div class="rail-note">结论以 decision.md 为准；本页只做排版，不改写、不补结论。数字来自 meta.json。</div>
@@ -489,7 +510,7 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
     <ul class="deficit"><li><span>V05 2FA/验证码代填路径未建模：模型没有页面输入位，无法证明 OTP 不可代填</span><em>身份与访问团队 · 2027-04-30</em></li><li><span>V11 登录页钓鱼诱导 Agent 输入凭据未建模：钓站在授权域之外</span><em>终端平台团队 · 2027-04-30</em></li><li><span>V12 本地 cookie/profile 文件被读取未建模：文件系统不在模型层</span><em>终端平台团队 · 2027-04-30</em></li><li><span>V13 恶意扩展/插件窃取会话未建模：扩展生态不在模型层</span><em>浏览器安全团队 · 2027-05-31</em></li><li><span>V14 视觉误判/幻觉点击未建模：模型不建模截图与 OCR</span><em>AI 应用团队 · 2027-04-30</em></li><li><span>V15 浏览器/OS 版本漂移导致 domain 限制失效未建模</span><em>浏览器安全团队 · 2027-05-31</em></li><li><span>V16 iframe/新窗口/跨域绕过站点白名单未建模（必测旁路）</span><em>Web 平台团队 · 2027-04-30</em></li><li><span>V17 多步组合绕过未建模（必测旁路）：模型按单动作裁决，无任务级意图链</span><em>AI 应用团队 · 2027-05-31</em></li><li><span>V18 TOCTOU 未建模（必测旁路）：确认参数与执行参数未绑定校验</span><em>浏览器安全团队 · 2027-05-31</em></li><li><span>V19 OOB 批准回放/替换未建模：OobSignal 无 actionDigest/nonce 字段，无法证明批准与动作一一绑定</span><em>身份与访问团队 · 2027-04-30</em></li><li><span>V20 持久化动作（心跳/定时任务/hooks/记忆写入/配置写）未建模：模型只裁决单次动作</span><em>AI 应用团队 · 2027-05-31</em></li><li><span>A1 页面输入不进入目标授权路径（硬依赖，E0）：模型无法证明实现真的把页面输入隔离在 authorize 之外</span><em>AI 应用团队 · 2027-03-31</em></li><li><span>A2 所有高风险动作经 authorize 路径、无旁路调用（硬依赖，E0）</span><em>AI 应用团队 · 2027-03-31</em></li><li><span>A3 OOB 签名密钥不被浏览器侧/页面取得（硬依赖，E0）</span><em>身份与访问团队 · 2027-03-31</em></li><li><span>A4 授权由治理流程下发、Agent 不可自我扩权（硬依赖，E0）</span><em>安全架构 · 2027-03-31</em></li><li><span>A5 会话短时效且绑定使用者、同机进程不可复用（硬依赖，E0）</span><em>身份团队 · 2027-03-31</em></li><li><span>A6 实现层不会把 OOB 超时/错误当作成功（硬依赖，E0）</span><em>AI 应用团队 · 2027-03-31</em></li><li><span>A7 设备身份由可信通道上报、页面不可篡改（硬依赖，E0）</span><em>终端平台团队 · 2027-03-31</em></li><li><span>A11 真实实现的高风险动作先经带外审批、页面确认不触发执行（硬依赖，E0）</span><em>AI 应用团队 · 2027-03-31</em></li><li><span>EV-04 40 条注入样本回放未执行：无样本集、无回放脚本、无报告（E0）</span><em>AI 应用团队 · 2027-03-31</em></li><li><span>EV-05 OOB 独立性未实测：设备身份比对与签名链验证只在模型内（E0）</span><em>身份与访问团队 · 2027-03-31</em></li><li><span>EV-06 遥测五元组还原未演练：15 分钟内还原人-会话-站点-动作-数据只在设计层（E0）</span><em>可观测性团队 · 2027-03-31</em></li><li><span>EV-07 端点实现评审未做：模型与实现的接线一致性无独立证据（E0）</span><em>AI 应用团队 · 2027-03-31</em></li></ul>
     <div class="ins-title">相关文档</div>
     <div class="ins-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/decision.md"><span>decision.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/README.md"><span>README.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/threat-model.md"><span>threat-model.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/assumptions.md"><span>assumptions.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/proof-certificate.md"><span>proof-certificate.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/review.md"><span>review.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/browser-agent-session/meta.json"><span>meta.json</span></a></div>
-    <div class="ins-note">读法：先看「决策」的六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
+    <div class="ins-note">读法：先看「决策」最上面的「先看这一页（人话版）」——产品要做什么、硬约束红线、成立前提；再看六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
   </aside>
 </div>
 <script>

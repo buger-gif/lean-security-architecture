@@ -16,6 +16,7 @@
     ".audit/**",
     "cases/**",
     "CHANGELOG.md",
-    "CODE_OF_CONDUCT.md"
+    "CODE_OF_CONDUCT.md",
+    "tests/fixtures/proposal/pass-no-outer-pipes.md"
   ]
 }

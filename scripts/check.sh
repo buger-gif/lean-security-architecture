@@ -399,7 +399,7 @@ _step_catalog() {
 # （tidy -q -e 对中文 UTF-8 有假阳性，不在这里当验收）。
 _step_report_html() {
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/render_case_report.py --check ) &&
-    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --self-test )
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --legacy-gallery --self-test )
 }
 
 # 对话级方案（不建 case 的“出个方案”）的选型契约：≥3 候选含 O0、硬约束、
@@ -412,6 +412,12 @@ _step_proposal() {
 # “因为别的原因失败也算通过”。
 _step_proposal_fixtures() {
   ( cd "$REPO_ROOT" && "$PYTHON" tests/run_proposal_tests.py )
+}
+
+# 人话先行硬门：正文开头必须有「先看这一页（人话版）」六块（产品需求/威胁/
+# 硬约束红线/成立前提/各选项人话版/推荐结论与强度边界），模板缺项要能拦下。
+_step_first_look() {
+  ( cd "$REPO_ROOT" && "$PYTHON" scripts/first_look.py --self-test )
 }
 
 _step_axiom_audit() {
@@ -811,6 +817,7 @@ run_step catalog "python3 scripts/gen_pack_catalog.py (catalog entries match pac
 run_step paths "absolute-path/secret scan" _step_path_scan
 run_step report_budgets "python3 scripts/report_metrics.py --budget (templates + examples)" _step_report_budgets
 run_step report_html "render_case_report.py --check + check_report_html.py --self-test" _step_report_html
+run_step first_look "first_look.py --self-test (人话先行硬门)" _step_first_look
 run_step proposal "check_proposal.py --self-test (对话级选型契约)" _step_proposal
 run_step proposal_fixtures "tests/run_proposal_tests.py (正面/反面样例快照)" _step_proposal_fixtures
 if [ "$NO_LEAN" -eq 1 ]; then

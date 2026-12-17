@@ -27,6 +27,8 @@ import re
 import sys
 from pathlib import Path
 
+from first_look import first_look_failures, strip_first_look
+
 # Scoring dimensions the decision matrix may use.  Two are not enough for a
 # comparison, so the gate asks for at least three distinct ones.
 DIMENSIONS = {
@@ -133,11 +135,14 @@ def failures_for(text: str) -> tuple[list[str], dict[str, int]]:
     # HTML comments are invisible to the reader, so they must not satisfy a
     # clause (e.g. a fixture header that names the reason it expects to miss).
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
-    failures: list[str] = []
-    keys = candidate_keys(text)
-    rows = _table_rows(text.splitlines())
+    # 人话开头的「先看这一页」是硬门；候选/矩阵/落选/翻转/残余风险仍看正文，
+    # 不让导语里的 O0/O1/O2 和成本表冒充真正的机制对比矩阵。
+    failures: list[str] = first_look_failures(text)
+    body_text = strip_first_look(text)
+    keys = candidate_keys(body_text)
+    rows = _table_rows(body_text.splitlines())
     dims = sorted(name for name, pattern in DIMENSIONS.items()
-                  if re.search(pattern, text, re.IGNORECASE))
+                  if re.search(pattern, body_text, re.IGNORECASE))
 
     counts = {"candidates": len(keys), "rows": len(rows), "dimensions": len(dims)}
 
@@ -166,23 +171,23 @@ def failures_for(text: str) -> tuple[list[str], dict[str, int]]:
             f"only {len(dims)} scoring dimension(s) ({', '.join(dims) or 'none'}): "
             "compare at least 3 of security/residual risk/cost/delivery/reversibility"
         )
-    if not DECISION_RE.search(text):
+    if not DECISION_RE.search(body_text):
         failures.append(
             "no explicit recommendation (推荐/建议采用/首选): the answer must pick "
             "one candidate, not just describe the options"
         )
-    losers = len(LOSER_RE.findall(text))
+    losers = len(LOSER_RE.findall(body_text))
     if losers < 2:
         failures.append(
             f"only {losers} loser reason(s) (落选/淘汰/不选): with 3+ candidates "
             "the two losing ones each need a reason"
         )
-    if not FLIP_RE.search(text):
+    if not FLIP_RE.search(body_text):
         failures.append(
             "no flip conditions (翻转条件/改选): state which evidence or metric "
             "change would switch the recommendation"
         )
-    if not RESIDUAL_RE.search(text):
+    if not RESIDUAL_RE.search(body_text):
         failures.append(
             "no residual risk (残余风险/剩余风险): name what the chosen option "
             "still leaves open and who accepts it"
@@ -191,6 +196,38 @@ def failures_for(text: str) -> tuple[list[str], dict[str, int]]:
 
 
 GOOD_SAMPLE = """# 统一入口方案选型
+
+## 先看这一页（人话版）
+
+### 产品要做什么（需求来源）
+把三个公网入口收敛成一个统一入口，让员工只走一个受控入口访问内部系统。来源：PRD《统一入口改造》2027 版。
+
+### 为什么需要安全方案（一句话威胁）
+三个入口各自为政，攻击者可以从没人看管的老入口直接绕进内网，偷走业务数据。
+
+### 必须满足的硬约束/红线（不过即淘汰）
+| 编号 | 硬约束/红线 | 来源 |
+|---|---|---|
+| HC1 | 2027-03 前必须上线，不能停服 | 立项书 §2 |
+| HC2 | 预算 ≤ 300 万且满足等保三级 | 合规评估 |
+
+### 方案成立的前提条件（缺了会怎样）
+| 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
+|---|---|---|---|
+| A1 | 三个旧入口能按时下线 | 旧入口仍可绕过统一入口，方案作废 | 待验证：下线排期未确认 |
+| A2 | O1 存量策略可复用 | 改造成本翻倍，方案退回重评 | 假设分：成本尚未报价 |
+
+### 各选项一句人话版
+| 选项 | 一句话做法 | 一句话代价 |
+|---|---|---|
+| O0 现状 | 什么都不做，三个入口继续暴露 | 红线不过，直接淘汰 |
+| O1 最小改动 | 在现有网关上补策略 | 入口仍分散，旁路收不干净 |
+| O2 目标架构 | 重建统一入口并默认拒绝 | 投入最大，旁路最少 |
+
+### 推荐结论与结论强度边界
+推荐 O2：O0 过不了红线，O1 收敛不了旁路。结论强度：模型级推演，未实机验证，不能当作已上线验收。
+
+## 1. 方案对比与结论
 
 决策问题：把 3 个网关收敛成 1 个，2027-03 前上线；硬约束：预算 ≤ 300 万、等保三级、不停机。
 
@@ -208,6 +245,36 @@ GOOD_SAMPLE = """# 统一入口方案选型
 
 BAD_SINGLE = """# 方案
 
+## 先看这一页（人话版）
+
+### 产品要做什么（需求来源）
+把三个公网入口收敛成一个统一入口。来源：PRD《统一入口改造》。
+
+### 为什么需要安全方案（一句话威胁）
+老入口没人看管，攻击者可以绕过统一入口偷走业务数据。
+
+### 必须满足的硬约束/红线（不过即淘汰）
+| 编号 | 硬约束/红线 | 来源 |
+|---|---|---|
+| HC1 | 预算 ≤ 300 万 | 立项书 §2 |
+
+### 方案成立的前提条件（缺了会怎样）
+| 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
+|---|---|---|---|
+| A1 | 工期 20 周 | 延期则方案作废 | 待验证：排期未确认 |
+
+### 各选项一句人话版
+| 选项 | 一句话做法 | 一句话代价 |
+|---|---|---|
+| O0 现状 | 什么都不做 | 风险继续敞口 |
+| O1 只补日志 | 只加审计日志 | 挡不住绕过 |
+| O2 重建统一入口 | 统一入口并默认拒绝 | 成本最高 |
+
+### 推荐结论与结论强度边界
+推荐 O2。结论强度：模型级，未实机验证。
+
+## 1. 不完整方案
+
 推荐 O2 目标架构：重建统一入口。硬约束满足。
 | 项 | 值 |
 |---|---|
@@ -222,10 +289,20 @@ BAD_NO_FLIP = GOOD_SAMPLE.replace(
 
 
 def self_test() -> int:
+    missing_first_look = GOOD_SAMPLE.replace("## 先看这一页（人话版）", "## 0. 摘要", 1).split("## 1. 方案对比与结论")[0] + "## 1. 方案对比与结论" + GOOD_SAMPLE.split("## 1. 方案对比与结论")[1]
+    missing_premise = GOOD_SAMPLE.replace(
+        "### 方案成立的前提条件（缺了会怎样）\n", "### 其他说明\n", 1
+    )
+    missing_plain_options = GOOD_SAMPLE.replace(
+        "### 各选项一句人话版\n", "### 其他说明\n", 1
+    )
     checks: list[tuple[str, str, bool]] = [
         ("good proposal", GOOD_SAMPLE, True),
         ("single candidate rejected", BAD_SINGLE, False),
         ("missing flip/residual rejected", BAD_NO_FLIP, False),
+        ("missing first-look rejected", missing_first_look, False),
+        ("missing premises rejected", missing_premise, False),
+        ("missing plain options rejected", missing_plain_options, False),
     ]
     failed = 0
     for label, text, expect_pass in checks:
@@ -240,7 +317,8 @@ def self_test() -> int:
     if failed:
         print(f"self-test: FAILED ({failed}/{len(checks)} cases)", file=sys.stderr)
         return 1
-    print(f"self-test: OK ({len(checks)} cases: single candidate, missing flip, missing residual were detected)")
+    print(f"self-test: OK ({len(checks)} cases: single candidate, missing flip, missing residual, "
+          "missing first-look/premises/plain options were detected)")
     return 0
 
 

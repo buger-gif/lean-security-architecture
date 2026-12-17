@@ -123,11 +123,11 @@ cp -R lean-security-architecture .claude/skills/
 Archive install (no git history in the skill directory):
 
 ```bash
-# Download lean-security-architecture-0.9.0.zip and SHA256SUMS from the releases page,
+# Download lean-security-architecture-0.10.0.zip and SHA256SUMS from the releases page,
 # verify the checksum, then unpack it into your host's skills directory.
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.9.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.10.0.zip -d ~/.dsh/skills/
 ```
 
 Upgrade: re-run the install command for the new version (remove the old directory
@@ -225,10 +225,14 @@ The report CSS is inlined into every rendered page, so **any CSS change makes al
 ```bash
 python3 scripts/render_case_report.py            # re-render reports/*.html
 python3 scripts/render_case_report.py --check    # expect "up to date (N files)"
-python3 scripts/check_report_html.py --self-test # CSS/HTML structural invariants + mutation guard
+python3 scripts/check_report_html.py --legacy-gallery --self-test # CSS/HTML invariants + first-look gate self-test; legacy gallery exemption
 ```
 
-`check_report_html.py` guards a real regression: with `body.caseview{overflow:hidden}`, a grid child without `min-height:0` lets `.board` grow past `.shell` (measured 1234px > 1111px at 2560×1167, clipping ~123px and leaving `.board-scroll` with no scrollable height). It checks `.board` (`min-width`/`min-height`/`overflow`/`display`/`flex-direction`), `.board-scroll` (`min-height`/`overflow`), `.shell` height, the `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` nesting, and that the inline `<style>` matches the template. `--self-test` removes `min-height:0` / the `board-scroll` block and asserts the checks fail, so the guard cannot rot silently.
+`check_report_html.py` guards two classes of failure. First, a real layout regression: with `body.caseview{overflow:hidden}`, a grid child without `min-height:0` lets `.board` grow past `.shell` (measured 1234px > 1111px at 2560×1167, clipping ~123px and leaving `.board-scroll` with no scrollable height). It checks `.board` (`min-width`/`min-height`/`overflow`/`display`/`flex-direction`), `.board-scroll` (`min-height`/`overflow`), `.shell` height, the `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` nesting, and that the inline `<style>` matches the template. Second, the plain-language-first gate: by default the decision page (`#panel-decision`) must open with one `.first-look` block containing the six blocks (product + requirement source, one-sentence threat, hard constraints + sources, premises + failure consequences, plain-language option summaries, recommendation + conclusion-strength boundary). The checker converts the rendered `.first-look` h3 sections and table rows back to Markdown and reuses the same per-section rules as `first_look.py` (headings alone do not count as content; header-only tables do not count as data rows). `--case-dir` and `--report` are always strict; `--legacy-gallery` only exempts the historical `reports/*.html` gallery rendered before this gate existed. `--self-test` removes `min-height:0` / the `board-scroll` block and drops `.first-look` from a real report, asserting the checks fail so the guard cannot rot silently.
+
+Markdown-to-HTML generation is built in: `python3 scripts/render_case_report.py --case-dir <case>` reads `<case>/decision.md` and renders `## 先看这一页（人话版）` (also accepts `## 0 先看这一页…` variants) as the first `.first-look` block in `#panel-decision`, ahead of the six-question cards; other sections whose title contains `解决` still go to the decision panel, and remaining details go to the source/appendix page. No custom build script is needed.
+
+Full skill docs and checklists are in Chinese (`README.md`, `SKILL.md`, `references/`); this English README is kept for the installer/developer quickstart.
 
 Do not use `tidy -q -e` as the acceptance gate: it reports many bogus `invalid character code` errors on UTF-8 Chinese. Use `render_case_report.py --check` + `check_report_html.py`, or record tidy's known false positives separately instead of failing CI on them.
 
@@ -395,7 +399,7 @@ done
 
 ## Versioning and compatibility
 
-- **Version 0.8.1** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
+- **Version 0.10.0** (see [CHANGELOG.md](CHANGELOG.md)). Releases follow Semantic Versioning. The case contract — the 18-file inventory, `meta.json` fields, and the 14-section certificate — is a versioned interface; a breaking change bumps the minor version before 1.0 and is listed in the changelog.
 - **Theorem pack format v1.3** (Lean-native): a pack declares compatibility in its `formatVersion`; 1.x only makes backward-compatible extensions (new fields with defaults, new enum values), and a breaking change bumps 2.0 with migration notes. The 20 packs carry independent pack versions (currently 0.1.0); cite the pack version, not the skill version. See [references/theorem-pack-format.md](references/theorem-pack-format.md).
 - **Lean** is pinned to `leanprover/lean4:v4.36.0` in `assets/lean/lean-toolchain`; generated cases copy the same pin.
 - **Python** scripts use the standard library and target Python 3.9+; CI runs them on Python 3.9 (Ubuntu 22.04) and 3.12 (ubuntu-latest).

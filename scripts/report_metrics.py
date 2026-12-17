@@ -7,14 +7,17 @@ Usage:
 What we measure (visible text; HTML comments are stripped):
     lines, visible chars, CJK chars (reading cost proxy), level-2 headings,
     table rows, mermaid diagrams / nodes / edges, links with anchors,
-    first-screen cost (for decision.md: title + TLDR section 0; for other
-    files: visible text before the first "## " heading; non-blank lines + CJK
-    count), section-0 cost for a certificate (text between "## 0" and the next
-    "## " heading), longest paragraph, sentences over 60 chars.
+    first-screen cost (for new decision.md with 「先看这一页（人话版）」:
+    everything before the first numbered detail section ``## 1`` — title,
+    human-first six blocks and TLDR; legacy reports without that section keep
+    the old title + §0 scope; for other files: visible text before the first
+    "## " heading; non-blank lines + CJK count), section-0 cost for a
+    certificate (text between "## 0" and the next "## " heading), longest
+    paragraph, sentences over 60 chars.
 
 Budget profiles (--budget):
-    decision.md          first screen <= 15 lines and <= 300 CJK (light: 200);
-                         whole file <= 1500 CJK (light: 900); at least 1 mermaid diagram;
+    decision.md          first screen <= 40 lines and <= 750 CJK (light: 650);
+                         whole file <= 2000 CJK (light: 1000); at least 1 mermaid diagram;
                          zero bare ID codes outside parentheses on the first
                          screen (human language first: "最小改造方案（O1）").
     proof-certificate.md section 0 <= 25 lines and <= 400 CJK;
@@ -72,11 +75,11 @@ BARE_CODE_RE = re.compile(
 PAREN_RE = re.compile(r"[（(][^）)]*[）)]")
 
 # (limit, direction): "max" = must not exceed; "min" = must reach.
-DECISION_BUDGET = {"first_screen_lines": (15, "max"), "first_screen_cjk": (300, "max"),
-                   "cjk": (1500, "max"), "mermaid": (1, "min"),
+DECISION_BUDGET = {"first_screen_lines": (40, "max"), "first_screen_cjk": (750, "max"),
+                   "cjk": (2000, "max"), "mermaid": (1, "min"),
                    "first_screen_bare_codes": (0, "max")}
-LIGHT_DECISION_BUDGET = {"first_screen_lines": (15, "max"), "first_screen_cjk": (200, "max"),
-                         "cjk": (900, "max"), "mermaid": (1, "min"),
+LIGHT_DECISION_BUDGET = {"first_screen_lines": (40, "max"), "first_screen_cjk": (650, "max"),
+                         "cjk": (1000, "max"), "mermaid": (1, "min"),
                          "first_screen_bare_codes": (0, "max")}
 CERT_BUDGET = {"section0_lines": (25, "max"), "section0_cjk": (400, "max"),
                "mermaid": (1, "min"), "section0_bare_codes": (0, "max")}
@@ -122,18 +125,35 @@ def _split_before_first_h2(lines: list[str]) -> list[str]:
 
 
 def _first_screen(lines: list[str], kind: str) -> list[str]:
-    """Decision reports: title + TLDR section 0 (up to the second H2).
+    """Decision reports: 「先看这一页（人话版）」 + 30-second TLDR.
 
+    有先看这一页的决策页（新模板/新报告）首屏算到第一个编号细节节 ``## 1``
+    之前：顶部状态句 + 先看这一页六块 + §0/TLDR。旧报告没有先看这一页时
+    保持原口径（标题 + §0，或 light 的首个 H2 之前）。
     Certificates and other docs: visible text before the first H2.
     """
     if kind != "decision":
         return _split_before_first_h2(lines)
-    first_h2 = next((i for i, line in enumerate(lines) if line.lstrip().startswith("## ")), None)
+    headings = [i for i, line in enumerate(lines) if line.lstrip().startswith("## ")]
+    if not headings:
+        return lines
+    first_look_headings = [
+        i for i in headings
+        if re.match(r"^##\s+(?:0\s+|§?\s*0[.、]?\s*)?先看这一页", lines[i].lstrip())
+    ]
+    if first_look_headings:
+        look_idx = headings.index(first_look_headings[0])
+        for i in headings[look_idx + 1:]:
+            if re.match(r"^##\s+1(?:\s|[.、])", lines[i].lstrip()):
+                return lines[:i]
+        # 没有 ## 1 的新式报告：首屏=人话版 + 紧随其后的 TLDR（到下一个 H2 前）
+        return lines[:headings[look_idx + 1]] if look_idx + 1 < len(headings) else lines
+    first_h2 = headings[0]
     has_section0 = first_h2 is not None and re.match(r"^##\s+0\b", lines[first_h2].lstrip())
     if not has_section0:
         # light decision cards have no "## 0": the first screen is the TLDR
         # block before the first section.
-        return lines if first_h2 is None else lines[:first_h2]
+        return lines[:first_h2]
     out: list[str] = []
     seen_h2 = False
     for line in lines:

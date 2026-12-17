@@ -309,6 +309,26 @@ body.caseview { overflow: hidden; }
 .doc-h { font-size: 12.5px; margin: 18px 0 7px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--navy); letter-spacing: 0.01em; }
 .doc-h:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
 .doc-h + p, .doc-h + ul, .doc-h + ol, .doc-h + .tbl-wrap { margin-top: 6px; }
+
+/* 先看这一页（人话版）：决策页首屏第一块，先人话后模型/评分。 */
+.blk.first-look {
+  background: linear-gradient(180deg, #fffdf6 0%, #fffefa 70%);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+  padding: 24px 26px 22px;
+}
+.blk.first-look .blk-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.blk.first-look .blk-head h2 { font-size: 22px; letter-spacing: 0.01em; color: var(--navy); }
+.blk.first-look .blk-body h3 {
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: 14px; margin: 18px 0 6px; color: var(--navy);
+}
+.blk.first-look .blk-body h3:first-child { margin-top: 0; }
+.blk.first-look .blk-body p { font-size: 14px; line-height: 1.75; color: var(--ink); }
+.blk.first-look .blk-body .tbl { font-size: 13px; }
+.blk.first-look .blk-body .tbl th { font-size: 10.5px; }
+.blk.first-look .blk-body .tbl td { padding: 9px 12px; }
+.blk.first-look .blk-body .tbl-wrap { margin-bottom: 0; }
 .docbody p, .blk-body p { font-size: 13px; color: var(--ink-2); }
 .docbody li, .blk-body li { font-size: 12.5px; line-height: 1.62; color: var(--ink-2); margin: 2px 0; }
 .docbody ul, .blk-body ul, .docbody ol, .blk-body ol { margin: 6px 0 10px; padding-left: 19px; }
@@ -435,7 +455,8 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
   a { color: #111; text-decoration: none; }
   .tbl th { background: #eee; }
   .seal { break-inside: avoid; }
-}</style>
+}
+</style>
 </head>
 <body>
 <header class="topbar">

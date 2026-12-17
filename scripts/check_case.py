@@ -66,6 +66,7 @@ except ImportError:  # pragma: no cover - only when the checkout is incomplete
 
     def resolve_lean_env(*_args, **_kwargs):  # type: ignore[misc]
         raise LeanEnvError("scripts/lean_env.py is missing from this checkout")
+from first_look import first_look_failures
 SCHEMA_PATH = REPO_ROOT / "assets" / "schemas" / "meta.schema.json"
 
 CASE_REQUIRED_FILES = [
@@ -912,6 +913,12 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
 
     # --- decision page -----------------------------------------------------
     if decision_path.is_file():
+        first_look_problems = first_look_failures(decision_text)
+        record(not first_look_problems,
+               "decision.md has 人话先行『先看这一页』六块：产品需求+来源 / 一句话威胁 / "
+               "硬约束红线+来源 / 成立前提+不成立会怎样 / 各选项人话版 / 推荐结论+强度边界"
+               + (f"; {len(first_look_problems)} missing: " + "；".join(first_look_problems[:3])
+                  if first_look_problems else ""))
         if light_mode:
             _check_light_decision(decision_text, meta, record, info)
         else:

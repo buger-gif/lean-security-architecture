@@ -309,6 +309,26 @@ body.caseview { overflow: hidden; }
 .doc-h { font-size: 12.5px; margin: 18px 0 7px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--navy); letter-spacing: 0.01em; }
 .doc-h:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
 .doc-h + p, .doc-h + ul, .doc-h + ol, .doc-h + .tbl-wrap { margin-top: 6px; }
+
+/* 先看这一页（人话版）：决策页首屏第一块，先人话后模型/评分。 */
+.blk.first-look {
+  background: linear-gradient(180deg, #fffdf6 0%, #fffefa 70%);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+  padding: 24px 26px 22px;
+}
+.blk.first-look .blk-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.blk.first-look .blk-head h2 { font-size: 22px; letter-spacing: 0.01em; color: var(--navy); }
+.blk.first-look .blk-body h3 {
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: 14px; margin: 18px 0 6px; color: var(--navy);
+}
+.blk.first-look .blk-body h3:first-child { margin-top: 0; }
+.blk.first-look .blk-body p { font-size: 14px; line-height: 1.75; color: var(--ink); }
+.blk.first-look .blk-body .tbl { font-size: 13px; }
+.blk.first-look .blk-body .tbl th { font-size: 10.5px; }
+.blk.first-look .blk-body .tbl td { padding: 9px 12px; }
+.blk.first-look .blk-body .tbl-wrap { margin-bottom: 0; }
 .docbody p, .blk-body p { font-size: 13px; color: var(--ink-2); }
 .docbody li, .blk-body li { font-size: 12.5px; line-height: 1.62; color: var(--ink-2); margin: 2px 0; }
 .docbody ul, .blk-body ul, .docbody ol, .blk-body ol { margin: 6px 0 10px; padding-left: 19px; }
@@ -435,7 +455,8 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
   a { color: #111; text-decoration: none; }
   .tbl th { background: #eee; }
   .seal { break-inside: avoid; }
-}</style>
+}
+</style>
 </head>
 <body class="caseview">
 <header class="appbar">
@@ -460,7 +481,7 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
       </div>
     </div>
     <div class="rail-title">阅读路径</div>
-    <button class="rail-item active" data-goto="decision" type="button"><b>决策</b><span>六问、结论条、场景</span></button><button class="rail-item" data-goto="tradeoff" type="button"><b>权衡</b><span>决策矩阵、取舍、敏感性</span></button><button class="rail-item" data-goto="bypass" type="button"><b>旁路</b><span>三道门、滥用路径、反例</span></button><button class="rail-item" data-goto="governance" type="button"><b>治理</b><span>运营线、治理线、退出卡</span></button><button class="rail-item" data-goto="evidence" type="button"><b>证据</b><span>覆盖、缺口、假设、锚点</span></button><button class="rail-item" data-goto="source" type="button"><b>原文</b><span>decision.md 逐节全文</span></button>
+    <button class="rail-item active" data-goto="decision" type="button"><b>决策</b><span>先看这一页、六问、结论条</span></button><button class="rail-item" data-goto="tradeoff" type="button"><b>权衡</b><span>决策矩阵、取舍、敏感性</span></button><button class="rail-item" data-goto="bypass" type="button"><b>旁路</b><span>三道门、滥用路径、反例</span></button><button class="rail-item" data-goto="governance" type="button"><b>治理</b><span>运营线、治理线、退出卡</span></button><button class="rail-item" data-goto="evidence" type="button"><b>证据</b><span>覆盖、缺口、假设、锚点</span></button><button class="rail-item" data-goto="source" type="button"><b>原文</b><span>decision.md 逐节全文</span></button>
     <div class="rail-title">源文件</div>
     <div class="rail-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md">decision.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/tradeoff.md">tradeoff.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision-matrix.md">decision-matrix.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/lanes/ops.md">lanes/ops.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/lanes/governance.md">lanes/governance.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/meta.json">meta.json</a></div>
     <div class="rail-note">结论以 decision.md 为准；本页只做排版，不改写、不补结论。数字来自 meta.json。</div>
@@ -489,7 +510,7 @@ blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; 
     <ul class="deficit"><li><span>A-01：Hub 按 sub 签发 token 且 aud 绑定真实接收方的证据缺失（设计走读，无配置 hash/代码路径/评审记录）</span><em>AI 平台负责人 · 2027-03-31</em></li><li><span>A-02：各 Server 是否校验 aud 并拒绝不匹配，仅抽样阅读参考实现，未逐家核查</span><em>各 Server Owner · 2027-03-31</em></li><li><span>A-03：grant 目录四眼变更与 subject→grant 可审计性未落地</span><em>安全运营负责人 · 2027-03-31</em></li><li><span>A-04：Server 是否拒绝 delegated = true 未逐家核查</span><em>各 Server Owner · 2027-03-31</em></li><li><span>A-05：工具目录版本快照与 diff 机制未建立</span><em>平台团队负责人 · 2027-03-31</em></li><li><span>A-06：确认流程不可代批与抽检机制未落地</span><em>各业务线负责人 · 2027-03-31</em></li><li><span>A-07：调用日志保留 ≥180 天与可回溯性仅部分核查</span><em>安全运营负责人 · 2027-03-31</em></li><li><span>A-08：第三方 Server 上架评审政策未执行</span><em>采购负责人 · 2027-03-31</em></li><li><span>D-09：净收益未测量（无真实流量下的拒绝率、误拦率与延迟数据）</span><em>安全架构负责人 · 2027-03-31</em></li></ul>
     <div class="ins-title">相关文档</div>
     <div class="ins-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md"><span>decision.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/README.md"><span>README.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/threat-model.md"><span>threat-model.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/assumptions.md"><span>assumptions.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/proof-certificate.md"><span>proof-certificate.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/review.md"><span>review.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/meta.json"><span>meta.json</span></a></div>
-    <div class="ins-note">读法：先看「决策」的六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
+    <div class="ins-note">读法：先看「决策」最上面的「先看这一页（人话版）」——产品要做什么、硬约束红线、成立前提；再看六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
   </aside>
 </div>
 <script>

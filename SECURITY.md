@@ -11,8 +11,8 @@ as strong as the assumptions recorded in the generated proof certificates.
 
 | Version | Supported          |
 |---------|--------------------|
-| 0.6.x   | Yes (current)      |
-| < 0.6   | No                 |
+| 0.10.x  | Yes (current)      |
+| < 0.10  | No                 |
 
 ## Reporting a vulnerability
 

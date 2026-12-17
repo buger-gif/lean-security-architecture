@@ -114,10 +114,10 @@ cp -R lean-security-architecture .claude/skills/
 归档包安装（skill 目录里不带 git 历史）：
 
 ```bash
-# 从 releases 页下载 lean-security-architecture-0.9.0.zip 与 SHA256SUMS 并校验
+# 从 releases 页下载 lean-security-architecture-0.10.0.zip 与 SHA256SUMS 并校验
 shasum -a 256 -c SHA256SUMS
 mkdir -p ~/.dsh/skills
-unzip -q lean-security-architecture-0.9.0.zip -d ~/.dsh/skills/
+unzip -q lean-security-architecture-0.10.0.zip -d ~/.dsh/skills/
 ```
 
 升级：按新版本重跑安装命令（先删旧目录，或让 `cp -R` 合并后删掉不再需要的旧文件），
@@ -186,6 +186,7 @@ cd lean-security-architecture
 python3 scripts/new_case.py --id svc-mesh-pilot --title "Service mesh pilot" --owner architecture --out ./cases --light
 ./scripts/check.sh --case cases/svc-mesh-pilot --no-lean
 python3 scripts/report_metrics.py cases/svc-mesh-pilot/decision.md --budget   # 首屏/全文注意力预算（含裸编号、信任根与不可解项处置检查）
+python3 scripts/first_look.py --file cases/svc-mesh-pilot/decision.md          # 人话先行硬门：先看这一页六块齐全且在细节之前
 
 # 2) 需要对抗验证时再升级完整契约（18 文件；加 Lean 为 22 文件）
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
@@ -205,8 +206,8 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 预期行为：
 
-- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验只检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，不得声称实现级验证通过（有可复用定理/证据支撑最多到理论档）。
-- 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题。退出码 0 表示通过。
+- 第 1 步打印 `created .../cases/svc-mesh-pilot` 与 `files: 2`（`meta.json` + `decision.md`；`meta.light=true`、`reversibility=type2`、`lean_proof=null`），其校验只检查轻量契约。light case 的 `claim_status` 只能是 `conditional`/`unknown`，不得声称实现级验证通过（有可复用定理/证据支撑最多到理论档）。模板 `decision.md` 自带 `## 先看这一页（人话版）`：产品需求+来源、一句话威胁、硬约束红线+来源、成立前提+失效后果（缺数据标假设分）、各选项一句人话版、推荐结论+强度边界；删除/只留占位/六块不全/排到模型或评分之后，`check_case.py` 与 `first_look.py` 都会拦下。替换示例文字为真实内容后才能交付。
+- 第 2 步打印 `files: 18`，校验报告含文件清单、`meta.json` 字段与枚举、残留占位符、证明书 14 节标题；完整契约的 `decision.md` 同样必须通过首屏人话硬门。退出码 0 表示通过。
 - 第 3 步校验 skill frontmatter、相对链接、模板与仓库结构；Lean 相关步骤跳过并给出安装提示。
 
 没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（可到理论最高档）；没有任何可复用定理时最高只能到未验证档。light case 同样遵守此上限。
@@ -218,10 +219,15 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 ```bash
 python3 scripts/render_case_report.py            # 重新渲染 reports/*.html
 python3 scripts/render_case_report.py --check    # 应为 "up to date (N files)"
-python3 scripts/check_report_html.py --self-test # CSS/HTML 结构不变量 + 变异自检
-python3 scripts/check_proposal.py --self-test     # 对话级方案的选型契约（≥3 候选 + O0 + 落选 + 翻转 + 残余风险）
+python3 scripts/check_report_html.py --legacy-gallery --self-test # CSS/HTML 结构不变量 + 人话首屏缺失变异自检；历史 gallery 豁免人话门
+python3 scripts/first_look.py --self-test        # 人话先行硬门自检（20 个 Markdown/HTML 缺项、空表、缺强度与错序变异）
+python3 scripts/check_proposal.py --self-test     # 对话级方案的选型契约（≥3 候选 + O0 + 落选 + 翻转 + 残余风险 + 人话前置）
 python3 tests/run_proposal_tests.py               # 正面/反面样例快照（失败原因也必须对得上）
 ```
+
+从 Markdown 到 HTML 不再需要手写拆分脚本：`python3 scripts/render_case_report.py --case-dir <case>` 会读 `<case>/decision.md` 并把 **`## 先看这一页（人话版）`**（也认 `## 0 先看这一页…` 等变体）作为决策页第一块 `.first-look` 渲染在 `#panel-decision` 最上方、六问卡片之前；其余标题含「解决」的 section 仍进决策页，其它细节进原文/附录页，不再“全文只进原文页”。验证：`python3 scripts/check_report_html.py --case-dir <case>`（默认严格，`--report` 同样严格）。
+
+人话首屏门（`check_report_html.py` 默认开启）：`html/index.html` 决策面板必须恰好有一个 `.first-look`、它是 `#panel-decision` 的第一个内容块；校验时把渲染后的 `.first-look` 的 h3 段落与表格行还原成 Markdown，复用 `first_look.py` 的同一套六块规则逐段检查（产品需求/来源、一句话威胁、逐条硬约束+来源、逐条成立前提+失效后果/假设分、至少 3 个选项人话版、推荐结论正文+强度边界；小标题本身不算内容，表头不算数据行）。`--self-test` 会拿真实报告删掉 `.first-look` 断言严格检查能抓到；`first_look.py --self-test` 另有空结论正文、只有表头等变异。历史 `reports/*.html` 九份示例是改造前产物（无 `.first-look`），只有无参数/`--legacy-gallery` 的 gallery 校验豁免；任何 `--report`、`--case-dir` 都不豁免。重建这些旧样例不会自动生成人话版内容（原 decision.md 没有），需要分别回填。
 
 `check_report_html.py` 检查的是本轮踩到的真实回归：`body.caseview{overflow:hidden}` 下，grid 子项没有 `min-height:0` 会把 `.board` 撑到超过 `.shell`（实测 1234px > 1111px，2560×1167 视口被裁掉约 123px、`.board-scroll` 拿不到滚动高度）。它校验 `.board` 的 `min-width/min-height/overflow/display/flex-direction`、`.board-scroll` 的 `min-height/overflow`、`.shell` 的高度，以及页面里 `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` 的嵌套和内联 CSS 是否与模板一致；`--self-test` 会故意删掉 `min-height:0` / `board-scroll` 并断言检查能抓到，防止守卫腐烂。
 
@@ -401,7 +407,7 @@ done
 
 ## 版本与兼容性
 
-- **版本 0.8.1**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
+- **版本 0.10.0**（见 [CHANGELOG.md](CHANGELOG.md)）。发布遵循语义化版本。case 契约——18 个文件清单、`meta.json` 字段、14 节证明书——是有版本的接口；1.0 之前破坏性变更升 minor 版本并写入 CHANGELOG。
 - **定理包格式 v1.3**（Lean 原生）：包内 `formatVersion` 声明兼容性；1.x 只做向后兼容扩展（加带默认值的字段/枚举值），破坏性变更升 2.0 并给迁移说明。20 个包各自带独立包版本（当前 0.1.0），引用时以包自身版本为准。格式见 [references/theorem-pack-format.md](references/theorem-pack-format.md)。
 - **Lean** 固定在 `assets/lean/lean-toolchain` 的 `leanprover/lean4:v4.36.0`；生成的 case 复制同一固定版本。
 - **Python** 脚本只用标准库，目标 Python 3.9+；CI 分别在 Python 3.9（Ubuntu 22.04）与 3.12（ubuntu-latest）上运行。

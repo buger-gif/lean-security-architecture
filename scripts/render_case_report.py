@@ -29,6 +29,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+try:
+    from first_look import is_first_look_heading
+except ImportError:  # pragma: no cover - only when the checkout is incomplete
+    def is_first_look_heading(title: str) -> bool:
+        return False
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
 REPORTS = REPO_ROOT / "reports"
@@ -464,9 +470,18 @@ def parse_decision(text: str):
             machine["未覆盖"] = m.group(1).replace(" ", "")
 
     tldr_items = []
+    first_look = []
     kept_sections = []
+    source_sections = []
     for name, body in body_sections:
         label = name.strip()
+        if is_first_look_heading(label):
+            # 人话前置节不进旧决策/权衡正则（避免被「解决」「方案」误抓），
+            # 但必须保留在原文页，并在决策页首屏单独渲染。
+            section = ("", label, body)
+            first_look.append(section)
+            source_sections.append(section)
+            continue
         numbered = re.match(r"^(\d+)[.、\s]*(.*)$", label)
         number = numbered.group(1) if numbered else ""
         heading = numbered.group(2).strip() if numbered else label
@@ -489,7 +504,9 @@ def parse_decision(text: str):
                     if b.strip().startswith("- "):
                         tldr_items.extend(parse_kv_text(b.strip()[2:]))
             continue
-        kept_sections.append((number, heading, body))
+        section = (number, heading, body)
+        kept_sections.append(section)
+        source_sections.append(section)
 
     fields = {}
     header_meta = {}
@@ -536,6 +553,8 @@ def parse_decision(text: str):
         "order": order,
         "extras": extras,
         "sections": kept_sections,
+        "first_look": first_look,
+        "source_sections": source_sections,
     }
 
 
@@ -624,14 +643,14 @@ def parse_markdown_file(path):
     return h1, [(title, body) for title, body in sections if any(b.strip() for b in body)]
 
 
-def section_html(section, base: LinkBase) -> str:
+def section_html(section, base: LinkBase, extra_class: str = "") -> str:
     number, heading, body = section
     no = ('<span class="sec-no">%s</span>' % html.escape(number)) if number else ""
     return (
-        '<section class="blk"><div class="blk-head"><div>'
+        '<section class="blk%s"><div class="blk-head"><div>'
         '<span class="kicker">decision.md</span><h2 class="sec-head">%s%s</h2></div></div>'
         '<div class="blk-body">%s</div></section>'
-        % (no, html.escape(heading), render_blocks(body, base))
+        % (" " + extra_class if extra_class else "", no, html.escape(heading), render_blocks(body, base))
     )
 
 
@@ -744,7 +763,13 @@ def render_case_page(case, prev_case, next_case, css) -> str:
         '<div class="stat %s">%s</div>' % (cls, body) for body, cls in stats
     )
 
+    first_look_html = "".join(
+        section_html(section, base, extra_class="first-look")
+        for section in parsed.get("first_look", [])
+    )
+
     decision_parts = [
+        first_look_html,
         '<section class="blk"><div class="blk-head"><div><span class="kicker">安全六问</span>'
         '<h2>一页能查到的判断</h2></div><span class="hint">头部 / §0 / meta.json</span></div>'
         + stats_html
@@ -825,7 +850,10 @@ def render_case_page(case, prev_case, next_case, css) -> str:
         doc_block(case_dir / "proof-certificate.md", "证明摘要与锚点", base, pick=r"结论|假设|锚点|覆盖|摘要", limit=4),
     ]
 
-    source_parts = [section_html(section, base) for section in parsed["sections"]]
+    source_parts = [
+        section_html(section, base)
+        for section in parsed.get("source_sections", parsed["sections"])
+    ]
 
     tabs_def = [
         ("decision", "决策", decision_parts),
@@ -859,7 +887,7 @@ def render_case_page(case, prev_case, next_case, css) -> str:
     )
 
     rail_labels = {
-        "decision": "六问、结论条、场景",
+        "decision": "先看这一页、六问、结论条",
         "tradeoff": "决策矩阵、取舍、敏感性",
         "bypass": "三道门、滥用路径、反例",
         "governance": "运营线、治理线、退出卡",
@@ -1009,7 +1037,7 @@ def render_case_page(case, prev_case, next_case, css) -> str:
     <ul class="deficit">{deficit_list}</ul>
     <div class="ins-title">相关文档</div>
     <div class="ins-src">{ins_src}</div>
-    <div class="ins-note">读法：先看「决策」的六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
+    <div class="ins-note">读法：先看「决策」最上面的「先看这一页（人话版）」——产品要做什么、硬约束红线、成立前提；再看六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
   </aside>
 </div>
 <script>
@@ -1257,7 +1285,8 @@ def main(argv=None):
             # 确认 .board/.board-scroll 的结构不变量还在。
             print("out of date: %s" % ", ".join(stale), file=sys.stderr)
             print("re-run without --check to regenerate, then run "
-                  "`python3 scripts/check_report_html.py --self-test`", file=sys.stderr)
+                  "`python3 scripts/check_report_html.py --legacy-gallery --self-test`",
+                  file=sys.stderr)
             return 1
         print("up to date (%d files)" % len(rendered))
     return 0
