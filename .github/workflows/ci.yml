@@ -41,7 +41,7 @@ jobs:
           for case_dir in examples/*/; do
             [ -d "$case_dir/lean" ] || continue
             echo "::group::Lean example: $case_dir"
-            python3 scripts/check_case.py --case "$case_dir" --lean
+            python3 scripts/check_case.py --case "$case_dir" --lean --legacy-decision
             python3 scripts/gen_axiom_audit.py --check --dir "$case_dir/lean"
             echo "::endgroup::"
           done
@@ -95,7 +95,7 @@ jobs:
       - name: Shipped plain-text example case
         run: |
           set -euo pipefail
-          python3 scripts/check_case.py --case examples/k8s-admission
+          python3 scripts/check_case.py --case examples/k8s-admission --legacy-decision
           python3 scripts/coverage.py --check
 
   scaffold:

@@ -229,6 +229,8 @@ python3 tests/run_proposal_tests.py               # 正面/反面样例快照（
 
 人话首屏门（`check_report_html.py` 默认开启）：`html/index.html` 决策面板必须恰好有一个 `.first-look`、它是 `#panel-decision` 的第一个内容块；校验时把渲染后的 `.first-look` 的 h3 段落与表格行还原成 Markdown，复用 `first_look.py` 的同一套六块规则逐段检查（产品需求/来源、一句话威胁、逐条硬约束+来源、逐条成立前提+失效后果/假设分、至少 3 个选项人话版、推荐结论正文+强度边界；小标题本身不算内容，表头不算数据行）。`--self-test` 会拿真实报告删掉 `.first-look` 断言严格检查能抓到；`first_look.py --self-test` 另有空结论正文、只有表头等变异。历史 `reports/*.html` 九份示例是改造前产物（无 `.first-look`），只有无参数/`--legacy-gallery` 的 gallery 校验豁免；任何 `--report`、`--case-dir` 都不豁免。重建这些旧样例不会自动生成人话版内容（原 decision.md 没有），需要分别回填。
 
+`check_case.py` 对新建 full/light case 和 `cases/` 默认强制人话先行门。仓库自带的 `examples/` 是改造前的历史样例（旧版决策页，无 `## 先看这一页（人话版）`，且已纳入报告篇幅预算）：仅当被测目录位于本仓库 `examples/` 下时，可用显式 `--legacy-decision` 跳过该门（`python3 scripts/check_case.py --case examples/k8s-admission --legacy-decision`），CI 也只对这些历史样例传该参数；用于新 case、`cases/` 或仓库外目录会被拒绝（退出码 2），不构成新报告先例，下次复审应回填人话版。
+
 `check_report_html.py` 检查的是本轮踩到的真实回归：`body.caseview{overflow:hidden}` 下，grid 子项没有 `min-height:0` 会把 `.board` 撑到超过 `.shell`（实测 1234px > 1111px，2560×1167 视口被裁掉约 123px、`.board-scroll` 拿不到滚动高度）。它校验 `.board` 的 `min-width/min-height/overflow/display/flex-direction`、`.board-scroll` 的 `min-height/overflow`、`.shell` 的高度，以及页面里 `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` 的嵌套和内联 CSS 是否与模板一致；`--self-test` 会故意删掉 `min-height:0` / `board-scroll` 并断言检查能抓到，防止守卫腐烂。
 
 不要用 `tidy -q -e` 当验收：它对 UTF-8 中文会报大量 `invalid character code` 假阳性。要更严格的 HTML5 解析就用 `render_case_report.py --check` + `check_report_html.py`，或把 tidy 的已知假阳性单独记录（不要混进 CI 失败）。

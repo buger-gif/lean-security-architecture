@@ -123,7 +123,7 @@ metadata:
 - **默认建议，不是强制流水线**：先判断"可逆吗、风险多大、证据够不够"，再决定 light 还是 full、五线跑几条、门到哪；裁剪在 `deficit` / review 留一句理由即可。强校验只服务于对外声称，不按文档数量要求。
 - **不得把未证内容写成"已证明安全"或"可上线"**；`refuted` 不得写成可上线；结论必须与证据匹配。
 - **档位只进内部证据台账**：S 实机验证 / A 理论最高 / B 未验证 / C 排除；不进决策页（判据 [method.md](references/method.md) §1.3，退役理由 §15.1）。
-- **人话先行硬门**：任何安全方案/选型报告（含对话级方案与 HTML 决策页）开头必须先写「先看这一页（人话版）」六块：产品需求与来源、一句话威胁、硬约束红线与来源、成立前提与不成立后果（缺数据标「假设分」）、各选项人话版、推荐结论与强度边界；六块齐且排在模型/Lean/评分之前，自检 `scripts/first_look.py` 不过不得交付。HTML 决策页首屏由 `render_case_report.py` 把这一节渲染为第一个内容块；`check_report_html.py` 会拦缺失或后置（历史 reports/ 画廊用 `--legacy-gallery` 豁免，不算新报告先例）。细则 [method.md](references/method.md) §15.0。
+- **人话先行硬门**：任何安全方案/选型报告（含对话级方案与 HTML 决策页）开头必须先写「先看这一页（人话版）」六块：产品需求与来源、一句话威胁、硬约束红线与来源、成立前提与不成立后果（缺数据标「假设分」）、各选项人话版、推荐结论与强度边界；六块齐且排在模型/Lean/评分之前，自检 `scripts/first_look.py` 不过不得交付。`check_case.py` 对新 case 强制此门；仅仓库 `examples/` 下改造前的历史样例可用显式 `--legacy-decision` 跳过（不得用于新报告或 `cases/`，下次复审应回填）。HTML 决策页首屏由 `render_case_report.py` 把这一节渲染为第一个内容块；`check_report_html.py` 会拦缺失或后置（历史 reports/ 画廊用 `--legacy-gallery` 豁免，不算新报告先例）。细则 [method.md](references/method.md) §15.0。
 - **报告标准**：TLDR/结论层里每个数字都必须配技术短语，点名技术点/攻击面/假设（[method.md](references/method.md) §12，退回条件 22）；首屏必须回答安全六问（[method.md](references/method.md) §13，退回条件 23）；首屏最上方先是上述人话版，再是六问/模型。
 - **证明只管"无权限者被拒"**：授权内滥用、被骗后授权（钓鱼 / 欺诈）、非预期误行为属 F2–F4，只能主张"损失有界 / 可发现 / 可归因 / 可救济"，不得写成"防住"或"不会发生"（[method.md](references/method.md) §17、[governance-assurance.md](references/governance-assurance.md)）。
 - **对外只交付一页决策**：先看这一页（人话版）+ 决策条 + 六问 + 三道门 + 旁路面 + 退出卡 + 条件 + 签字；模板见 [assets/templates/case/decision.md](assets/templates/case/decision.md)，九条硬规则见 [method.md](references/method.md) §15.5.1。

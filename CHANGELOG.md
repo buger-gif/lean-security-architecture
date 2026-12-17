@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **人话先行硬门（真实使用反馈 2026-12-16）：** 安全方案/选型报告的第一屏必须先说大白话——产品要做什么（需求来源 PRD/链接/章节）、一句话威胁、必须满足的硬约束红线（逐条+来源，不过即淘汰、不得高分补偿）、方案成立前提（逐条+失效后果，缺数据标「假设分」+翻转条件）、各选项一句人话版、推荐结论与强度边界（模型级/未实机验证）；之后才放模型、Lean 定理、评分矩阵。新增 `scripts/first_look.py`（正文/`decision.md` 六块齐全、表头不算数据行、结论正文不得拿小标题充数的位置与内容检查，`--self-test` 20 个 Markdown/HTML 变异）；`check_proposal.py` 同样要求对话级回答前置六块；`check_case.py` 对 light/full 的 `decision.md` 都强制此门；`scripts/check.sh` 新增 `first_look` 步骤。
 - **HTML 决策页首屏承载「先看这一页」：** `render_case_report.py` 自动识别 `## 先看这一页（人话版）`（含 `## 0 …` 等变体）并渲染为 `#panel-decision` 第一块 `.first-look`，显示在六问卡片/统计数字之前，不再只收标题含「解决」的 section 或把它丢到原文页；`check_report_html.py` 默认严格校验唯一 `.first-look`、位于决策页首位，并把渲染后的 h3 段落与表格行还原成 Markdown 后复用 `first_look.py` 逐段校验六块（小标题不算内容，仅表头不算数据行；缺失/缺段变异纳入自检）。历史 `reports/*.html` 样例无此节，仅 `--legacy-gallery` 的 gallery 校验豁免；`--report`/`--case-dir` 始终严格。
 - **模板与文档同步：** 完整/轻量 `decision.md` 模板顶部加入六块 `## 先看这一页（人话版）`（带 H5 小游戏示例文字）；`SKILL.md`、`method.md` 新增 §15.0、`workflows.md` W0–W4、`decision-matrix-template.md`、`review-checklist.md`（G4-Q1 首问人话版，红旗新增对应项）、`README.md` 同步流程、门禁与从 Markdown 到 HTML 的用法；`decision-matrix-template.md` 开头直接给六块可填模板。
+- **历史样例显式豁免（仅 `examples/`）：** 仓库自带的九个 `examples/` 决策页是改造前旧口径（无「先看这一页」，且已纳入报告篇幅预算），不伪造回填。`check_case.py` 新增 `--legacy-decision`，只允许对本仓库 `examples/` 下目录使用（其它路径退出码 2），CI 仅对历史样例传该参数；新建 full/light case 与 `cases/` 仍默认强制人话门。`README.md` / `README.en.md` 与 `SKILL.md` 已说明该边界。
 
 ## [0.9.0] - 2026-12-16
 

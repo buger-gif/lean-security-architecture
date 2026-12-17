@@ -230,6 +230,8 @@ python3 scripts/check_report_html.py --legacy-gallery --self-test # CSS/HTML inv
 
 `check_report_html.py` guards two classes of failure. First, a real layout regression: with `body.caseview{overflow:hidden}`, a grid child without `min-height:0` lets `.board` grow past `.shell` (measured 1234px > 1111px at 2560×1167, clipping ~123px and leaving `.board-scroll` with no scrollable height). It checks `.board` (`min-width`/`min-height`/`overflow`/`display`/`flex-direction`), `.board-scroll` (`min-height`/`overflow`), `.shell` height, the `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` nesting, and that the inline `<style>` matches the template. Second, the plain-language-first gate: by default the decision page (`#panel-decision`) must open with one `.first-look` block containing the six blocks (product + requirement source, one-sentence threat, hard constraints + sources, premises + failure consequences, plain-language option summaries, recommendation + conclusion-strength boundary). The checker converts the rendered `.first-look` h3 sections and table rows back to Markdown and reuses the same per-section rules as `first_look.py` (headings alone do not count as content; header-only tables do not count as data rows). `--case-dir` and `--report` are always strict; `--legacy-gallery` only exempts the historical `reports/*.html` gallery rendered before this gate existed. `--self-test` removes `min-height:0` / the `board-scroll` block and drops `.first-look` from a real report, asserting the checks fail so the guard cannot rot silently.
 
+`check_case.py` enforces the plain-language-first gate by default for new full/light cases and `cases/`. The nine shipped cases under `examples/` predate the gate (legacy decision pages without `## 先看这一页（人话版）`, already constrained by the report length budgets): only directories inside this repository's `examples/` may opt out via an explicit `--legacy-decision` (as CI does for those historical samples). Using it on new cases, `cases/`, or directories outside `examples/` exits with code 2; it is not a precedent for new reports and the examples should be backfilled at the next review.
+
 Markdown-to-HTML generation is built in: `python3 scripts/render_case_report.py --case-dir <case>` reads `<case>/decision.md` and renders `## 先看这一页（人话版）` (also accepts `## 0 先看这一页…` variants) as the first `.first-look` block in `#panel-decision`, ahead of the six-question cards; other sections whose title contains `解决` still go to the decision panel, and remaining details go to the source/appendix page. No custom build script is needed.
 
 Full skill docs and checklists are in Chinese (`README.md`, `SKILL.md`, `references/`); this English README is kept for the installer/developer quickstart.
@@ -344,7 +346,7 @@ The certificate conclusion is the theoretical maximum (not verified in deploymen
 A plain-text case in `examples/k8s-admission/` (18 files, no Lean project of its own). The model is `assets/lean/Scenarios/K8sAdmission.lean`; the escape-vector inventory is `assets/vectors/k8s-escape.yaml` (18 vectors, 6 modeled, the rest recorded as out of scope with reasons).
 
 ```bash
-python3 scripts/check_case.py --case examples/k8s-admission
+python3 scripts/check_case.py --case examples/k8s-admission --legacy-decision
 python3 scripts/coverage.py --check            # asserts meta.coverage matches the inventory
 python3 scripts/coverage.py --case examples/k8s-admission   # prints 6/18 and the inventory SHA-256
 ```

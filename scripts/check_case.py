@@ -705,7 +705,8 @@ def _check_light_decision(decision_text: str, meta: dict | None, record, info) -
 # --------------------------------------------------------------------------- #
 
 def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False,
-               expected_name: str | None = None) -> tuple[bool, list[str]]:
+               expected_name: str | None = None,
+               legacy_decision: bool = False) -> tuple[bool, list[str]]:
     lines: list[str] = []
     failures = 0
 
@@ -913,12 +914,16 @@ def run_checks(case_dir: Path, require_lean: bool, skip_lean_build: bool = False
 
     # --- decision page -----------------------------------------------------
     if decision_path.is_file():
-        first_look_problems = first_look_failures(decision_text)
-        record(not first_look_problems,
-               "decision.md has 人话先行『先看这一页』六块：产品需求+来源 / 一句话威胁 / "
-               "硬约束红线+来源 / 成立前提+不成立会怎样 / 各选项人话版 / 推荐结论+强度边界"
-               + (f"; {len(first_look_problems)} missing: " + "；".join(first_look_problems[:3])
-                  if first_look_problems else ""))
+        if legacy_decision:
+            info("legacy example decision: 人话先行 gate skipped (--legacy-decision; "
+                 "historical examples/ only, backfill at next review)")
+        else:
+            first_look_problems = first_look_failures(decision_text)
+            record(not first_look_problems,
+                   "decision.md has 人话先行『先看这一页』六块：产品需求+来源 / 一句话威胁 / "
+                   "硬约束红线+来源 / 成立前提+不成立会怎样 / 各选项人话版 / 推荐结论+强度边界"
+                   + (f"; {len(first_look_problems)} missing: " + "；".join(first_look_problems[:3])
+                      if first_look_problems else ""))
         if light_mode:
             _check_light_decision(decision_text, meta, record, info)
         else:
@@ -1098,6 +1103,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="require the Lean project even if lean/ is absent")
     parser.add_argument("--no-lean", action="store_true",
                         help="do not build lean/ even when it exists")
+    parser.add_argument("--legacy-decision", action="store_true",
+                        help="skip the 人话先行 gate for a historical shipped example under "
+                             "the repository's examples/ directory only; never valid for new "
+                             "cases or cases/")
     args = parser.parse_args(argv)
 
     if args.lean and args.no_lean:
@@ -1105,6 +1114,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     case_dir = Path(args.case).expanduser().resolve()
+    if args.legacy_decision:
+        examples_root = (REPO_ROOT / "examples").resolve()
+        try:
+            case_dir.relative_to(examples_root)
+        except ValueError:
+            print(
+                "ERROR: --legacy-decision is only valid for historical examples under "
+                f"{examples_root}; new cases and cases/ must pass the 人话先行 gate",
+                file=sys.stderr,
+            )
+            return 2
     lean_project = (case_dir / "lean").is_dir()
 
     if args.lean and _lake_binary(case_dir / "lean") is None:
@@ -1121,7 +1141,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    ok, lines = run_checks(case_dir, args.lean, skip_lean_build=args.no_lean)
+    ok, lines = run_checks(case_dir, args.lean, skip_lean_build=args.no_lean,
+                           legacy_decision=args.legacy_decision)
     print("\n".join(lines))
     if ok:
         if args.no_lean and lean_project:
