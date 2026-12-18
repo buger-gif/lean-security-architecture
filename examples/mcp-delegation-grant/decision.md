@@ -1,11 +1,16 @@
 # 决策页：MCP 委托授权边界（pilot）
 
+> **结论状态**：有证据 · **有效至** 2027-03-31 · **未覆盖** 6/10
+> **机器行**：claim_status = conditional · decision = pilot
+
 ## 先看这一页（人话版）
 
 ### 产品要做什么（需求来源）
+
 MCP Hub 让员工经 Agent 调 GitHub/数据库/工单 Server，代访外部 API；Hub 签委托 token、下游校验。本次定授权边界：批最小形态（O1）试点、（O2）不批生产。来源：`decision-brief.md`「问题」「建议动作」、`adr.md`「背景」、`decision.md` §0–§2。
 
 ### 各选项一句人话版
+
 | 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
 |---|---|---|---|---|
 | 现状（O0，原文 A） | 各 Server 直连；长寿命 service token 或转发用户 token；无统一 Hub 签发/per-request 绑定 | 零迁移、集成不动、排障简单 | confused deputy/passthrough 全敞开、无结构性阻断；绕过 <0.5 人日（估算、未实测）；仅纳管 3/6 Server，3 个 stdio 直连（V9） | 淘汰：仅作回滚参照 |
@@ -13,9 +18,11 @@ MCP Hub 让员工经 Agent 调 GitHub/数据库/工单 Server，代访外部 API
 | 目标形态（O2，原文 C） | Hub 按请求签 capability token 绑 sub/aud/scope/depth；Server 校四门（用户绑定/audience/禁转发/能力+深度）；egress 白名单；长任务分段 | 模型全证 10 义务（15 定理）；覆盖 4/10（V1/V4 部分）；（I1/I2/I3）同受判定层约束，补用户绑定/深度/scope 阻断 | 估 5 人月、12 周；需 grant 四眼、工具目录 diff、egress 白名单；签发延迟；净收益未测；（V5–V10）模型外 | 暂缓：D-01–D-09 未闭、治理/实测未就绪，待重审；不批生产 |
 
 ### 为什么需要安全方案（一句话威胁）
+
 token 只带员工身份、不绑委托边界：被诱导 Agent/恶意 Server 致 confused deputy（高权 Server 代低权员工越权）、token passthrough（转发下游）与跨 Server 重放，致数据篡改、工单伪造或凭据外泄。
 
 ### 必须满足的硬约束/红线（不过即淘汰）
+
 | 编号 | 硬约束/红线 | 来源 |
 |---|---|---|
 | G1 | 规范：MCP 2025-06-18 OAuth 2.1 须 audience 绑定、禁 token 转发；TTL ≤15 分钟、aud 校验、egress 进配置基线 | `review.md` G0-Q2（仅规范/配置层，无合同/分级/密钥条文）；`decision-brief.md` 理由2/批准条件 |
@@ -24,6 +31,7 @@ token 只带员工身份、不绑委托边界：被诱导 Agent/恶意 Server �
 | G4 | 停止红线：aud 抽检失败/实测重放成功/grant 目录 2027-03-31 前无四眼变更/红队拒绝率 <90% 或误拦率 >2%/kill switch 失败或超 30 分钟/实测 TTL >15 分钟，任一即停试点并 24 小时内复审 | `decision.md` §6「推翻条件」；`proof-certificate.md` §14 |
 
 ### 方案成立的前提条件（缺了会怎样）
+
 | 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
 |---|---|---|---|
 | A-01 | Hub 按 sub 签 per-request token，aud 绑真实接收方 | 门①②退化为字段自报 | 假设（E0，走读，D-01） |
@@ -34,6 +42,7 @@ token 只带员工身份、不绑委托边界：被诱导 Agent/恶意 Server �
 | D-09 | 真实流量拒绝率/误拦率/延迟、净收益实测 | 未测量：最高 B 档、只能 pilot，不能称正收益 | 待补（未测量，D-09） |
 
 ### 推荐结论与结论强度边界
+
 推荐最小形态（O1）试点（pilot）：字段层补 audience 绑定/拒转发，估 2 人月、4 周，满足（I3）最低可交付版；（O0）不阻断 confused deputy/passthrough；（O2）虽更强但 D-01–D-09 未闭、四眼/工具目录治理未就位、净收益未测，只暂缓、不批生产。结论强度边界：条件性（conditional、pilot、最高 B 档，净收益未测），仅模型级形式化推演（上限 L2），未实机验证；15 定理仅模型内成立，未绑生产代码、无 refinement；不覆盖 Server 权限、参数映射、token 来源；覆盖 4/10（V1/V4 部分建模）、6 条未建模；成本/误拦率为估算，未经真实流量、红队、独立评审/签署，回退/kill switch 未演练。关键前提：A-01–A-08、D-01–D-09 于 2027-03-31 前闭合、条件门禁全关、TTL/egress 白名单进基线；否则自动降 defer、生产冻结，触红线停试点/限时复审。
 
 ## 0 三十秒
@@ -49,9 +58,6 @@ token 只带员工身份、不绑委托边界：被诱导 Agent/恶意 Server �
 | 谁担 | AI 平台负责人（签署未完成 S8）+ 各 Server Owner；限额到期见 §5 |
 | 能不能上 | 只批试点；不满足 §5 条件自动降 defer，生产须重审 |
 | 什么会推翻 | aud 抽检失败、重放成功、目录无四眼变更、拒绝率低于 90% 或误拦率高于 2% |
-
-> **结论状态**：有证据 · **有效至** 2027-03-31 · **未覆盖** 6/10
-> **机器行**：claim_status = conditional · decision = pilot
 
 ## 1 解决谁的问题
 

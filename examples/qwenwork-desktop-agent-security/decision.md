@@ -12,12 +12,15 @@
 ## 先看这一页（人话版）
 
 ### 产品要做什么（需求来源）
+
 评审 QwenWork 三版能否作办公/研发桌面 Agent 安全基座：共用本地客户端，企业版增后台策略、日志、设备绑定、Hooks；须答哪版能上、到何程度、缺何补偿。来源：`decision.md` 头部与 §1；`decision-brief.md`；`adr.md`。
 
 ### 为什么需要安全方案（一句话威胁）
+
 提示注入经网页/文档/工具结果诱导 Agent 读取 `.env`、云凭据或 SSH key，合成不命中危险规则的外发命令；用户切 auto/full 或企业未禁 auto，网络默认开放即可外带密钥，企业仅见 metadata logs，难还原谁读何物、发往何处，或横向移动。
 
 ### 必须满足的硬约束/红线（不过即淘汰）
+
 | 编号 | 硬约束/红线 | 来源 |
 | --- | --- | --- |
 | （HC1） | 门1模式门：默认 `request`，企业可禁 auto/full，旗舰须关 `full_access` | `decision.md` §3 门1、§5；`proof-certificate.md` §13.1 |
@@ -26,6 +29,7 @@
 | （HC4） | 不批：受管设备禁不了改模式/环境变量；gateway 不能强制代理；旗舰不能关 `full_access`；租户拒 AI logs 限 metadata | `decision.md` §5 不批条件 |
 
 ### 方案成立的前提条件（缺了会怎样）
+
 | 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
 | --- | --- | --- | --- |
 | （A-03） | 受管 user 不能改 mode/环境变量/换 app 包 | 切 auto/full 或改 profile → 企业控制失效、退化为本地配置 | 待验证（E1，MDM 基线待确认） |
@@ -36,6 +40,7 @@
 | （A-06） | Hooks 服务可达且配置正确 | 阻断退化 fail-open，前端拦截失效 | 待验证（E1） |
 
 ### 各选项一句人话版
+
 | 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
 | --- | --- | --- | --- | --- |
 | 普通默认（O0） | 仅普通版默认 `request_approval`；QXC 手开；无企业 console、集中 logs、设备绑定 | 零部署；逐步审批＋敏感/删除保护挡误操作 | 可切 auto/full，企业禁不了；auto 读 workspace 外发，不可见、不可归因 | 不推荐：仅低敏个人，不防注入外发，非企业基座 |
@@ -43,6 +48,7 @@
 | 旗舰版＋gateway/VM（O2） | 旗舰配 custom 命令/敏感规则、强制 QXC、可信 device、Hooks、AI logs；外加受管 device、强制出口 gateway，高敏叠 VM/云电脑 | 唯一可 custom 禁外发/禁读某路径；判定可前移；device binding、AI logs、Hooks 助治理归因 | 押 client 完整：profile unsigned、Hooks/review fail-open；AI logs 仅 metadata、延迟≤1h；需 gateway/VM 补偿；pilot 6人周＋gateway 2人周＋VM 2人周 | ✅ 推荐：有条件采用——仅中敏基座，须受管 device＋强制出口 gateway＋endpoint 补偿；高敏加 VM/cloud PC、allowlist/DLP |
 
 ### 推荐结论与结论强度边界
+
 推荐目标形态（O2，旗舰版＋custom 规则＋Hooks＋gateway/VM）：唯一可 custom 禁外发/禁读某路径，判定可前移，并补 device binding、AI logs、Hooks；但执行面未离主机，仅中敏“有条件采用”基座，须叠受管 device、强制出口 gateway、endpoint 补偿；标准版（O1）仅一般办公，普通版（O0）仅低敏个人。结论强度边界：`conditional / go-with-controls` 模型内结论，仅 A 档理论最高档、非 S，未实机验证；16 条义务编译通过，未部署实测；覆盖 14/18、未覆盖 4/18，`measured=false`，非阻断率/全覆盖；信任根：受管 device 不可改写、出口 gateway 强制、旗舰关 `full_access`、auto-review/敏感检测有效，任一失效即降为标准版/普通版强度；残余仍在：敏感漏报、Hooks/review fail-open、AI logs 仅 metadata 延迟1h、MCP/GUI/浏览器绕过；不构成上线安全验收结论。
 
 ## 1 解决谁的问题

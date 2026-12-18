@@ -12,12 +12,15 @@
 ## 先看这一页（人话版）
 
 ### 产品要做什么（需求来源）
+
 评审 WorkBuddy 两版能否作企业 Agent runtime 基座：普通版仅本地 config、内核 sandbox、本地规则/audit；企业版增 server managed 配置、cloud runtime 检测、central audit。定：企业版受管设备有条件上？普通版留企业生产？各缺何补偿？来源：`decision-brief.md` §0–§1；`adr.md`；`decision.md` §1。
 
 ### 为什么需要安全方案（一句话威胁）
+
 web/文档/工具结果里的 prompt 注入可诱导 Agent 读取 workspace 凭据（SSH/云/仓库 key/token）或宿主文件外发；凭据外泄可横向移动至生产/代码库；FullAccess 自动批准、规则门失效，未强制 network 可直连绕过，local audit 可清空，企业难挡、难归因。
 
 ### 必须满足的硬约束/红线（不过即淘汰）
+
 | 编号 | 硬约束/红线 | 来源 |
 | --- | --- | --- |
 | （HC1） | 终端 user 非可信 admin；受管 device 须 MDM baseline | `decision-brief.md` §2 约束（1） |
@@ -27,6 +30,7 @@ web/文档/工具结果里的 prompt 注入可诱导 Agent 读取 workspace 凭�
 | （HC5） | 不批：受管 device 禁不了改 CLI env/app 包；gateway 不能强制 proxy；租户未开 central audit/丢失率不可测 | `decision.md` §5 不批条件 |
 
 ### 方案成立的前提条件（缺了会怎样）
+
 | 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
 | --- | --- | --- | --- |
 | （A-02） | 企业版托管通道可信，client 托管值不被本地改写 | → 托管锁/检测增量失效，企业版退回普通版强度 | 待验证（E1 code级，未实机验证） |
@@ -35,6 +39,7 @@ web/文档/工具结果里的 prompt 注入可诱导 Agent 读取 workspace 凭�
 | （A-03、A-05） | 检测 endpoint/central audit 可达，租户 token 有效、audit 容量足 | 检测 fail-open 致动作照常执行、audit 丢失 → 只余 gateway/对账 fallback、归因缺口 | 待验证（E1，丢失率未测） |
 
 ### 各选项一句人话版
+
 | 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
 | --- | --- | --- | --- | --- |
 | 普通默认（O0） | 仅普通版默认：macOS sandbox、本地 file/command 规则、approval 门、本地 hash audit；无 server 托管/云检测/central audit | sandbox 开挡误操作级宿主写删；零新增组件/云依赖，data 面最小 | 无 visibility/归因；可关 sandbox/切 FullAccess 致规则门退化；未强制 network 可直连外发，local audit 可清空 | 不推荐：仅个人/低敏，非企业生产 |
@@ -42,6 +47,7 @@ web/文档/工具结果里的 prompt 注入可诱导 Agent 读取 workspace 凭�
 | 目标形态（O2） | 企业版 managed 配置锁 sandbox/规则/敏感检测；runtime 检测覆盖 prompt/toolCall/toolResult；central audit export；叠 MDM baseline、强制 gateway、EDR、高危岗 VM/cloud PC | managed policy 覆盖本地 edit；命中可 reject/审批、未登录 fail-closed；central audit 归因，多策略锁/场景检测/归因 | detection/audit endpoint 故障致 fail-open；tool params/file content 上 cloud 需合规 review；audit best-effort 可能丢失；client 完整单点，改 env 致 managed/detection 同失效；pilot 约6人周，detection 有效性无样本 | ✅ 推荐：有条件采用——仅作 managed device 企业 Agent runtime 基座（go-with-controls）；须 MDM baseline、强制 gateway、audit 对账、VM/EDR 补偿；pilot 一租户 |
 
 ### 推荐结论与结论强度边界
+
 推荐（O2，managed 配置＋runtime detection＋audit＋补偿）：企业版作 managed-device Agent runtime 基座，有条件采用。较普通默认（O0），多策略锁/runtime detection/central 归因，收回本地关闭权；较普通版＋gateway/EDR（O1），多 Agent 内 pre-block 与追责依据，不只 egress 可见。但押 client integrity、managed 通道可信、detection/audit 可用；普通版限个人/低敏，非企业生产。结论强度边界：`conditional / go-with-controls`，A 档证据、非 S、仅 model-level、未实机验证；仅建模 13/19 threat vectors、6/19 未覆盖，`measured=false`，不能宣称阻断率/全覆盖；关键前提：受管用户无 admin、MDM baseline 可行、托管通道可信、detection 对 prompt 注入/凭据外发有效、endpoint 可达；任一失效（如 env 篡改使 lock/detection 同失效、断网 fail-open）即降普通版强度或回退 gateway 阻断；detection 无独立样本（n=5、k=0）、audit 丢失率未测、tool params/file content 上 cloud；本页属机制级结论，非渗透测试/代码审计/上线验收。
 
 ## 1 解决谁的问题

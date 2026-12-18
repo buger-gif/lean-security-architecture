@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **新报告机器门：** `first_look.py`/`check_proposal.py` 要求选项对比按做法、收益、代价风险、推荐四要素呈现并校验推荐与强度边界；`check_report_html.py` 以新布局不变量替换旧工作台断言，并新增 Hero 数据来源、可交互 chips/速览、独立结论框、逐行同源的选项卡片、阅读顺序、推荐高亮、内联脚本与旧模板回归自检；移除 `--legacy-gallery` 豁免。
 - **自动交付行为回归：** 新增 `tests/run_report_delivery_tests.py`（并接入 `check.sh` 的 `report_delivery_tests` 步骤）：用临时 light 案例验证缺失 HTML 自动生成、过期 HTML 自动刷新、渲染失败使整次门禁非零退出；测试不修改工作树。
 
+### Fixed
+
+- **CI 回归修复：** 六份公开示例的人话先行区块补齐 Markdown 标题/表格空行；`mcp-delegation-grant` 的结论状态与机器行前移到标题下方，继续通过自适应保证的顶块校验；full 模板的选项占位符改用全角括号，新建 plain case 的占位表与推荐结论不再被 HTML 清洗误判为空，`new_case.py` → `check_case.py` 脚手架冒烟恢复通过。
+
 ## [0.10.0] - 2026-12-17
 
 ### Added
