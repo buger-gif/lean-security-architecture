@@ -1104,9 +1104,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-lean", action="store_true",
                         help="do not build lean/ even when it exists")
     parser.add_argument("--legacy-decision", action="store_true",
-                        help="skip the 人话先行 gate for a historical shipped example under "
-                             "the repository's examples/ directory only; never valid for new "
-                             "cases or cases/")
+                        help="legacy audit-only escape hatch: skip the 人话先行 gate only for an "
+                             "example under this repository's examples/ directory; never valid "
+                             "for new cases, cases/, or deliverable reports (all shipped "
+                             "examples are backfilled; delivery paths do not use this flag)")
     args = parser.parse_args(argv)
 
     if args.lean and args.no_lean:

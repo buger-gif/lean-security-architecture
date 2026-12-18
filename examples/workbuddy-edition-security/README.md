@@ -2,7 +2,7 @@
 
 本示例对 WorkBuddy 桌面 Agent 5.12.3 的两套安全设计做 model-level 评审：普通版（单机沙箱）与企业版（托管策略 + 云端运行时检测 + 中央审计），回答"能否作为企业 Agent 基座、各自边界在哪"。
 
-**HTML 工作台**：[reports/workbuddy-edition-security.html](../../reports/workbuddy-edition-security.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
+**HTML 决策报告**：[reports/workbuddy-edition-security.html](../../reports/workbuddy-edition-security.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 来源与声明
 

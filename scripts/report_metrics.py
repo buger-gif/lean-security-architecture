@@ -16,10 +16,15 @@ What we measure (visible text; HTML comments are stripped):
     paragraph, sentences over 60 chars.
 
 Budget profiles (--budget):
-    decision.md          first screen <= 40 lines and <= 750 CJK (light: 650);
-                         whole file <= 2000 CJK (light: 1000); at least 1 mermaid diagram;
+    decision.md          first screen <= 50 lines and <= 1300 CJK (light: 40 / 650);
+                         whole file <= 2500 CJK (light: 1000); at least 1 mermaid diagram;
                          zero bare ID codes outside parentheses on the first
                          screen (human language first: "最小改造方案（O1）").
+                         The full first-look preface (six human blocks) is now
+                         mandatory before details; the standard budget leaves
+                         room for it plus the TLDR while staying bounded
+                         (roughly <= 1000 CJK for the preface itself). A light
+                         report still has the stricter 40-line / 650-CJK cap.
     proof-certificate.md section 0 <= 25 lines and <= 400 CJK;
                          at least 1 mermaid diagram;
                          zero bare ID codes outside parentheses in section 0.
@@ -75,8 +80,8 @@ BARE_CODE_RE = re.compile(
 PAREN_RE = re.compile(r"[（(][^）)]*[）)]")
 
 # (limit, direction): "max" = must not exceed; "min" = must reach.
-DECISION_BUDGET = {"first_screen_lines": (40, "max"), "first_screen_cjk": (750, "max"),
-                   "cjk": (2000, "max"), "mermaid": (1, "min"),
+DECISION_BUDGET = {"first_screen_lines": (50, "max"), "first_screen_cjk": (1300, "max"),
+                   "cjk": (2500, "max"), "mermaid": (1, "min"),
                    "first_screen_bare_codes": (0, "max")}
 LIGHT_DECISION_BUDGET = {"first_screen_lines": (40, "max"), "first_screen_cjk": (650, "max"),
                          "cjk": (1000, "max"), "mermaid": (1, "min"),

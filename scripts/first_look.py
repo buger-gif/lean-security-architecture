@@ -8,8 +8,10 @@
   * 为什么需要安全方案（一句话威胁）；
   * 必须满足的硬约束 / 红线（逐条 + 来源；先过红线再比分数）；
   * 方案成立的前提条件 / 关键假设（逐条 + 不成立会怎样 + 缺数据处标注假设分）；
-  * 各选项一句人话版（至少 3 个选项）；
-  * 推荐结论与结论强度边界（模型级 / 未实机验证）。
+  * 各选项一句人话版（至少 3 个选项），逐项写清做法、收益、代价/风险、
+    是否推荐；表格必须带「选项 / 做法 / 收益 / 代价/风险 / 推荐」五列；
+  * 推荐结论与结论强度边界（模型级 / 未实机验证）；结论里第一个 O 编号
+    必须与推荐列里唯一标为「推荐」的选项一致。
 
 这个门禁只检查结构与关键词是否在场，不替人判断内容是否真实、诚实；
 内容质量仍由评审人负责。
@@ -61,6 +63,26 @@ O_ID_RE = re.compile(r"(?<![A-Za-z0-9])(O[0-9])(?![A-Za-z0-9])")
 CN_OPTION_RE = re.compile(r"(?:方案|选项)\s*([一二三四五六七八九十0-9])")
 SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
+# 结构化对比表：五列各司其职，推荐行由「推荐」列 + 推荐结论共同决定。
+OPTION_COLUMN_PATTERNS = {
+    "option": re.compile(r"选项|方案编号|候选|^option$", re.I),
+    "method": re.compile(r"做法|机制|怎么做|方案内容|approach|method", re.I),
+    "benefit": re.compile(r"收益|好处|带来|解决什么|benefit|upside", re.I),
+    "cost": re.compile(r"代价|风险|成本|牺牲|cost|risk|downside", re.I),
+    "recommendation": re.compile(r"推荐|裁决|结论|verdict|recommend", re.I),
+}
+OPTION_COLUMN_LABELS = {
+    "option": "选项",
+    "method": "做法",
+    "benefit": "收益",
+    "cost": "代价/风险",
+    "recommendation": "推荐",
+}
+POSITIVE_RECOMMEND_RE = re.compile(r"^(?:推荐|首选|选定|采用|建议采用|建议选|是[，,：:]?)")
+NEGATIVE_RECOMMEND_RE = re.compile(
+    r"^(?:不推荐|不选|不建议|不采用|未选|未推荐|未采纳|淘汰|否决|落选|暂缓|备选|放弃|否)"
+)
+
 
 def strip_comments(text: str) -> str:
     return COMMENT_RE.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
@@ -91,6 +113,258 @@ def _table_data_rows(lines: list[str]) -> int:
             continue  # 表头
         data += 1
     return data
+
+
+def _split_pipe_row(line: str) -> list[str]:
+    """Split one Markdown table row; outer pipes are optional, `\\|` is literal."""
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|") and not text.endswith("\\|"):
+        text = text[:-1]
+    cells: list[str] = []
+    current: list[str] = []
+    escaped = False
+    for char in text:
+        if escaped:
+            current.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == "|":
+            cells.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+    if escaped:
+        current.append("\\")
+    cells.append("".join(current).strip())
+    return cells
+
+
+def _markdown_tables(lines: list[str]) -> list[dict[str, object]]:
+    """Return every pipe table as {headers, rows, line}. Fenced code is ignored."""
+    tables: list[dict[str, object]] = []
+    index = 0
+    in_fence = False
+    while index < len(lines):
+        stripped = lines[index].strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            index += 1
+            continue
+        if in_fence or "|" not in stripped or index + 1 >= len(lines):
+            index += 1
+            continue
+        following = lines[index + 1].strip()
+        if not SEPARATOR_RE.match(following):
+            index += 1
+            continue
+        headers = _split_pipe_row(stripped)
+        rows: list[list[str]] = []
+        cursor = index + 2
+        while cursor < len(lines):
+            row = lines[cursor].strip()
+            if not row or "|" not in row:
+                break
+            rows.append(_split_pipe_row(row))
+            cursor += 1
+        tables.append({"headers": headers, "rows": rows, "line": stripped})
+        index = cursor
+    return tables
+
+
+def _clean_marker(text: str) -> str:
+    """Plain recommendation marker without decoration/emoji/bold wrappers."""
+    cleaned = re.sub(r"[*_`~]", "", text).strip()
+    cleaned = re.sub(r"^[^\w\u4e00-\u9fff]+", "", cleaned)
+    return cleaned.strip()
+
+
+def _classification(cell: str) -> str:
+    marker = _clean_marker(cell)
+    if not marker:
+        return "empty"
+    if NEGATIVE_RECOMMEND_RE.search(marker):
+        return "negative"
+    if POSITIVE_RECOMMEND_RE.search(marker):
+        return "recommended"
+    return "unmarked"
+
+
+def _option_table(content: str) -> tuple[dict[str, object] | None, list[str]]:
+    """Parse and cross-check the five-column option comparison table."""
+    tables = _markdown_tables(content.split("\n"))
+    if not tables:
+        return None, [
+            "各选项人话版必须用 Markdown 表格逐项写清「选项 / 做法 / 收益 / 代价/风险 / 推荐」"
+        ]
+    # Use the first table whose header looks like an option comparison.
+    table = next(
+        (
+            item for item in tables
+            if sum(
+                1 for pattern in OPTION_COLUMN_PATTERNS.values()
+                if any(pattern.search(str(header)) for header in item["headers"])
+            ) >= 3
+        ),
+        tables[0],
+    )
+    headers = list(table["headers"])
+    raw_rows = list(table["rows"])
+    problems: list[str] = []
+    columns: dict[str, int] = {}
+    for name, pattern in OPTION_COLUMN_PATTERNS.items():
+        matches = [i for i, header in enumerate(headers) if pattern.search(str(header))]
+        if not matches:
+            problems.append(
+                "各选项对比表缺少「%s」列（需要五列：选项 / 做法 / 收益 / 代价/风险 / 推荐）"
+                % OPTION_COLUMN_LABELS[name]
+            )
+        else:
+            columns[name] = matches[0]
+    if problems:
+        return None, problems
+    if len(set(columns.values())) != len(columns):
+        return None, ["各选项对比表的五列必须相互独立（同一个表头不能兼任两列）"]
+    if len(raw_rows) < 3:
+        return None, ["各选项人话版少于 3 个选项（至少列出三个机制不同的选项）"]
+
+    rows: list[dict[str, object]] = []
+    seen: set[str] = set()
+    recommended_ids: list[str] = []
+    for number, raw in enumerate(raw_rows, start=1):
+        if len(raw) != len(headers):
+            problems.append(
+                f"各选项对比表第 {number} 行有 {len(raw)} 格，表头有 {len(headers)} 列"
+            )
+            continue
+        option_id_matches = O_ID_RE.findall(raw[columns["option"]])
+        if len(set(option_id_matches)) != 1:
+            problems.append(
+                f"各选项对比表第 {number} 行的选项格必须带唯一 O 编号（如 O2 目标架构）"
+            )
+            continue
+        option_id = option_id_matches[0]
+        if option_id in seen:
+            problems.append(f"各选项对比表出现重复编号 {option_id}")
+        seen.add(option_id)
+        for column in ("method", "benefit", "cost", "recommendation"):
+            if not _plain(raw[columns[column]]):
+                problems.append(
+                    f"各选项对比表 {option_id} 的「{OPTION_COLUMN_LABELS[column]}」为空"
+                )
+        recommendation = raw[columns["recommendation"]]
+        kind = _classification(recommendation)
+        if kind == "empty":
+            problems.append(f"各选项对比表 {option_id} 没有标明推荐与否")
+        elif kind == "unmarked":
+            problems.append(
+                f"各选项对比表 {option_id} 的推荐列必须显式写「推荐/首选」或"
+                f"「不推荐/淘汰/暂缓/落选」，当前是「{recommendation}」"
+            )
+        elif kind == "recommended":
+            recommended_ids.append(option_id)
+        rows.append({
+            "id": option_id,
+            "label": raw[columns["option"]],
+            "method": raw[columns["method"]],
+            "benefit": raw[columns["benefit"]],
+            "cost": raw[columns["cost"]],
+            "recommendation": recommendation,
+            "recommended": kind == "recommended",
+        })
+    if len(recommended_ids) != 1:
+        problems.append(
+            "各选项对比表的「推荐」列必须恰好一行明确为推荐"
+            f"（当前推荐 {len(recommended_ids)} 行：{', '.join(recommended_ids) or '无'}）"
+        )
+    return {
+        "columns": columns,
+        "headers": headers,
+        "rows": rows,
+        "recommended_id": recommended_ids[0] if len(recommended_ids) == 1 else None,
+    }, problems
+
+
+def parse_first_look(text: str) -> dict[str, object]:
+    """Parse the first-look section into structured data for report rendering.
+
+    Callers should run ``first_look_failures`` first; missing components yield
+    ``None`` fields rather than guessed content. The report renderer uses the
+    explicit recommendation mark and cross-checks it with the conclusion's
+    first O-id, so row highlighting is data-driven rather than hard-coded.
+    """
+    found = _first_look_block(text)
+    if found is None:
+        raise ValueError("missing first-look section")
+    heading, _level, _before, body = found
+    segments = _segments(body)
+    components: dict[str, dict[str, str]] = {}
+    component_order: list[str] = []
+    for title, content in segments:
+        role = None
+        if CONCLUSION_TITLE_RE.search(title):
+            role = "conclusion"
+        elif OPTION_TITLE_RE.search(title) and PLAIN_RE.search(title) and not THREAT_RE.search(title):
+            role = "options"
+        elif CONSTRAINT_RE.search(title):
+            role = "constraints"
+        elif PREMISE_RE.search(title):
+            role = "premises"
+        elif PRODUCT_RE.search(title):
+            role = "product"
+        elif THREAT_RE.search(title):
+            role = "threat"
+        if role and role not in components:
+            components[role] = {"title": title, "content": content}
+            component_order.append(role)
+
+    def first_segment(*patterns: re.Pattern[str]) -> str | None:
+        for title, content in segments:
+            if all(pattern.search(title) for pattern in patterns):
+                return content
+        return None
+
+    # Parse from the same role-selected segments that first_look_failures
+    # validates. Re-scanning titles with only OPTION_TITLE_RE + PLAIN_RE can
+    # misclassify a threat heading such as “…安全方案（一句话威胁）” as the
+    # option table, even though the constraint check above excluded THREAT_RE.
+    options, _option_problems = _option_table(
+        (components.get("options") or {}).get("content", "")
+    )
+    premises_lines = (components.get("premises") or {}).get("content")
+    premise_tables = _markdown_tables((premises_lines or "").split("\n"))
+    premises = premise_tables[0] if premise_tables else None
+    conclusion_parts = [
+        (components.get("conclusion") or {}).get("content", "")
+    ] if components.get("conclusion") else []
+    if not conclusion_parts:
+        conclusion_parts = [
+            line.strip() for line in body
+            if re.match(r"^\*{0,2}\s*(?:推荐|结论|最终建议|建议结论)", line.strip())
+        ]
+    conclusion = "\n".join(conclusion_parts).strip()
+    conclusion_id_match = O_ID_RE.search(conclusion)
+    constraint_rows = sum(
+        len(table["rows"]) for table in _markdown_tables((components.get("constraints") or {}).get("content", "").split("\n"))
+    )
+    premises_rows = sum(
+        len(table["rows"]) for table in _markdown_tables((components.get("premises") or {}).get("content", "").split("\n"))
+    )
+    return {
+        "heading": heading,
+        "body_lines": body,
+        "segments": segments,
+        "components": components,
+        "component_order": component_order,
+        "counts": {"constraints": constraint_rows, "premises": premises_rows},
+        "options": options,
+        "premises": premises,
+        "conclusion": conclusion,
+        "conclusion_id": conclusion_id_match.group(1) if conclusion_id_match else None,
+        "recommended_id": options.get("recommended_id") if options else None,
+    }
 
 
 def _list_items(lines: list[str]) -> int:
@@ -258,20 +532,15 @@ def first_look_failures(text: str) -> list[str]:
                 and not THREAT_RE.search(title)):
             content = seg_body
             break
+    options = None
     if content is None:
         failures.append(
-            "『先看这一页』缺少「各选项一句人话版」：用大白话逐项说清每个选项的做法与代价"
+            "『先看这一页』缺少「各选项一句人话版」：用大白话逐项说清每个选项的做法、"
+            "收益、代价/风险、推荐与否"
         )
     else:
-        ids = {m.group(1) for m in O_ID_RE.finditer(content)}
-        cn_ids = {m.group(1) for m in CN_OPTION_RE.finditer(content)}
-        rows = _table_data_rows(content.split("\n"))
-        items = sum(1 for line in content.split("\n")
-                    if re.match(r"^\s*(?:[-*+]\s+|\d+[.、)]\s*)", line))
-        if max(len(ids), len(cn_ids), rows, items) < 3:
-            failures.append(
-                "『先看这一页』的各选项人话版少于 3 个选项（至少列出 O0/O1/O2 或三个机制不同选项）"
-            )
+        options, option_problems = _option_table(content)
+        failures.extend("『先看这一页』" + item for item in option_problems)
 
     # 6. 推荐结论与结论强度边界
     # 只校验标题下的正文：固定小标题本身含“推荐/结论强度”字样，不能拿来
@@ -294,6 +563,19 @@ def first_look_failures(text: str) -> list[str]:
             "『先看这一页』缺少结论强度边界（写明模型级/论证级、未实机验证的范围，"
             "以及不能对外主张什么）"
         )
+    if conclusion_text.strip():
+        conclusion_id = O_ID_RE.search(conclusion_text)
+        if conclusion_id is None:
+            failures.append(
+                "『先看这一页』的推荐结论必须以推荐选项的 O 编号开头（如「推荐目标架构（O2）：…」），"
+                "供报告高亮推荐行"
+            )
+        elif options and options.get("recommended_id"):
+            if conclusion_id.group(1) != options["recommended_id"]:
+                failures.append(
+                    "『先看这一页』的推荐结论指向 %s，但选项对比表推荐列唯一标记的是 %s"
+                    % (conclusion_id.group(1), options["recommended_id"])
+                )
 
     return failures
 
@@ -340,9 +622,7 @@ class _FirstLookHTMLToMarkdown(HTMLParser):
             self.table_rows.append(0)
             self.out.append("\n")
         elif tag == "tr":
-            self.out.append("\n")
-        elif tag in ("th", "td"):
-            self.out.append(" | ")
+            self.out.append("\n| ")
         elif tag == "li":
             self.out.append("\n- ")
         elif tag in ("p", "div", "br", "thead", "tbody", "section"):
@@ -356,7 +636,7 @@ class _FirstLookHTMLToMarkdown(HTMLParser):
         if re.fullmatch(r"h[1-6]", tag):
             self.out.append("\n")
         elif tag in ("th", "td"):
-            self.out.append(" |")
+            self.out.append(" | ")
         elif tag == "tr" and self.table_rows:
             if self.table_rows[-1] == 0:
                 self.out.append("\n| --- | --- | --- |")
@@ -373,13 +653,28 @@ class _FirstLookHTMLToMarkdown(HTMLParser):
             self.out.append(data)
 
 
-def first_look_html_failures(fragment_html: str) -> list[str]:
-    """校验决策页 `.first-look` 的 inner HTML；规则与 Markdown 原文完全一致。"""
+def first_look_html_failures(fragment_html: str, require_leading: bool = False) -> list[str]:
+    """校验决策页 `.first-look` 的 inner HTML；规则与 Markdown 原文完全一致。
+
+    ``require_leading=True`` 用于渲染后的报告：推荐结论与选项对比必须挪到
+    首块最前，其余人话块仍须齐全，防止“只是源文档写了、报告仍把结论埋后面”。
+    """
     parser = _FirstLookHTMLToMarkdown()
     parser.feed(fragment_html)
     parser.close()
     markdown = "".join(parser.out)
+    # HTML 块级标签会带来多余空行；Markdown 表格的连续行不能有空行，
+    # 否则表格解析会提前截断。只收拢「下一非空行仍是表格行」的空行。
+    markdown = re.sub(r"\n(?:[ \t]*\n)+(?=[ \t]*\|?[^\n]*\|)", "\n", markdown)
     failures = first_look_failures(markdown)
+    if require_leading and not failures:
+        parsed = parse_first_look(markdown)
+        order = list(parsed.get("component_order") or [])
+        if order[:2] != ["conclusion", "options"]:
+            failures.append(
+                "报告首块必须先展示推荐结论与强度边界、再展示各选项对比"
+                f"（当前顺序：{' → '.join(order) or '空'}）"
+            )
     # HTML 版额外确认表格/选项不是只有标题：Markdown 的段内行计数依赖真实
     # 换行与管道符，这里已由转换器还原；空块会因缺少数据行/长度不足被上面拦下。
     return [item.replace("『先看这一页』", "HTML 决策页首屏") for item in failures]
@@ -408,14 +703,14 @@ GOOD_SAMPLE = """# 统一入口安全方案（示例）
 | A2 | 预算不超过 300 万 | 超预算需缩范围或重评 | 假设分：成本尚未报价 |
 
 ### 各选项一句人话版
-| 选项 | 一句话做法 | 一句话代价 |
-|---|---|---|
-| O0 现状 | 什么都不做，三个老入口继续暴露 | 红线不过，直接淘汰 |
-| O1 最小改动 | 在现有网关补策略 | 入口仍分散，旁路收不干净 |
-| O2 目标架构 | 重建一个统一入口并默认拒绝 | 投入最大，旁路最少 |
+| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
+|---|---|---|---|---|
+| O0 现状 | 三个老入口继续各自暴露 | 不投入改造资源 | 红线不过，暴露面持续 | 淘汰：不满足 HC1/HC2 |
+| O1 最小改动 | 在现有网关补策略 | 较快上线，改动较小 | 入口仍分散，旁路收不干净 | 不推荐：收敛不了旁路 |
+| O2 目标架构 | 重建一个统一入口并默认拒绝 | 入口收敛，旁路最少 | 投入最大，交付周期最长 | ✅ 推荐：红线满足后作为目标态 |
 
 ### 推荐结论与结论强度边界
-推荐 O2：O0 过不了红线，O1 收敛不了旁路。结论强度：模型级推演，未实机验证，不能当作已上线验收。
+推荐目标架构（O2）：O0 过不了红线，O1 收敛不了旁路。结论强度边界：模型级推演，未实机验证，不能当作已上线验收。
 
 ## 1. 决策问题
 示例正文。
@@ -441,16 +736,33 @@ def self_test() -> int:
         checks.append((label, mutated, False))
 
     conclusion_body = (
-        "推荐 O2：O0 过不了红线，O1 收敛不了旁路。"
-        "结论强度：模型级推演，未实机验证，不能当作已上线验收。"
+        "推荐目标架构（O2）：O0 过不了红线，O1 收敛不了旁路。"
+        "结论强度边界：模型级推演，未实机验证，不能当作已上线验收。"
     )
     for label, replacement in (
         ("empty conclusion body with heading kept", ""),
-        ("recommendation without strength boundary", "推荐 O2：O0 过不了红线，O1 收敛不了旁路。"),
+        ("recommendation without strength boundary", "推荐目标架构（O2）：O0 过不了红线，O1 收敛不了旁路。"),
         ("strength boundary without recommendation", "结论强度：模型级推演，未实机验证。"),
+        ("recommendation without option id", "推荐目标架构：O0 过不了红线，O1 收敛不了旁路。结论强度边界：模型级推演。"),
+        ("recommendation disagrees with marked row", "推荐最小改动（O1）：O0 过不了红线。结论强度边界：模型级推演，未实机验证。"),
     ):
         mutated, count = re.subn(re.escape(conclusion_body), replacement, GOOD_SAMPLE, count=1)
         if count != 1:
+            print(f"FAIL: self-test could not build mutation: {label}", file=sys.stderr)
+            return 1
+        checks.append((label, mutated, False))
+
+    for label, old, new in (
+        ("comparison missing benefit column", "| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |", "| 选项 | 做法 | 代价/风险 | 推荐 |"),
+        ("comparison missing cost column", "| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |", "| 选项 | 做法 | 收益 | 推荐 |"),
+        ("comparison missing recommendation column", "| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |", "| 选项 | 做法 | 收益 | 代价/风险 |"),
+        ("option recommendation unmarked", "✅ 推荐：红线满足后作为目标态", "待定"),
+        ("two recommended rows", "不推荐：收敛不了旁路", "✅ 推荐：也还行"),
+        ("duplicate option id", "| O1 最小改动 |", "| O2 最小改动 |"),
+        ("no negative marker on rejected option", "淘汰：不满足 HC1/HC2", "看起来一般"),
+    ):
+        mutated = GOOD_SAMPLE.replace(old, new)
+        if mutated == GOOD_SAMPLE:
             print(f"FAIL: self-test could not build mutation: {label}", file=sys.stderr)
             return 1
         checks.append((label, mutated, False))
@@ -484,10 +796,11 @@ def self_test() -> int:
         '<tbody><tr><td>HC1</td><td>2027-03 前必须上线，不能停服</td><td>立项书 §2</td></tr></tbody></table>'
         '<h3>方案成立的前提条件（缺了会怎样）</h3><table><thead><tr><th>编号</th><th>前提</th><th>不成立会怎样</th><th>状态</th></tr></thead>'
         '<tbody><tr><td>A1</td><td>老入口能按时下线</td><td>老入口仍可绕过统一入口，方案作废</td><td>待验证：排期未确认</td></tr></tbody></table>'
-        '<h3>各选项一句人话版</h3><table><thead><tr><th>选项</th><th>做法</th></tr></thead>'
-        '<tbody><tr><td>O0 现状</td><td>什么都不做</td></tr><tr><td>O1 最小改动</td><td>现有网关补策略</td></tr>'
-        '<tr><td>O2 目标架构</td><td>重建统一入口</td></tr></tbody></table>'
-        '<h3>推荐结论与结论强度边界</h3><p>推荐 O2：O0 过不了红线。结论强度边界：模型级推演，未实机验证。</p>'
+        '<h3>各选项一句人话版</h3><table><thead><tr><th>选项</th><th>做法</th><th>收益</th><th>代价/风险</th><th>推荐</th></tr></thead>'
+        '<tbody><tr><td>O0 现状</td><td>继续暴露</td><td>不投入</td><td>红线不过</td><td>淘汰：不满足红线</td></tr>'
+        '<tr><td>O1 最小改动</td><td>现有网关补策略</td><td>上线快</td><td>旁路收不干净</td><td>不推荐：收敛不了旁路</td></tr>'
+        '<tr><td>O2 目标架构</td><td>重建统一入口</td><td>旁路最少</td><td>投入最大</td><td>推荐：满足红线</td></tr></tbody></table>'
+        '<h3>推荐结论与结论强度边界</h3><p>推荐目标架构（O2）：O0 过不了红线。结论强度边界：模型级推演，未实机验证。</p>'
         '</div>'
     )
     html_checks: list[tuple[str, str, bool]] = [("good HTML first-look", good_html, True)]

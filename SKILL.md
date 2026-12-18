@@ -52,7 +52,7 @@ metadata:
 | 决策页写法（含九条硬规则） | [references/method.md](references/method.md) §15；模板 [assets/templates/case/decision.md](assets/templates/case/decision.md) |
 | 任何方案/选型报告的第一屏（人话先行） | [references/method.md](references/method.md) §15.0；[references/decision-matrix-template.md](references/decision-matrix-template.md)「先看这一页」；`python3 scripts/first_look.py --file <answer.md>` |
 | 用户要“出方案”/选型比较（对话级，不建 case） | [references/workflows.md](references/workflows.md) §2.0 与 W1/W3；[references/decision-matrix-template.md](references/decision-matrix-template.md)；`python3 scripts/check_proposal.py --file <answer.md>` |
-| 评审报告的三种 HTML 形态（驾驶舱 / 档案 / 工作台） | [assets/templates/report/README.md](assets/templates/report/README.md)（决策页首屏 = 先看这一页人话版） |
+| HTML 决策报告模板（深色 Hero + 浅色纸卡 + 吸顶目录 + 打印） | [assets/templates/report/README.md](assets/templates/report/README.md)（Hero = 推荐结论与数据化速览；首块 = 推荐与选项对比） |
 | 14 节证明书 | [references/certificate-template.md](references/certificate-template.md)（先看「评审退回条件」） |
 | 评审清单 + 16 个门禁提问卡 | [references/review-checklist.md](references/review-checklist.md) §0 |
 | 保证模式（secure / business-first / observe；约等推导） | [references/assurance-modes.md](references/assurance-modes.md)；[references/method.md](references/method.md) §14 |
@@ -78,12 +78,12 @@ metadata:
 |---|---|---|
 | 建完整 case | `python3 scripts/new_case.py --id <id> --title "<标题>" --owner <角色> --out ./cases` | 18 文件；加 `--lean` 共 22（仅创建时） |
 | 建轻量 case（仅 Type2） | 同上加 `--light` | 2 文件：`meta.json` + `decision.md` |
-| 校验 | `./scripts/check.sh --case cases/<id>`；无 Lean 环境加 `--no-lean` | 契约报告；退出码 0 |
+| 校验并生成报告 | `./scripts/check.sh --case cases/<id>`；无 Lean 环境加 `--no-lean` | 契约/预算/HTML 严格校验；结论定稿自动产出 `<case>/html/index.html`；退出码 0 |
 | 报告注意力预算 | `python3 scripts/report_metrics.py cases/<id>/decision.md --budget` | 首屏/全文汉字数、裸编号数 |
 | 人话先行自检 | `python3 scripts/first_look.py --file cases/<id>/decision.md`（或 `<answer.md>`） | 「先看这一页」六块齐全且排在模型/矩阵/Lean 之前 |
-| 生成 HTML 报告（可选） | `python3 scripts/render_case_report.py --case-dir cases/<id>` | `<case>/html/index.html`；md 仍是唯一事实来源 |
+| 单独重渲染 HTML（通常无需手跑） | `python3 scripts/render_case_report.py --case-dir cases/<id>` | `<case>/html/index.html`；md 仍是唯一事实来源 |
 
-**收尾一问**：`decision.md` 定稿、`check.sh --case` 通过后，问用户一句「要不要生成 HTML 报告？」——默认不生成、不重复追问；同意才跑上表最后一行，报告落在 `<case>/html/index.html`（单文件、离线可开，链接指回源 md）。
+**默认交付 HTML，不再询问要不要**：`decision.md` 定稿后，`check.sh --case <case>` 自动执行 `render_case_report.py --case-dir <case>` 生成 `<case>/html/index.html`，再验 `render_case_report.py --check --case-dir <case>` 与 `check_report_html.py --case-dir <case>`。缺失会自动创建，结论/meta 变化后会刷新过期页；渲染或任一严格校验失败即退出非零，不得把失败前的旧页面当交付物。交付时把单文件、离线可开、链接指回源 md 的 HTML 与结论一并给出（markdown 仍是唯一事实来源）。报告读序固定为：Hero 推荐结论与边界/速览 → 首块上半各选项对比与推荐结论 → 完整人话六块 → 六问/模型/Lean/评分/证据；不再有“可选收尾 / 默认不生成 / 收尾问一句”。
 
 没装 Lean？用 `--no-lean` 只做结构校验；没有可复用机器检查定理时最高只能到未验证档。轻量 case（Type2）引用仓库已有 Lean 定理/证据可到理论档（仍不得 `proved`、不得声称实现级验证通过）。
 
@@ -123,7 +123,7 @@ metadata:
 - **默认建议，不是强制流水线**：先判断"可逆吗、风险多大、证据够不够"，再决定 light 还是 full、五线跑几条、门到哪；裁剪在 `deficit` / review 留一句理由即可。强校验只服务于对外声称，不按文档数量要求。
 - **不得把未证内容写成"已证明安全"或"可上线"**；`refuted` 不得写成可上线；结论必须与证据匹配。
 - **档位只进内部证据台账**：S 实机验证 / A 理论最高 / B 未验证 / C 排除；不进决策页（判据 [method.md](references/method.md) §1.3，退役理由 §15.1）。
-- **人话先行硬门**：任何安全方案/选型报告（含对话级方案与 HTML 决策页）开头必须先写「先看这一页（人话版）」六块：产品需求与来源、一句话威胁、硬约束红线与来源、成立前提与不成立后果（缺数据标「假设分」）、各选项人话版、推荐结论与强度边界；六块齐且排在模型/Lean/评分之前，自检 `scripts/first_look.py` 不过不得交付。`check_case.py` 对新 case 强制此门；仅仓库 `examples/` 下改造前的历史样例可用显式 `--legacy-decision` 跳过（不得用于新报告或 `cases/`，下次复审应回填）。HTML 决策页首屏由 `render_case_report.py` 把这一节渲染为第一个内容块；`check_report_html.py` 会拦缺失或后置（历史 reports/ 画廊用 `--legacy-gallery` 豁免，不算新报告先例）。细则 [method.md](references/method.md) §15.0。
+- **人话先行硬门**：任何安全方案/选型报告（含对话级方案与 HTML 决策页）开头必须先写「先看这一页（人话版）」六块：产品需求与来源、一句话威胁、硬约束红线与来源、成立前提与不成立后果（缺数据标「假设分」）、各选项人话版、推荐结论与强度边界；六块齐且排在模型/Lean/评分之前，自检 `scripts/first_look.py` 不过不得交付。`check_case.py` 对新 case、`cases/` 与公开 `examples/` 全部强制此门；九个示例已回填六块，交付路径与 CI 不再使用 `--legacy-decision`（该开关只对 `examples/` 有效，仅为历史审计兼容保留；跳过它的结果不得交付，不得用于新报告或 `cases/`）。HTML 决策报告由 `render_case_report.py` 只从 `decision.md` 排版：Hero 与首个正文区都直接展示推荐结论（含强度边界/前提）和各选项五列对比，之后保留完整六块再进六问/模型/证据；推荐行高亮由唯一推荐行推导，不硬编码选项编号。`check_report_html.py` 对实际报告、新 case 和画廊均严格校验人话块齐全、Hero 与推荐一致、推荐/选项对比最先展示、品牌与数据不硬编码；不存在 `--legacy-gallery` 豁免。细则 [method.md](references/method.md) §15.0。
 - **报告标准**：TLDR/结论层里每个数字都必须配技术短语，点名技术点/攻击面/假设（[method.md](references/method.md) §12，退回条件 22）；首屏必须回答安全六问（[method.md](references/method.md) §13，退回条件 23）；首屏最上方先是上述人话版，再是六问/模型。
 - **证明只管"无权限者被拒"**：授权内滥用、被骗后授权（钓鱼 / 欺诈）、非预期误行为属 F2–F4，只能主张"损失有界 / 可发现 / 可归因 / 可救济"，不得写成"防住"或"不会发生"（[method.md](references/method.md) §17、[governance-assurance.md](references/governance-assurance.md)）。
 - **对外只交付一页决策**：先看这一页（人话版）+ 决策条 + 六问 + 三道门 + 旁路面 + 退出卡 + 条件 + 签字；模板见 [assets/templates/case/decision.md](assets/templates/case/decision.md)，九条硬规则见 [method.md](references/method.md) §15.5.1。

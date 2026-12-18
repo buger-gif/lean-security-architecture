@@ -162,10 +162,10 @@ flowchart LR
 - **目的**：把选择写成可复审的承诺：ADR 记录“选了什么、放弃什么”，证明书记录“在什么模型与证据下成立”，决策页记录“批什么、凭什么、错了赔多少、怎么退、谁担”。
 - **动作**：① 先写 `decision.md` 决策页：**首屏第一块「先看这一页（人话版）」**（§15.0 六块：产品需求与来源、一句话威胁、硬约束红线与来源、成立前提与失效后果/假设分、各选项一句人话版、推荐结论与强度边界）→ 决策条（决策/建议/请批金额/决策人/复审）+ 一句话业务后果 + 三十秒六问 + ①解决谁的问题（谁被保护、不解决后果、窗口、批/不批代价）+ ②选项对比（含不做/分阶段/买现成/重建；七列：安全收益/牺牲/成本/交付/可逆/不做后果/谁承担；成本给区间与口径）+ ③三道门（唯一入口/默认拒绝/策略生效；每门写机制、失效后果、最便宜绕过的成本与半衰期、状态+范围、锚点）+ ④旁路面（入口清单 N/k、检测指标+阈值+持续+处置、未覆盖补偿监控；加“看不见/停不住/撑不久”三行）+ ⑤退出、担责与接受（回退执行卡、条件发布门禁、接受记录：场景/残余 P50–P90/owner/限额/到期≤12 月/补偿/保险净损失）+ ⑥签清单（页面+附录逐文件 SHA-256、挑战日志、失效条件）；人话版之后才放模型/Lean/权重评分等细节；不出现 S/A/B/C 字母，不写“已证明安全/已解决”；② 写证明书结论层（第一层）：机器字段（三维度 + 覆盖）+ 定理速览 ≤5 条；③ 按 [certificate-template.md](certificate-template.md) 写 14 节；④ 设计图先画 §3.0 mermaid（C 组件 + B 信任边界 + F 编号数据流，标 PEP/PDP），再填 §3.2–3.4 索引与“图元素 → 模型 → 定理/PO → 证据”映射表；⑤ §8.0 画证明结构图（主张 → PO → 定理/假设/未证，✅/⚠️/❌），图与表不一致即退回；⑥ 假设账本 10 列，关键假设 S 档 ≥E2 且至少一项 I≥I2、A 档 ≥E1（E0 进 deficit 且 claim conditional）、一般假设 ≥E1；⑦ 写 `adr.md`；⑧ 非作者评审并写 `review.md`（含挑战日志：独立账号、计划/输入/命令、结果打破/未破/未试）；⑨ 把 `claim_status`、`decision`、`deficit`、`lane_mode` 写进 `meta.json`；`decision_grade` 只留 `meta.json` 与证明书内部台账，不写决策页或附录 A。
 - **产物**：`proof-certificate.md`、`adr.md`、`review.md`、`decision.md`（决策页：先看这一页人话版 + 决策条 + 六问 + 三道门 + 旁路面 + 退出卡 + 条件闸门 + 签清单 + 附录 A–D）；更新 `meta.json`。
-- **完成判据**：G4 全过；`python3 scripts/first_look.py --file cases/<id>/decision.md` 通过（六块齐全且在模型/Lean/矩阵之前）；决策页不出现 S/A/B/C 字母；选项表含“不做”行与牺牲/成本口径；旁路未覆盖项有补偿监控；条件为机器可判定门禁；签字绑清单哈希；证书定理全部存在且公理审计通过；`python3 scripts/report_metrics.py cases/<id>/decision.md --budget` 通过（新报告首屏算到 `## 1` 之前：人话版 + 状态句 + TLDR，≤40 行且 ≤750 汉字；全文 ≤2000 汉字；≥1 张图；首屏裸编号 = 0。light 首屏 ≤40 行且 ≤650 汉字，全文 ≤1000 汉字）。
+- **完成判据**：G4 全过；`python3 scripts/first_look.py --file cases/<id>/decision.md` 通过（六块齐全且在模型/Lean/矩阵之前）；决策页不出现 S/A/B/C 字母；选项表含“不做”行与牺牲/成本口径；旁路未覆盖项有补偿监控；条件为机器可判定门禁；签字绑清单哈希；证书定理全部存在且公理审计通过；`python3 scripts/report_metrics.py cases/<id>/decision.md --budget` 通过（新报告首屏算到 `## 1` 之前：人话版 + 状态句 + TLDR；full ≤50 行且 ≤1300 汉字、全文 ≤2500 汉字；light ≤40 行且 ≤650 汉字、全文 ≤1000 汉字；≥1 张图；首屏裸编号 = 0）。
 - **G4 结论门（判据 18 项；评审清单展开为 20 个勾选项）**：① 决策页完整（**首屏第一块「先看这一页（人话版）」六块齐全、来源真实；缺数据假设已标假设分；红线不过未被高分补偿**、决策条、三十秒六问、解决谁的问题、选项对比七列含“不做”、三道门、旁路面、退出与接受、签清单），与附录 A–D、`meta.json` 一致；② 每节结论先行；③ 14 节齐全且顺序固定（§3.0、§8.0 图必填）；④ 状态带范围（实测·全量/实测·抽样 k/N/推演·模型/假设·未验/反例·已复现），无无范围状态；⑤ §3.0 图可渲染，含 PEP/PDP、信任边界、编号数据流，与索引表一致；⑥ 门 1 入口清单有分母（南北/东西/管理/IPv6/UDP/备用端口/DNS），门 2 有 fail-open 分支，门 3 有配置漂移/黑名单/生成器/CI；⑦ 旁路清单来自资产台账/网关/IAM/CI（N/k/N-k），每条有检测与处置，未覆盖有补偿监控；⑧ 锚点为 commit SHA + 路径:行区间 + 行内容哈希；⑨ 条件为机器谓词 + 非作者核验 + 到期 + 未满足自动降级 + 例外具名批准；⑩ 签字绑清单（逐文件 SHA-256 + 主张→证据映射 + 挑战日志）；⑪ `report_metrics.py --budget` 通过；⑫ 回退执行卡（机制/执行人/时间成本残留/成功判据/触发）齐全；⑬ 结论状态（asserted/evidenced/independently_verified/certified）带 `valid_until`，与附录 A claim 台账一致；⑭ 每个对抗控制有 `bypass_cost`（floor/slope/half_life），fingerprint/device ID 不作认证因子，无成本模型只能“有条件”；⑮ 遥测按 L1–L5（采集/解析/启用/对抗验证/分诊），分母来自资产/入口/事件类，规则存在≠启用≠测过；⑯ 响应写 MTTD/MTTC/回滚 p90 + 最近演练日 + kill switch 实测，无观测信号不得上线；⑰ 接受记录有场景/残余 P50–P90/owner/限额/到期≤12 月/补偿/保险净损失，超限升级；若主要危害属 F2–F4（授权内滥用 / 被骗 / 误操作），还需损失控制链断点（预防/准入、限损、发现、归因、处置、救济、改进）与结论上限（[method.md](method.md) §17）；⑱ `meta.adaptive`（required 时 claims/threat_scenarios/response/acceptance）与决策页、附录 A 一致，迁移字段 `claim_status`/`decision`/`decision_grade` 三处一致但不进入页面。
 - **旧 case 迁移**：S/A/B/C 仍是 `decision_grade`（旧口径），仅用于内部台账与迁移；旧 case 只强制 G4 ④（状态带范围），⑬–⑱ 标“不适用（迁移）”，两个季度复审后转强制；新 case 按“状态带范围”检查。
-- **W4 收尾（可选）**：`decision.md` 定稿、`check.sh --case` 通过后，问用户「要不要生成 HTML 报告？」；默认不生成，同意再运行 `python3 scripts/render_case_report.py --case-dir <case>`，产物 `<case>/html/index.html`；决策页首屏第一块自动是「先看这一页（人话版）」，并由 `check_report_html.py --case-dir <case>` 校验。
+- **W4 收尾（默认自动交付 HTML）**：`decision.md` 定稿后不再询问“要不要”；`./scripts/check.sh --case <case>` 自动运行 `render_case_report.py --case-dir <case>` 生成 `<case>/html/index.html`（并可单独重跑），随后验新鲜度并用 `check_report_html.py --case-dir <case>` 严格校验；渲染/校验失败即非零退出，不得只交 markdown 或旧 HTML。交付 HTML 时一并说明它是单文件、离线可开、链接指回源 md。报告 Hero 直接给推荐结论与强度边界/前提、速览与可跳转到证据的 chips；正文首块先给独立深色 `.verdict-box` 推荐结论，再由同一份选项源文生成 `.opt-card` 人话卡片与五列对比表，随后保留完整「先看这一页（人话版）」六块，之后才看六问/模型/Lean/评分/证据。卡片做法必须等于对应表格做法单元格；推荐行与推荐卡片高亮只由推荐结论/选项表决定。
 - **出口提问卡**：按 §0 回答 G4-Q1–Q4 并留痕；未答 = 不得签 G4，退回 W4。
 
 ### W4.5 对抗与度量
@@ -233,9 +233,9 @@ python3 scripts/check_case.py --case cases/<case-id>
 | `## 5 结论` | **claim_status / decision / deficit 三维** + 条件与残余风险 |
 | `## 6 复审触发` | 触发条件、判据、owner、下一次复审日期 |
 
-首屏与注意力预算：**决策页必须先写「先看这一页（人话版）」六块**（§15.0；full：顶部决策条之后、§0 TLDR 之前；light：顶部 TLDR 之后、`## 1` 细节之前），再放模型/Lean/评分矩阵等细节。新报告首屏（到 `## 1` 之前）= 顶部状态句/TLDR + 先看这一页六块：≤40 行、≤650 汉字、裸编号 = 0；全文 ≤1000 汉字、≥1 张选型图；`python3 scripts/report_metrics.py cases/<id>/decision.md --budget` 必须通过。六个固定标题之下每节一个结论 + 至多一张表，不写长文。
+首屏与注意力预算：**决策页必须先写「先看这一页（人话版）」六块**（§15.0；full：顶部决策条之后、§0 TLDR 之前；light：顶部 TLDR 之后、`## 1` 细节之前），再放模型/Lean/评分矩阵等细节。新报告首屏（到 `## 1` 之前）= 顶部状态句/TLDR + 先看这一页六块：full ≤50 行、≤1300 汉字、全文 ≤2500 汉字；light ≤40 行、≤650 汉字、全文 ≤1000 汉字；首屏裸编号 = 0，≥1 张选型图；`python3 scripts/report_metrics.py cases/<id>/decision.md --budget` 必须通过。六个固定标题之下每节一个结论 + 至多一张表，不写长文；完整六块要放进首屏，但仍须电报体压缩，不能拿预算扩充当写长文的理由。
 
-建 light case 同样会预建空的 `html/` 报告位（`.gitkeep` 占位）；`decision.md` 定稿后按 W4 收尾的同一句话询问是否生成 HTML，默认不生成。
+建 light case 同样会预建 `html/` 报告位（`.gitkeep` 占位）；`decision.md` 定稿后与完整 case 相同，`check.sh --case <case>` 默认自动渲染 `<case>/html/index.html` 并严格校验，不问要不要、不默认留空。
 
 等级上限：light **不得** `claim_status=proved`、**不得** `decision_grade=S`；有可复用机器检查定理或证据支撑可 A（只能写"在声明条件下理论成立（未实机验证）"，且净收益不得为零/负）；无证明支撑时 B 是常态；未评级 `null` 允许。A 档允许 solo/自证但必须如实披露独立性（I0–I3）与证据来源；作者自评不得升 S。
 
@@ -271,7 +271,7 @@ python3 scripts/check_case.py --case cases/<case-id>
 
 结论：完整 case 契约共 18 个文件（`--lean` 再追加 4 个，共 22 个）；轻量 case（`--light`，仅 Type2）是独立的 2 文件契约：`meta.json` + `decision.md`，不要求下表其余文件、`lanes/`、证明书与 Lean。每个文件只有一个主产出阶段，后续阶段只更新。契约细节见 [meta-schema.md](meta-schema.md) 与 `scripts/check_case.py`。
 
-**HTML 报告是可选收尾，不占契约文件数**：`new_case.py` 建 case 时预建空的 `html/` 目录（`.gitkeep` 占位；手工建 case 也先建这个空目录），保证产物目录里始终有报告位；`decision.md` 定稿、`check.sh --case` 通过后，问用户要不要生成 HTML 报告——默认不生成、不追问；同意后运行 `python3 scripts/render_case_report.py --case-dir <case>`，生成 `<case>/html/index.html`（单文件、零依赖、离线可开，链接指回源 md）。md 仍是唯一事实来源，结论变化时重新生成即可。
+**HTML 报告是定稿后的默认交付物，不占手写契约文件数**：`new_case.py` 建 case 时预建 `html/` 目录（`.gitkeep` 占位；手工建 case 也先建这个空目录），保证报告位始终存在。`decision.md` 定稿后**不再询问**；`python3 scripts/check.sh --case <case>` 通过结构/预算门后自动运行 `scripts/render_case_report.py --case-dir <case>` 生成 `<case>/html/index.html`，再做新鲜度（`--check`）和 `scripts/check_report_html.py --case-dir <case>` 严格校验。缺失会自动创建，结论或 `meta.json` 改动后每次检查自动刷新过期页面；渲染/校验失败使整次检查非零。也可直接运行该渲染命令，但交付前仍须严格校验。报告单文件、零依赖、离线可开，链接指回源 md；md 是唯一事实来源，渲染器不补造结论。
 
 | 文件 | 主产出 | 后续更新 | 责任 |
 |---|---|---|---|
@@ -294,7 +294,7 @@ python3 scripts/check_case.py --case cases/<case-id>
 | `review.md` | W4 | W5 | 非作者评审人 |
 | `decision.md` | W4（轻量模式主产物之一） | W5 | 决策 owner |
 | `lean/`（4 文件，仅 `--lean`） | W2 | W4/W5 | V1 |
-| `html/index.html`（可选，不计数） | W4 收尾（用户同意后） | W5（结论变化时重生成） | 决策 owner |
+| `html/index.html`（定稿后自动交付，不计数） | W4 收尾（`check.sh --case` 自动生成） | 源文档/meta 变化后检查时自动刷新，W5 复审 | 决策 owner / 渲染器 |
 
 **交接 schema（每条 lane 报告与每个选项之间）**：至少包含以下六个字段，缺一不可合并：
 

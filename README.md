@@ -11,7 +11,7 @@
 
 > **[在线看结论](https://buger-gif.github.io/lean-security-architecture/)** · [English](README.en.md) · [Skill 定义](SKILL.md) · [变更日志](CHANGELOG.md) · [宿主支持](docs/hosts.md)
 >
-> 九个示例案例的结论已做成 HTML 工作台：决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，内容直接取自各案例的 `decision.md` 与 `tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md`；离线可直接打开 `reports/index.html`。
+> 九个示例案例都配有新版 HTML 决策报告：打开即是深色 Hero 的推荐结论、强度边界/前提与数据化速览，紧接着是各选项对比（做法、收益、代价/风险、推荐与否）与完整人话六块，再往下读安全六问、模型证明、Lean、评分与证据。深色代码图、浅色纸卡、吸顶目录+滚动高亮、阅读进度、回到顶部、横向滚动表格与推荐行高亮、打印/导出、移动端适配；单文件零外链，离线可直接打开 `reports/index.html`。内容只排版自各案例的决策文档与 meta，md 是唯一事实来源。
 
 ## 它解决什么问题
 
@@ -192,10 +192,10 @@ python3 scripts/first_look.py --file cases/svc-mesh-pilot/decision.md          #
 python3 scripts/new_case.py --id tenant-isolation --title "Tenant-isolated object storage" --owner architecture --out ./cases
 python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated object storage" --owner architecture --out ./cases --lean
 (cd cases/tenant-isolation-lean/lean && lake build)
-./scripts/check.sh --case cases/tenant-isolation
+./scripts/check.sh --case cases/tenant-isolation   # 定稿后自动生成/刷新并严格校验 html/index.html
 
 # 3) 仓库自检（不需要 Lean）
-./scripts/check.sh --no-lean   # 含注意力预算步骤 + 报告页结构 smoke（render --check / check_report_html）
+./scripts/check.sh --no-lean   # 含注意力预算 + 报告严格校验（render --check / check_report_html --self-test 等）
 ```
 
 从 light 升级到 full（只有 Type2 可逆决策默认 light）：
@@ -212,26 +212,29 @@ python3 scripts/new_case.py --id tenant-isolation-lean --title "Tenant-isolated 
 
 没有 Lean 时：跳过 `lake build` 一行。case 仍可引用 `assets/lean/` 中已有的机器检查定理作为证据（可到理论最高档）；没有任何可复用定理时最高只能到未验证档。light case 同样遵守此上限。
 
-## 报告页（HTML 工作台）的验收
+## HTML 决策报告的验收
 
 报告页的 CSS 由 `assets/templates/report/case-report.css` 内联进每个页面，所以**改 CSS 必然让所有已渲染页面 stale**，这是预期行为，不是漏检。改完按这个顺序验收：
 
 ```bash
 python3 scripts/render_case_report.py            # 重新渲染 reports/*.html
 python3 scripts/render_case_report.py --check    # 应为 "up to date (N files)"
-python3 scripts/check_report_html.py --legacy-gallery --self-test # CSS/HTML 结构不变量 + 人话首屏缺失变异自检；历史 gallery 豁免人话门
-python3 scripts/first_look.py --self-test        # 人话先行硬门自检（20 个 Markdown/HTML 缺项、空表、缺强度与错序变异）
+python3 scripts/check_report_html.py --self-test # 新结构/数据驱动/读序/人话门/打印与滚动样式变异自检
+python3 scripts/check_report_html.py             # 严格校验 reports/ 全部页面（无 legacy 豁免）
+python3 scripts/first_look.py --self-test        # 人话先行硬门自检（Markdown/HTML 缺项、空表、缺强度与错序变异）
 python3 scripts/check_proposal.py --self-test     # 对话级方案的选型契约（≥3 候选 + O0 + 落选 + 翻转 + 残余风险 + 人话前置）
 python3 tests/run_proposal_tests.py               # 正面/反面样例快照（失败原因也必须对得上）
 ```
 
-从 Markdown 到 HTML 不再需要手写拆分脚本：`python3 scripts/render_case_report.py --case-dir <case>` 会读 `<case>/decision.md` 并把 **`## 先看这一页（人话版）`**（也认 `## 0 先看这一页…` 等变体）作为决策页第一块 `.first-look` 渲染在 `#panel-decision` 最上方、六问卡片之前；其余标题含「解决」的 section 仍进决策页，其它细节进原文/附录页，不再“全文只进原文页”。验证：`python3 scripts/check_report_html.py --case-dir <case>`（默认严格，`--report` 同样严格）。
+**定稿即交付 HTML**：`decision.md` 定稿后默认由 `./scripts/check.sh --case <case>` 自动运行 `scripts/render_case_report.py --case-dir <case>` 生成 `<case>/html/index.html`，再运行 `render_case_report.py --check --case-dir <case>` 与 `scripts/check_report_html.py --case-dir <case>`；不再询问“要不要生成 HTML”，也不默认留空。文件缺失自动创建，结论/meta/模板变化后自动刷新过期页；渲染或任一严格校验失败退出非零。也可在仓库中直接运行 `python3 scripts/render_case_report.py --case-dir <case>`，但对外交付前仍以严格校验通过为准。验收门在 `scripts/check.sh` 的 `--case` 路径中真实执行，不只是文档提醒。
 
-人话首屏门（`check_report_html.py` 默认开启）：`html/index.html` 决策面板必须恰好有一个 `.first-look`、它是 `#panel-decision` 的第一个内容块；校验时把渲染后的 `.first-look` 的 h3 段落与表格行还原成 Markdown，复用 `first_look.py` 的同一套六块规则逐段检查（产品需求/来源、一句话威胁、逐条硬约束+来源、逐条成立前提+失效后果/假设分、至少 3 个选项人话版、推荐结论正文+强度边界；小标题本身不算内容，表头不算数据行）。`--self-test` 会拿真实报告删掉 `.first-look` 断言严格检查能抓到；`first_look.py --self-test` 另有空结论正文、只有表头等变异。历史 `reports/*.html` 九份示例是改造前产物（无 `.first-look`），只有无参数/`--legacy-gallery` 的 gallery 校验豁免；任何 `--report`、`--case-dir` 都不豁免。重建这些旧样例不会自动生成人话版内容（原 decision.md 没有），需要分别回填。
+新通用模板（`scripts/render_case_report.py` + `assets/templates/report/case-report.css`）：纯排版器只读取 `<case>/decision.md` 和 `meta.json`（支撑文档按需进入证据/原文区），不编造结论或数字。深色 Hero 提取文中推荐结论、强度边界/前提与速览数字/结论等级；证据 chips 与四格速览是原生按钮/链接，可直接跳到解析出的推荐、选项对比行或“未覆盖”等声明（只读元数据仍是不可点的 span，并尊重 `prefers-reduced-motion`）。正文第一个 `.first-look` 块先给独立的深色 `.verdict-box` 推荐结论，再给由同一份选项数据生成的 `.opt-card` 人话卡片与五列对比表（做法、收益、代价/风险、推荐与否），随后保留完整人话六块。推荐行与推荐卡片高亮由选项表唯一推荐与推荐结论的选项编号一致推导，不写死 O2；卡片做法与表格做法单元格来自同一源文，不另造文案；数据化速览由文档/meta 解析而来。正文还提供吸顶侧边目录与滚动高亮、顶部阅读进度条、回到顶部、深色 ASCII/代码窗、表格横向滚动、打印/导出（打印隐藏交互控件、展开内容、保留深色结论块、避免表格行截断）和窄屏响应式适配（760px 以下选项卡片单列）。生成的 HTML 单文件、内联 CSS/JS、无 CDN/外链、离线可开，内部链接用相对路径指回源 md。
 
-`check_case.py` 对新建 full/light case 和 `cases/` 默认强制人话先行门。仓库自带的 `examples/` 是改造前的历史样例（旧版决策页，无 `## 先看这一页（人话版）`，且已纳入报告篇幅预算）：仅当被测目录位于本仓库 `examples/` 下时，可用显式 `--legacy-decision` 跳过该门（`python3 scripts/check_case.py --case examples/k8s-admission --legacy-decision`），CI 也只对这些历史样例传该参数；用于新 case、`cases/` 或仓库外目录会被拒绝（退出码 2），不构成新报告先例，下次复审应回填人话版。
+严格门（`check_report_html.py --case-dir <case>` 与 `--report` 默认，无 legacy 豁免）：只认新模板结构（Hero、阅读进度、侧边 TOC、纸卡正文、代码窗/横向滚动表格/推荐行、打印与移动样式），旧 `.caseview/.shell/.board` 工作台必须被拒绝；Hero 必须包含解析出的推荐结论、强度边界/前提和数据化速览；正文第一个区块必须含选项对比与推荐结论，不能把结论/对比放到六问、模型或文末之后；推荐行必须来自唯一推荐/结论而非写死；再把 `.first-look` 的 h3、表格行和段落还原成 Markdown，复用 `first_look.py` 同一套六块规则逐段校验（产品需求/来源、一句话威胁、逐条硬约束+来源、逐条成立前提+失效后果/假设分、至少 3 个选项五列对比、推荐结论正文+强度边界；小标题本身不算内容，表头不算数据行）。另校验无外部资源依赖、无硬编码内部品牌/旧模板/固定推荐编号，模板、画廊和真实 case 一致。`--self-test` 会变异缺失/空表/结论后置/错误推荐行/过期 HTML/缺自动渲染门等并断言失败。
 
-`check_report_html.py` 检查的是本轮踩到的真实回归：`body.caseview{overflow:hidden}` 下，grid 子项没有 `min-height:0` 会把 `.board` 撑到超过 `.shell`（实测 1234px > 1111px，2560×1167 视口被裁掉约 123px、`.board-scroll` 拿不到滚动高度）。它校验 `.board` 的 `min-width/min-height/overflow/display/flex-direction`、`.board-scroll` 的 `min-height/overflow`、`.shell` 的高度，以及页面里 `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` 的嵌套和内联 CSS 是否与模板一致；`--self-test` 会故意删掉 `min-height:0` / `board-scroll` 并断言检查能抓到，防止守卫腐烂。
+`check_case.py` 对新 full/light case、`cases/` 以及公开 `examples/` 全部强制人话先行门；九个公开示例已回填 `## 先看这一页（人话版）`，交付路径与 CI 不再传 `--legacy-decision`。该开关只为兼容历史审计脚本而保留：仅对仓库 `examples/` 内目录有效，用于新 case、`cases/` 或仓库外目录会被拒绝（退出码 2）；任何跳过它的输出都不是合规决策报告，不得用于 HTML 交付。
+
+`check_report_html.py` 按新模板的真实不变量检查：CSS 必须有四格 Hero 速览、可交互 chip 的 hover/focus 反馈、深色 `.verdict-box`、选项卡片双列/窄屏单列、`.tbl-wrap` 横向滚动、推荐行与推荐卡片高亮、打印时隐藏交互控件并保留深色结论块；HTML 必须有从文档解析出的 Hero 结论/速览与可跳转的证据 chips、只允许“结论 kicker + verdict-text”的独立 `.verdict-box`、领先展示的 `.first-look`、先于表格且逐项对应源行的 `.opt-cards`、吸顶目录、阅读进度脚本、可键盘聚焦的对比/表格滚动容器，并把首块还原来复用 `first_look.py` 的规则。`--self-test` 会变异这些 CSS 与 HTML 结构（丢深色结论/卡片高亮、chips 或速览变成不可交互、结论框混入额外文案、卡片缺失/后置/自造做法/错标推荐、缺块、结论后置、硬编码 Hero、丢推荐高亮、丢脚本等）并断言失败。HTML 过期检查与「缺页/过期页自动生成」分别由 `render_case_report.py --check` 和 `tests/run_report_delivery_tests.py` 负责，后者会真实运行 `check.sh --case` 验证缺页自动生成、过期页自动刷新、渲染失败则门禁失败。
 
 不要用 `tidy -q -e` 当验收：它对 UTF-8 中文会报大量 `invalid character code` 假阳性。要更严格的 HTML5 解析就用 `render_case_report.py --check` + `check_report_html.py`，或把 tidy 的已知假阳性单独记录（不要混进 CI 失败）。
 
@@ -273,8 +276,8 @@ lean-security-architecture/
 ├── assets/lean/                   # 141 条 theorem/lemma，13 个含定理模块（--check 核对）
 ├── assets/templates/case/         # case 模板（18 个文件；生成时另建空的 html/ 报告位，--lean 另加 lean/）
 ├── assets/templates/lean-theorem-pack/  # 定理包骨架（Lean 4，lake build 即验证）
-├── assets/templates/report/       # 三套 HTML 评审报告模板（驾驶舱 / 档案 / 工作台）
-├── assets/templates/report/case-report.css  # 案例工作台的样式（生成时内联）
+├── assets/templates/report/       # 通用 HTML 决策报告模板说明（单一数据驱动样式，无内部 demo）
+├── assets/templates/report/case-report.css  # 深色 Hero + 浅色纸卡 + 吸顶目录/打印/窄屏样式（生成时内联）
 ├── assets/vectors/                # k8s-escape.yaml：18 条逃逸向量，6 条建模
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py、check_case.py、check.sh 及辅助脚本
@@ -286,7 +289,7 @@ lean-security-architecture/
 ├── examples/nonhuman-identity-oidc/     # 非人身份 CI/CD OIDC demo（go-with-controls，可复跑 Lean）
 ├── examples/coding-agent-merge/         # 编码 Agent 合并/部署 demo（pilot，可复跑 Lean）
 ├── examples/agent-memory-boundary/      # Agent 记忆边界 demo（go-with-controls，可复跑 Lean）
-├── reports/                       # 9 个案例的 HTML 工作台 + index（六条阅读路径）
+├── reports/                       # 9 个案例的新版 HTML 决策报告 + index（由 renderer 生成）
 ├── tests/negative/                # cheat.lean、空证明、假定理
 ├── docs/hosts.md、docs/release-checklist.md
 ├── evals/description-queries.jsonl   # 用于评估 skill description 的触发/不触发查询
@@ -323,8 +326,8 @@ lean-security-architecture/
 | [references/meta-schema.md](references/meta-schema.md) | `meta.json` 逐字段说明与 schema 指针 |
 | [assets/lean/README.md](assets/lean/README.md) | Lean 模型边界、命名空间、构建与复制说明；含 `SecurityArch` 场景包（6 个含定理模块、68 条）与 `assets/lean` 全库 141 条定理 |
 | [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | 定理包骨架：目录、构建、改名步骤 |
-| [assets/templates/report/README.md](assets/templates/report/README.md) | 三套 HTML 评审报告模板：数据契约、复制步骤、截图与 ID 映射 |
-| [reports/index.html](reports/index.html) | 九个示例案例的 HTML 工作台（决策 / 权衡 / 旁路 / 治理 / 证据 / 原文，GitHub Pages 可直接浏览）；由 `scripts/render_case_report.py` 从案例文档生成。单个 case 用 `--case-dir <case>` 生成到 `<case>/html/index.html`，链接走相对路径、离线可开；默认不生成，md 定稿后按需询问 |
+| [assets/templates/report/README.md](assets/templates/report/README.md) | 新通用 HTML 报告模板：结构、数据来源、推荐高亮/速览规则、生成与校验命令 |
+| [reports/index.html](reports/index.html) | 九个示例案例的新版 HTML 决策报告入口（GitHub Pages 可直接浏览）；由 `scripts/render_case_report.py` 从案例文档生成。单个 case 用 `--case-dir <case>` 输出到 `<case>/html/index.html`，相对链接、离线可开；结论定稿后由 `check.sh --case` 默认自动生成并严格校验，不再询问 |
 | [docs/hosts.md](docs/hosts.md) | 宿主兼容矩阵与验证状态 |
 | [docs/release-checklist.md](docs/release-checklist.md) | 发布前检查项 |
 
@@ -339,7 +342,7 @@ lean-security-architecture/
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-证明书结论为理论最高档（未实机验证）：模型内跨租户写不可能；读隔离、读返回内容、错误码和时序不在覆盖范围内，未实机验证，因此不是实现级验证通过。证明书引用的定理名存在于 `assets/lean`，结论卡同时列出距实现级验证还缺 S1/S4/S5/S6/S7/S8/S9。该样例的 `decision.md` 仍是 0.3.0 页面结构，档位只留在 `meta.json` 与证明书；保留作证明与审计链样例；新 case 请用当前决策页模板（见 `examples/tenant-isolation/README.md`）。
+证明书结论为理论最高档（未实机验证）：模型内跨租户写不可能；读隔离、读返回内容、错误码和时序不在覆盖范围内，未实机验证，因此不是实现级验证通过。证明书引用的定理名存在于 `assets/lean`，结论卡同时列出距实现级验证还缺 S1/S4/S5/S6/S7/S8/S9。该样例的 `decision.md` 保留 0.3.0 旧主体作证明与审计链样例，并已在最前回填当前 `## 先看这一页（人话版）` 六块以满足报告硬门；档位只留在 `meta.json` 与证明书。它不是新决策页的写法范例，新 case 请用当前模板（见 `examples/tenant-isolation/README.md`），但其 HTML 报告按新通用模板交付。
 
 ### Kubernetes admission（已测量覆盖）
 
@@ -351,7 +354,7 @@ python3 scripts/coverage.py --check                        # 校验 meta.coverag
 python3 scripts/coverage.py --case examples/k8s-admission  # 打印 6/18 与清单 SHA-256
 ```
 
-该样例的 `decision.md` 也是 0.3.0 页面格式，原因同上；新 case 请用当前决策页模板。
+该样例的 `decision.md` 同样保留 0.3.0 旧主体，并在最前回填了 `## 先看这一页（人话版）` 六块以满足当前交付门；它用于说明纯文档 case 与覆盖率台账，不是新页面范例，新 case 请用当前决策页模板。
 
 覆盖率为 6/18。不要把这个数字读成"策略 33% 安全"：它的意思是 18 条清单里有 6 条有模型级论证，其余 12 条没有机器检查的论证。tenant-isolation 示例不声称已测量覆盖（0/0，永不渲染为 100%）。
 

@@ -21,10 +21,13 @@ reversibility=type2 and lean_proof=null. It never creates lanes/, option cards,
 the 14-section certificate or a Lean project; the generated case must pass
 `scripts/check_case.py` immediately. --light and --lean are mutually exclusive.
 
-Both modes also create the empty `html/` report slot (with a .gitkeep so the
-directory survives version control). It is not one of the contracted files: the
-HTML report is opt-in and is only rendered after the user asks for it, with
-`scripts/render_case_report.py --case-dir <case>`.
+Both modes also create the `html/` report slot (with a .gitkeep so the
+directory survives version control). It is not one of the hand-written contract
+files. Once decision.md is final, `scripts/check.sh --case <case>` automatically
+runs `scripts/render_case_report.py --case-dir <case>` and validates the
+resulting single-file HTML report with `scripts/check_report_html.py`; no
+opt-in or user confirmation is involved. The HTML is derived only from the
+final decision documents and meta.json and is refreshed when they change.
 
 Safety rules:
   * refuses to write anywhere inside the skill package except <repo>/cases/<id>
@@ -101,8 +104,9 @@ PROOF_SYMBOLS = [
     "step_authorized",
 ]
 
-# The HTML report is opt-in, but every case gets the slot up front so the
-# directory contract is stable: html/.gitkeep now, html/index.html on request.
+# Every case gets the slot up front so the derived output location is stable:
+# html/.gitkeep now; check.sh --case fills html/index.html automatically after
+# the decision is final (and regenerates it when sources or the template change).
 REPORT_SLOT_KEEP = Path("html") / ".gitkeep"
 
 
@@ -316,7 +320,7 @@ def _write_lean_project(lean_dir: Path, case_id: str) -> None:
 # --------------------------------------------------------------------------- #
 
 def _write_report_slot(target: Path) -> None:
-    """Create the empty html/ report directory; the report itself is opt-in."""
+    """Create the html/ report slot; check.sh --case fills index.html automatically."""
     slot = target / REPORT_SLOT_KEEP.parent
     slot.mkdir(parents=True, exist_ok=True)
     (target / REPORT_SLOT_KEEP).write_text("", encoding="utf-8")
@@ -646,12 +650,12 @@ def main(argv: list[str] | None = None) -> int:
         shutil.rmtree(backup, ignore_errors=True)
 
     print(f"created case: {destination}")
-    print("html slot: html/ (empty; render only after the user asks)")
+    print("html slot: html/ (auto-generated and strictly validated by scripts/check.sh --case <case>)")
     if args.light:
         print("files: 2")
         print("mode: light")
-        script = Path(__file__).resolve().parent / "check_case.py"
-        print(f"next: python3 {shlex.quote(str(script))} --case {shlex.quote(str(destination))}")
+        script = Path(__file__).resolve().parent / "check.sh"
+        print(f"next: {shlex.quote(str(script))} --case {shlex.quote(str(destination))}")
         return 0
 
     count = len(CASE_FILES) + (len(LEAN_ARTIFACTS) if args.lean else 0)

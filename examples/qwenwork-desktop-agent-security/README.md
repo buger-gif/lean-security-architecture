@@ -2,7 +2,7 @@
 
 本示例对 QwenWork 桌面 Agent 2.4.4 的三套安全设计做 model-level 评审：普通版（本地开关 + 内置规则）、企业标准版（后台策略 + 强制沙箱 + 三类日志）、企业旗舰版（自定义 Starlark、敏感规则、可信设备、Hooks、AI 日志），回答「能否作为企业桌面 Agent 基座、边界在哪」。
 
-**HTML 工作台**：[reports/qwenwork-desktop-agent-security.html](../../reports/qwenwork-desktop-agent-security.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
+**HTML 决策报告**：[reports/qwenwork-desktop-agent-security.html](../../reports/qwenwork-desktop-agent-security.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 来源与声明
 

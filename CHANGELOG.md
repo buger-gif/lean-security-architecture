@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **通用 HTML 决策报告改版：** `scripts/render_case_report.py` 与 `assets/templates/report/case-report.css` 换成深色 Hero、浅色纸卡正文的单文件报告。Hero 的推荐结论、强度边界与速览数字从 `decision.md` 的人话结论块/`meta.json` 提取，证据 chips 与四格速览可跳转到解析出的推荐、选项行或声明；首个正文区先给独立的深色 `.verdict-box` 推荐结论，再由同一份选项源文生成 `.opt-card` 人话卡片与五列对比表（做法/收益/代价风险/推荐），随后保留完整六块，之后才进入六问、模型/Lean/评分、证据；推荐行与推荐卡片高亮由唯一推荐行与结论中的 O 编号共同推导，不写死 O2。
+- **HTML 默认自动交付：** `decision.md` 定稿后，`scripts/check.sh --case <case>` 自动渲染或刷新 `<case>/html/index.html` 并执行严格校验；缺文件自动创建、过期自动重渲染，渲染/校验失败退出非零，不再询问是否生成。`SKILL.md`、工作流、方法、清单、模板注释、脚手架与 README（中英文）同步。
+- **旧模板与内部示例退役：** 删除 `assets/templates/report/` 下三套内部 demo（cockpit/dossier/workbench）、`report-data.js`、旧 `index.html` 与截图，README 改写为通用模板契约；公开 `examples/*/decision.md` 补齐六块人话版，`reports/*.html` 与 `reports/index.html` 用新模板重渲染。`dist/` 历史发布物不在本次改动范围内（未发布）。
+
+### Added
+
+- **新报告机器门：** `first_look.py`/`check_proposal.py` 要求选项对比按做法、收益、代价风险、推荐四要素呈现并校验推荐与强度边界；`check_report_html.py` 以新布局不变量替换旧工作台断言，并新增 Hero 数据来源、可交互 chips/速览、独立结论框、逐行同源的选项卡片、阅读顺序、推荐高亮、内联脚本与旧模板回归自检；移除 `--legacy-gallery` 豁免。
+- **自动交付行为回归：** 新增 `tests/run_report_delivery_tests.py`（并接入 `check.sh` 的 `report_delivery_tests` 步骤）：用临时 light 案例验证缺失 HTML 自动生成、过期 HTML 自动刷新、渲染失败使整次门禁非零退出；测试不修改工作树。
+
 ## [0.10.0] - 2026-12-17
 
 ### Added

@@ -11,7 +11,7 @@ _English translation. The default README is [Simplified Chinese](README.md)._
 
 > **[Read the conclusions online](https://buger-gif.github.io/lean-security-architecture/)** · [中文](README.md) · [Skill definition](SKILL.md) · [Changelog](CHANGELOG.md) · [Host support](docs/hosts.md)
 >
-> The nine example cases ship HTML workbenches with six reading paths — decision, trade-offs, bypass surface, governance, evidence and source — assembled from each case's `decision.md`, `tradeoff.md`, `decision-matrix.md`, `threat-model.md` and `lanes/*.md`; offline, open `reports/index.html`.
+> The nine example cases ship the new HTML decision report: a dark Hero with the recommendation, its strength boundary/premises and data-driven vitals; then the option comparison (approach, benefit, cost/risk, recommended or not) and the full plain-language six blocks; only then security Q&A, model/Lean/scoring and evidence. Light paper cards, sticky scroll-spy contents, reading progress, back-to-top, dark code/ASCII figures, horizontally scrollable tables with the recommended row highlighted, print/export and responsive mobile layout. Everything is assembled from each case's decision documents and `meta.json`; single-file, zero external assets, offline at `reports/index.html`.
 
 **Contents:** [What it solves](#what-it-solves) · [How it thinks](#how-it-thinks-classify-first-then-decide-what-you-may-claim) · [What you get](#what-you-get) · [Honest positioning](#honest-positioning) · [Install](#install) · [Prerequisites](#prerequisites) · [Quickstart](#quickstart-10-minutes) · [Workflow](#workflow-at-a-glance) · [Docs](#documentation-index) · [Examples](#examples) · [Boundaries](#model-boundary-and-non-goals)
 
@@ -61,11 +61,11 @@ cases/<case-id>/
 ├── decision-matrix.md, tradeoff.md, adr.md, review.md
 ├── decision.md                # one-page decision: decision bar + six questions + (1)-(6) + appendices A-D
 ├── proof-certificate.md       # 14 fixed sections; section 0 = machine fields + theorem digest
-├── html/                      # empty report slot; index.html only when the user asks for it
+├── html/                      # report slot; index.html is generated automatically after decision.md is final
 └── lean/                      # only with --lean: lakefile.toml, lean-toolchain, Contract.lean, Proof.lean
 ```
 
-Every case also gets the empty `html/` slot up front. After `decision.md` is final and `check.sh --case` passes, the agent asks whether to render the HTML report (`render_case_report.py --case-dir <case>` writes `html/index.html`, offline, links back to the markdown sources); the default is not to generate it.
+Every case also gets the `html/` slot up front. HTML is the default delivery, not opt-in: after `decision.md` is final, `check.sh --case <case>` automatically runs `render_case_report.py --case-dir <case>` to create or refresh `html/index.html`, then checks freshness and validates it with `check_report_html.py --case-dir <case>`. Do not ask the user whether to render it; a render or validation failure exits non-zero. The offline single-file report links back to the Markdown source of truth.
 
 Every generated file is a template with placeholders; the scaffold replaces the case id, title, owner, and date, and the case validator refuses leftover double-brace placeholders. The full contract is in [references/workflows.md](references/workflows.md) §6, [references/meta-schema.md](references/meta-schema.md), and [assets/templates/case/](assets/templates/case/); [SKILL.md](SKILL.md) is the entry index.
 
@@ -225,14 +225,15 @@ The report CSS is inlined into every rendered page, so **any CSS change makes al
 ```bash
 python3 scripts/render_case_report.py            # re-render reports/*.html
 python3 scripts/render_case_report.py --check    # expect "up to date (N files)"
-python3 scripts/check_report_html.py --legacy-gallery --self-test # CSS/HTML invariants + first-look gate self-test; legacy gallery exemption
+python3 scripts/check_report_html.py --self-test # new layout/data-driven/read-order/first-look/automatic-render guard self-test
+python3 scripts/check_report_html.py             # strict check of every reports/ page; no legacy exemption
 ```
 
-`check_report_html.py` guards two classes of failure. First, a real layout regression: with `body.caseview{overflow:hidden}`, a grid child without `min-height:0` lets `.board` grow past `.shell` (measured 1234px > 1111px at 2560×1167, clipping ~123px and leaving `.board-scroll` with no scrollable height). It checks `.board` (`min-width`/`min-height`/`overflow`/`display`/`flex-direction`), `.board-scroll` (`min-height`/`overflow`), `.shell` height, the `.shell > .board > (.board-head/.board-scroll#board-scroll/.board-foot)` nesting, and that the inline `<style>` matches the template. Second, the plain-language-first gate: by default the decision page (`#panel-decision`) must open with one `.first-look` block containing the six blocks (product + requirement source, one-sentence threat, hard constraints + sources, premises + failure consequences, plain-language option summaries, recommendation + conclusion-strength boundary). The checker converts the rendered `.first-look` h3 sections and table rows back to Markdown and reuses the same per-section rules as `first_look.py` (headings alone do not count as content; header-only tables do not count as data rows). `--case-dir` and `--report` are always strict; `--legacy-gallery` only exempts the historical `reports/*.html` gallery rendered before this gate existed. `--self-test` removes `min-height:0` / the `board-scroll` block and drops `.first-look` from a real report, asserting the checks fail so the guard cannot rot silently.
+`scripts/check.sh --case <case>` is the machine gate for automatic delivery: after the case contract and budget checks pass it invokes the renderer, verifies freshness, and runs the strict HTML checker. Missing output is created, stale output is refreshed from the final sources; a render or validation failure makes the whole check fail. The renderer (`scripts/render_case_report.py` + `assets/templates/report/case-report.css`) is a layout-only pass over `decision.md` and `meta.json`: the dark Hero quotes the document's recommendation, strength boundary/premises and derived vitals, with interactive evidence chips and four quick-figure controls that jump to the recommendation, comparison rows or named claims; the first `.first-look` region leads with an isolated dark verdict box, then source-derived plain-language option cards and the five-column comparison table before the six questions/model/proof; all six plain-language blocks remain. Each card's approach is the same text as its table row's method cell, and both the highlighted recommended row and recommended card are derived from the unique recommended option matching the conclusion id, never hard-coded to O2. `check_report_html.py --self-test` mutates the new CSS and report structure (dark verdict/card styling, chip/quick-figure navigation, mixed prose in the verdict box, missing/reordered cards, fabricated card copy, mislabelled recommendation, conclusion/order, data derivation) and the delivery regression suite asserts that the automatic-render gate fails closed. The old cockpit/dossier/workbench template and its `--legacy-gallery` exemption are retired.
 
-`check_case.py` enforces the plain-language-first gate by default for new full/light cases and `cases/`. The nine shipped cases under `examples/` predate the gate (legacy decision pages without `## 先看这一页（人话版）`, already constrained by the report length budgets): only directories inside this repository's `examples/` may opt out via an explicit `--legacy-decision` (as CI does for those historical samples). Using it on new cases, `cases/`, or directories outside `examples/` exits with code 2; it is not a precedent for new reports and the examples should be backfilled at the next review.
+`check_case.py` enforces the plain-language-first gate by default for new full/light cases and `cases/`. The nine shipped examples under `examples/` have been backfilled with the six-block `## 先看这一页（人话版）`, and their HTML has been regenerated in the new template; no gallery exemption remains. The explicit migration switch for pre-existing examples is not a precedent for new reports.
 
-Markdown-to-HTML generation is built in: `python3 scripts/render_case_report.py --case-dir <case>` reads `<case>/decision.md` and renders `## 先看这一页（人话版）` (also accepts `## 0 先看这一页…` variants) as the first `.first-look` block in `#panel-decision`, ahead of the six-question cards; other sections whose title contains `解决` still go to the decision panel, and remaining details go to the source/appendix page. No custom build script is needed.
+Markdown-to-HTML generation is built in: `python3 scripts/render_case_report.py --case-dir <case>` reads `<case>/decision.md` (plus `meta.json` for structured facts) and lays out the single-file report. No custom build script is needed.
 
 Full skill docs and checklists are in Chinese (`README.md`, `SKILL.md`, `references/`); this English README is kept for the installer/developer quickstart.
 
@@ -274,9 +275,9 @@ lean-security-architecture/
 ├── references/                    # loaded on demand, not up front
 ├── packs/                         # 20 theorem packs (Lean 4 projects) + SPEC.md integration spec
 ├── assets/lean/                   # 141 theorems/lemmas across 13 theorem-bearing modules (checked by --check)
-├── assets/templates/case/         # case templates (18 files; every case also gets an empty html/ slot, plus lean/ for --lean)
+├── assets/templates/case/         # case templates (18 files; every case also gets an html/ report slot, plus lean/ for --lean)
 ├── assets/templates/lean-theorem-pack/  # theorem pack skeleton (Lean 4, validated by lake build)
-├── assets/templates/report/       # three static HTML review reports (cockpit / dossier / workbench)
+├── assets/templates/report/       # generic HTML decision-report template docs (one data-driven visual system, no internal demos)
 ├── assets/vectors/                # k8s-escape.yaml: 18 escape vectors, 6 modeled
 ├── assets/schemas/                # meta.schema.json
 ├── scripts/                       # new_case.py, check_case.py, check.sh, and helpers
@@ -324,7 +325,7 @@ Load files only when the task needs them; `SKILL.md` contains the routing table 
 | [references/meta-schema.md](references/meta-schema.md) | Field-by-field `meta.json` reference and schema pointer |
 | [assets/lean/README.md](assets/lean/README.md) | Lean model boundary, namespaces, build and copy instructions; covers the `SecurityArch` scenario package (6 theorem-bearing modules, 68 theorems) and 141 theorems across `assets/lean` |
 | [assets/templates/lean-theorem-pack/README.md](assets/templates/lean-theorem-pack/README.md) | Theorem pack skeleton: layout, build, and rename steps |
-| [assets/templates/report/README.md](assets/templates/report/README.md) | Three static HTML review-report templates (cockpit, dossier, workbench): copy, edit `report-data.js`, and replace screenshots |
+| [assets/templates/report/README.md](assets/templates/report/README.md) | Generic HTML decision-report template: structure, data sources, recommendation highlight/vitals rules, render and validation commands |
 | [docs/hosts.md](docs/hosts.md) | Host compatibility matrix and verification status |
 | [docs/release-checklist.md](docs/release-checklist.md) | What is checked before a release |
 
@@ -339,19 +340,19 @@ A cross-tenant object storage design with a compiling Lean proof and a certifica
 ./scripts/check.sh --case examples/tenant-isolation
 ```
 
-The certificate conclusion is the theoretical maximum (not verified in deployment): cross-tenant writes are impossible in the model; read isolation, returned content, error codes, and timing are not covered, and nothing is validated on a live system, so it is not implementation-level verification. The Lean theorem names used in the certificate exist in `assets/lean`; the conclusion card also lists the missing S1/S4/S5/S6/S7/S8/S9 items. Its `decision.md` still uses the 0.3.0 page structure; the grade stays only in `meta.json` and the proof certificate. It is kept as a proof/audit-chain example; new cases should use the current decision-page template (see `examples/tenant-isolation/README.md`).
+The certificate conclusion is the theoretical maximum (not verified in deployment): cross-tenant writes are impossible in the model; read isolation, returned content, error codes, and timing are not covered, and nothing is validated on a live system, so it is not implementation-level verification. The Lean theorem names used in the certificate exist in `assets/lean`; the conclusion card also lists the missing S1/S4/S5/S6/S7/S8/S9 items. Its `decision.md` keeps the 0.3.0 legacy body as a proof/audit-chain example and now starts with the complete six-block `## 先看这一页（人话版）` required by the current delivery gate; the grade stays only in `meta.json` and the proof certificate. It is not a style exemplar for new decision pages (use the current template; see `examples/tenant-isolation/README.md`), but its HTML report uses the new universal template.
 
 ### Kubernetes admission (measured coverage)
 
 A plain-text case in `examples/k8s-admission/` (18 files, no Lean project of its own). The model is `assets/lean/Scenarios/K8sAdmission.lean`; the escape-vector inventory is `assets/vectors/k8s-escape.yaml` (18 vectors, 6 modeled, the rest recorded as out of scope with reasons).
 
 ```bash
-python3 scripts/check_case.py --case examples/k8s-admission --legacy-decision
+python3 scripts/check_case.py --case examples/k8s-admission
 python3 scripts/coverage.py --check            # asserts meta.coverage matches the inventory
 python3 scripts/coverage.py --case examples/k8s-admission   # prints 6/18 and the inventory SHA-256
 ```
 
-Its `decision.md` also uses the 0.3.0 page format for the same reason; new cases should use the current decision-page template.
+Its `decision.md` likewise keeps the 0.3.0 legacy body and now starts with the six plain-language blocks required by the current delivery gate. It documents a plain-document case and measured coverage, not a new-page exemplar; new cases should use the current decision-page template.
 
 Coverage is reported as 6/18. Do not read that number as "the policy is 33% safe": it means 6 of 18 listed vectors have a model-level argument, and the other 12 have no machine-checked argument. The tenant-isolation case does not claim measured coverage (0/0, never rendered as 100%).
 

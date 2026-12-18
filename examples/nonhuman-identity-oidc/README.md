@@ -6,7 +6,7 @@ CI/CD 流水线用 OIDC 向云 STS 与部署平台换取短期凭证，替代长
 
 **结论摘要**：claim_status = conditional · decision = go-with-controls · decision_grade = A · 覆盖 4/11（7 条未建模）· 22 条定理（21 条 PO + 1 条补充）全部机器检查通过 · 未做云侧策略回读、检测部署与吊销演练（见 `meta.json` 的 deficit D-01..D-06）。
 
-**HTML 工作台**：[reports/nonhuman-identity-oidc.html](../../reports/nonhuman-identity-oidc.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
+**HTML 决策报告**：[reports/nonhuman-identity-oidc.html](../../reports/nonhuman-identity-oidc.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 本轮（红队第 1/2 轮后）关键修正
 

@@ -273,7 +273,7 @@ L2 要求模型元素与真实机制有**可复查的绑定**；否则只是设�
 - 原理与定义：本文件 §4（五项义务）、§13（六问）、§16（对抗型保证）。
 - 门禁判据： [workflows.md](workflows.md) §2（G0–G4，唯一来源）。
 - 提问顺序与未答动作： [review-checklist.md](review-checklist.md) §0（评审侧唯一提问卡）。
-- 机检： `scripts/check_case.py`（新建 full/light case 与 `cases/` 默认强制人话先行门；仅仓库 `examples/` 下改造前历史样例可用显式 `--legacy-decision` 跳过，不得用于新报告）、`scripts/report_metrics.py`、`scripts/coverage.py`。
+- 机检： `scripts/check_case.py`（新建 full/light case、`cases/` 与公开 `examples/` 全部强制人话先行门；九个示例已回填，交付路径不使用 `--legacy-decision`；该开关只为历史审计兼容保留且只对 `examples/` 有效，跳过它的结果不得交付）、`scripts/report_metrics.py`、`scripts/coverage.py`。
 
 | 义务 | 主要落在哪门 | 对应提问 ID |
 |---|---|---|
@@ -562,7 +562,8 @@ W0 分诊增加一项**保证模式**，与问题、硬约束、owner、可逆�
 
 - 对话级回答：`python3 scripts/first_look.py --file <answer.md>`；`check_proposal.py` 也会跑同一门。
 - Case：`new_case.py` 生成的全量/轻量模板已带这一节；`check_case.py` 校验它存在、六块齐全且排在 `## 0`/模型细节之前，不过则 FAIL。
-- HTML 报告：`render_case_report.py` 把文中这一节渲染为决策页 `#panel-decision` 的第一个内容块（`.first-look` 暖色高亮），原文页保留同文；`check_report_html.py` 把首屏 `.first-look` 的 h3 与表格行还原成 Markdown，复用 `first_look.py` 的同一套六块规则逐段校验（非空结论、数据行数、来源、强度边界），并校验 `.first-look` 恰好一个、位于决策页首位，不过退出非零。历史 `reports/*.html` 画廊未回填，仅该画廊可加 `--legacy-gallery` 豁免；`--report`/`--case-dir`/新 case 不豁免。
+- HTML 报告：`render_case_report.py` 以 `decision.md` 为唯一事实来源，深色 Hero 显示文中推荐结论（含强度边界/前提）、数据化速览和可跳转到证据的原生 chips；浅色正文首块 `.first-look` 先展示独立的 `.verdict-box` 推荐结论，再展示由同一份选项源文生成的 `.opt-card` 人话卡片与五列对比表，随后保留完整人话六块，再进入六问/模型/Lean/评分/证据；不生成新结论、不编造数字，原文/支撑文档保留。推荐行与推荐卡片只由对比表唯一推荐和结论 O 编号一致来高亮，不硬编码 O2；卡片做法文本必须等于对应表格做法单元格。`check_report_html.py` 将首块还原成 Markdown，复用 `first_look.py` 同一套六块规则逐段校验，并强制严格读序（结论→选项→其余四块）、Hero 文本与结论一致、速览统计与文档/meta 一致、只读 chip 不可伪装成按钮、结论框不得混入额外文案、选项卡片不得缺失/后置/自造/错标推荐、缺失/篡改/旧模板回归均失败。历史画廊与新 case 都已回填并重渲染，无 `--legacy-gallery` 或类似豁免。
+- 自动交付：结论定稿后默认运行 `render_case_report.py --case-dir <case>` 生成 `<case>/html/index.html`，再用 `check_report_html.py --case-dir <case>` 校验；`scripts/check.sh --case <case>` 自动完成渲染、新鲜度检查和严格校验，失败退出非零。不再询问用户“要不要生成 HTML”，也不把 HTML 当作可选项。
 - 机器门只认块标题、顺序与关键要素，不判断文字是否真的通俗、红线来源是否真实、假设分是否诚实；这些由评审人/用户按上表判断，发现空话、术语堆砌或编造来源按未通过处理。
 
 ### 15.1 为什么退役字母结论

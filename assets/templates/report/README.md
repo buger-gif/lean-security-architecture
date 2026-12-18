@@ -1,139 +1,113 @@
-# HTML review report templates
+# Generic HTML decision report
 
-Three static, dependency-free HTML reports over one data file. They present the
-same review in three reading modes:
+One responsive, dependency-free report template for every Lean Security
+Architecture case. It replaces the retired three-mode static demos. There is no
+internal sample data in this directory: public, backfilled examples live in
+[`examples/`](../../../examples) and their rendered pages under
+[`reports/`](../../../reports).
 
-| File | Mode | Audience |
+The Markdown documents and `meta.json` are the only sources of truth. The
+renderer (`scripts/render_case_report.py`) only parses, quotes, organizes and
+styles them. It does not invent a verdict, score, number, requirement source or
+conclusion-strength boundary. Every page is a single self-contained HTML file:
+CSS and vanilla JavaScript are inlined, no CDN/font/script/image is fetched, and
+links back to source Markdown are relative.
+
+## Reading order
+
+| Region | What it shows | Where it comes from |
 | --- | --- | --- |
-| `demo-1-cockpit.html` | Decision cockpit — six questions, blockers, evidence, drawer | Review board / decision maker |
-| `demo-2-dossier.html` | Editorial dossier — long-form, margin notes, proof appendix | Architect / archive reader |
-| `demo-3-workbench.html` | Review workbench — rail, board, inspector, search | Live review session |
+| Dark Hero | The recommendation with its strength boundary and key premises, plus compact data-driven vitals (counts, evidence/decision facts) and interactive evidence chips | `## 先看这一页（人话版）` conclusion block and parsed document/`meta.json` facts; never hard-coded |
+| First light card (`.first-look`) | **Recommendation first, then option comparison**: an isolated dark verdict box (`.verdict-box`) quotes the conclusion, followed by plain-language option cards (`.opt-cards` / `.opt-card`) and the five-column comparison table; the remaining plain-language blocks stay complete below | Parsed six blocks of `decision.md`. Each card's approach text is the same source text as its table row's method cell; the table keeps approach, benefit, cost/risk and recommendation columns |
+| Main report body | Decision facts and security six questions, then model / Lean proof, scoring, evidence and supporting source documents | `decision.md`, `meta.json` and available supporting case documents |
+| Sticky side contents | Section links with scroll-spy highlighting and active-section indication | Actual rendered section ids, derived at render time |
+| Source links | Relative links back to `decision.md` and other local Markdown files | Rewritten for `--case-dir` or repository reports |
 
-`index.html` is a selection page for the three modes.
+The order is a gate, not a preference: a recommendation buried after the model
+or scoring section is rejected. The highlighted comparison row is derived from
+the unique recommended row and the recommendation's option id (for example an
+O0/O1/O2 value quoted from `decision.md`) — the template and renderer never
+choose or hard-code a particular option id as the winner.
 
-Everything is inline CSS and vanilla JavaScript. No build step, no CDN, no
-network calls. Open the files directly, or serve the directory with any static
-file server.
+## Presentation features
 
-## Quick start
+- Dark hero and figures/code windows, light paper-card body, readable typography
+  and print-safe colors; uses system fonts only.
+- Top reading-progress bar, back-to-top control, sticky side table of contents
+  with a `requestAnimationFrame`-throttled scroll-position scroll-spy and
+  accessible `aria-current` state.
+- The Hero's evidence chips and four quick-figure tiles are native
+  buttons/links that jump to the parsed recommendation, comparison rows or
+  named claims (such as “未覆盖”), then mark the landing target; motion is
+  disabled under `prefers-reduced-motion`. Read-only metadata chips are plain
+  spans, never fake buttons.
+- The conclusion is rendered once as a source-derived verdict and repeated in
+  the Hero; both copies are plain-text equal to the parsed conclusion. The
+  plain-language option cards and the table's highlighted recommended row are
+  generated from the same parsed option rows, so neither can drift from
+  `decision.md`.
+- Horizontally scrollable `.tbl-wrap` regions for dense comparison tables so
+  cells are never crushed; the recommended row has an explicit visual and
+  textual marker derived from data.
+- Responsive breakpoints: the side contents moves out of the reading column and
+  tables scroll on narrow screens; code wraps without forcing page overflow.
+- Print/export: A4 page margins, print chrome is hidden, the dark Hero prints as
+  ink on white, table/figure/recommended-row colors are preserved readably,
+  collapsed evidence folds expand before printing, tables expand to paper width
+  with fixed bounded columns, code/ASCII diagrams wrap, and rows avoid awkward
+  page breaks. A visible “打印 / 导出 PDF” button calls the browser's print
+  dialog; no network export service is involved.
+- Print, narrow-screen, code-window, table and recommendation-row styles are
+  part of the template invariant checked by `scripts/check_report_html.py`.
 
-1. Copy this directory into your own project (or keep it in the skill).
-2. Edit `report-data.js`. It is a single `window.REPORT = { ... }` object; the
-   three pages render from the same object.
-3. Replace `shot-d1.png`, `shot-d2.png`, and `shot-d3.png` with screenshots of
-   your own reports (the index page uses them as card images).
-4. Open `index.html`, then open one of the three modes.
+## Render and validate
 
-The sample data is adapted from the public
-[`examples/workbuddy-edition-security`](../../../examples/workbuddy-edition-security)
-case. It is illustrative only: it is **not** a live review, a deployment
-attestation, or a statement that the sample system is secure.
-
-## Data shape
-
-`report-data.js` is intentionally plain data. The pages expect these top-level
-keys:
-
-| Key | Count in sample | Used by |
-| --- | --- | --- |
-| `case` | 1 object | all pages |
-| `six` | 7 | cockpit, dossier |
-| `issues` | 9 | all pages |
-| `plan` | 12 | all pages |
-| `files` | 7 | cockpit, dossier |
-| `acceptance` | 6 | cockpit, dossier |
-| `preconditions` | 6 | all pages |
-| `components` / `boundaries` / `flows` | 7 / 4 / 8 | optional design scaffolding; not rendered by default |
-| `assumptions` | 6 | cockpit, dossier, workbench |
-| `pos` | 15 | cockpit, dossier, workbench |
-| `variants` | 19 | cockpit, dossier, workbench |
-| `reach` | 5 | cockpit, dossier, workbench |
-| `counter` | 5 | cockpit, dossier |
-| `evidence` | 6 | cockpit, dossier |
-| `risks` | 6 | all pages |
-| `triggers` | 6 | all pages |
-| `audit` | string | cockpit, dossier |
-
-Identifiers used across the pages:
-
-- `issues`: `S1`, `S2`, …; `plan`: `C1`, `C2`, …; `preconditions`: `P1`, …;
-  `pos`: `PO-WB-01`, …; `assumptions`: `A-WB-01`, …; `variants`: `V1`, …;
-  `reach`: `N1`, …; `risks`: `R1`, …; `triggers`: `T01`, ….
-- Cross-links are resolved by the `sixRel` / `relatedForIssue` tables in the
-  page scripts and by the `A-WB-` / `PO-WB-` patterns. If you change ID prefixes,
-  update those tables and patterns too.
-
-Some counts are printed in the HTML chrome (tab badges, section subtitles,
-"15/15", "19 variants", etc.) rather than derived from the data. When you change
-the size of a collection, search the HTML for the old count and update it.
-
-## What is intentionally fixed
-
-The three pages share a layout and palette. The dossier uses a serif reading
-column and appendix; the cockpit uses a dashboard and a right drawer; the
-workbench uses a three-pane app shell. If you need a different visual system,
-treat this directory as a starting point rather than a theme package.
-
-## Case conclusion pages (generated)
-
-`reports/` at the repository root turns every `examples/<case>/` package into a
-self-contained HTML workbench. The markdown stays the single source of truth;
-the generator only assembles and styles it:
+After `decision.md` is final, **HTML is generated automatically** — do not ask
+the user whether they want it:
 
 ```bash
-python3 scripts/render_case_report.py          # write reports/
-python3 scripts/render_case_report.py --check  # CI: fail if reports/ is stale
+# From the repository root; also renders/refreshes html/index.html and validates it
+./scripts/check.sh --case cases/<case>
+
+# Manual route; HTML delivery itself is mandatory and must pass strict validation
+python3 scripts/render_case_report.py --case-dir cases/<case>
+python3 scripts/render_case_report.py --check --case-dir cases/<case>
+python3 scripts/check_report_html.py --case-dir cases/<case>
+
+# Repository gallery and guard regression tests
+python3 scripts/render_case_report.py
+python3 scripts/render_case_report.py --check
+python3 scripts/check_report_html.py
+python3 scripts/check_report_html.py --self-test
 ```
 
-A single case renders in place, into the `html/` slot that `new_case.py` creates:
+`check.sh --case` runs the renderer only after the case contract/budget checks
+show that the decision is final; it creates a missing `html/index.html`,
+refreshes a stale one when documents, `meta.json` or this template changed, then
+checks freshness and runs the strict HTML validator. Any rendering or validation
+failure exits non-zero. The HTML validator checks structure, data derivation,
+recommendation consistency, strict reading order, all six plain-language blocks,
+interactive Hero controls, the isolated verdict box, option cards before the
+table, offline self-containment and absence of internal/legacy template content.
+Its `--self-test` mutates the real CSS and report in memory: it drops the dark
+verdict/card styling, breaks chip or quick-figure navigation, mixes prose into
+the verdict box, removes or reorders the option cards, fabricates a card's copy,
+and mislabels the recommended card. There is no legacy gallery exemption.
 
-```bash
-python3 scripts/render_case_report.py --case-dir cases/<case>          # -> cases/<case>/html/index.html
-python3 scripts/render_case_report.py --case-dir cases/<case> --check  # fail if the page is stale
-```
+## Files and extension points
 
-That mode rewrites links to relative paths back to the markdown files inside the
-case, so the page works offline and outside the repository. It is opt-in: the
-agent asks after `decision.md` is final and `check.sh --case` passes, and does
-not generate the report by default.
-
-Each page has six reading paths:
-
-| Tab | Content |
+| File | Purpose |
 | --- | --- |
-| 决策 | 六问卡（决策、信任根、最大风险点、挡不住、会推翻、结论状态…），请批/决策人/复审/有效条件条，以及 `decision.md` 的 §1 |
-| 权衡 | `decision.md` 的选项段，加上 `decision-matrix.md`（权重、评分、敏感性）与 `tradeoff.md` |
-| 旁路 | `decision.md` 的三道门/旁路面，加上 `threat-model.md` 的滥用路径、向量映射、反例入口与未覆盖声明 |
-| 治理 | `decision.md` 的退出、条件、签字，加上 `lanes/ops.md`、`lanes/governance.md`，以及 `review.md` 的未关闭事项与结论 |
-| 证据 | `meta.json` 的覆盖与缺口账本，加上 `assumptions.md`、`proof-certificate.md` 与 `decision.md` 附录 |
-| 原文 | `decision.md` 全文分节 |
+| `case-report.css` | The single source for report styling; inlined into rendered pages |
+| `README.md` | This contract and workflow description |
+| `scripts/render_case_report.py` | Parses source documents/meta and lays out all HTML; supports `--case-dir`, `--out`, `--check` |
+| `scripts/check_report_html.py` | Strict structural/content/regression validator; `--case-dir`, `--report`, `--self-test` |
 
-Header fields are parsed from the leading blockquote or the `## 0` table —
-case formats vary, so the generator maps synonyms such as 挡不住 / 会推翻 /
-兜得住. Tables, callouts and figures render as-is; Mermaid fences are shown as
-labelled source, not executed. Relative links inside the source docs are
-rewritten to the GitHub repository (or to relative paths with `--case-dir`). `case-report.css` holds the shared style
-and is inlined at build time. GitHub Pages publishes `reports/` on push to
-`main` (`.github/workflows/pages.yml`).
-
-## Screenshots
-
-The card images are 1440×900 PNGs. To regenerate them with headless Chrome on
-macOS:
-
-```bash
-cd assets/templates/report
-CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
-for pair in "1 cockpit" "2 dossier" "3 workbench"; do
-  set -- $pair
-  "$CHROME" --headless=new --disable-gpu --hide-scrollbars \
-    --window-size=1440,900 --screenshot="shot-d$1.png" \
-    "file://$(pwd)/demo-$1-$2.html"
-done
-```
-
-Or take the screenshots in a normal browser at 1440×900. Keep the same aspect
-ratio so the index cards crop cleanly.
+To change the visual system, edit `case-report.css` (and, when structure
+changes, update both the renderer and validator together), then re-render the
+gallery and verify. Do not paste company names, internal systems, real internal
+reports, personal data or non-public paths into this directory. Demos, if added
+in future, must use public generic data only.
 
 ## License
 

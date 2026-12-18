@@ -5,9 +5,9 @@
 
 > 性质：设计评审与形式化论证，不是渗透测试、认证或合规结论；模型未与生产代码绑定（无 refinement），证明强度上限 L2。
 >
-> **迁移注（旧口径）**：本案例沿用旧版决策页与证书结构，未按治理型保证逐项标注失败类与七环；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
+> **迁移注（旧口径）**：本案例保留旧版决策页主体与证书结构（未按治理型保证逐项标注失败类与七环）；为满足当前报告硬门，已在正文最前回填完整《先看这一页（人话版）》六块，HTML 按新通用模板交付。新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
 
-**HTML 工作台**：[reports/agent-memory-boundary.html](../../reports/agent-memory-boundary.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
+**HTML 决策报告**：[reports/agent-memory-boundary.html](../../reports/agent-memory-boundary.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 结论
 

@@ -1,5 +1,41 @@
 # 决策页：MCP 委托授权边界（pilot）
 
+## 先看这一页（人话版）
+
+### 产品要做什么（需求来源）
+MCP Hub 让员工经 Agent 调 GitHub/数据库/工单 Server，代访外部 API；Hub 签委托 token、下游校验。本次定授权边界：批最小形态（O1）试点、（O2）不批生产。来源：`decision-brief.md`「问题」「建议动作」、`adr.md`「背景」、`decision.md` §0–§2。
+
+### 各选项一句人话版
+| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
+|---|---|---|---|---|
+| 现状（O0，原文 A） | 各 Server 直连；长寿命 service token 或转发用户 token；无统一 Hub 签发/per-request 绑定 | 零迁移、集成不动、排障简单 | confused deputy/passthrough 全敞开、无结构性阻断；绕过 <0.5 人日（估算、未实测）；仅纳管 3/6 Server，3 个 stdio 直连（V9） | 淘汰：仅作回滚参照 |
+| 最小形态（O1，原文 B） | Hub 签 15 分钟 token 绑 aud；Server 拒 delegated=true；写默认关/白名单开；无 sub→grant 绑定/用户绑定门 | 覆盖字段层 aud 绑定/拒转发（PO-03/04/05/06）；估 2 人月、4 周；满足（I3）最低可交付版 | confused deputy 未阻断；scope 放大/深度链无结构性阻断；成本/误拦率未测；（V5–V10）自担 | ✅ 推荐：批（O1）试点（pilot），先接 3 个纳管 Server；不批（O2）生产 |
+| 目标形态（O2，原文 C） | Hub 按请求签 capability token 绑 sub/aud/scope/depth；Server 校四门（用户绑定/audience/禁转发/能力+深度）；egress 白名单；长任务分段 | 模型全证 10 义务（15 定理）；覆盖 4/10（V1/V4 部分）；（I1/I2/I3）同受判定层约束，补用户绑定/深度/scope 阻断 | 估 5 人月、12 周；需 grant 四眼、工具目录 diff、egress 白名单；签发延迟；净收益未测；（V5–V10）模型外 | 暂缓：D-01–D-09 未闭、治理/实测未就绪，待重审；不批生产 |
+
+### 为什么需要安全方案（一句话威胁）
+token 只带员工身份、不绑委托边界：被诱导 Agent/恶意 Server 致 confused deputy（高权 Server 代低权员工越权）、token passthrough（转发下游）与跨 Server 重放，致数据篡改、工单伪造或凭据外泄。
+
+### 必须满足的硬约束/红线（不过即淘汰）
+| 编号 | 硬约束/红线 | 来源 |
+|---|---|---|
+| G1 | 规范：MCP 2025-06-18 OAuth 2.1 须 audience 绑定、禁 token 转发；TTL ≤15 分钟、aud 校验、egress 进配置基线 | `review.md` G0-Q2（仅规范/配置层，无合同/分级/密钥条文）；`decision-brief.md` 理由2/批准条件 |
+| G2 | 批准/关闭：D-01–D-09（8 条 E0 假设+净收益实测）2027-03-31 前闭；TTL/egress 白名单进基线；kill switch 演练过；试点误拦率 <2%（实测） | `decision-brief.md`「批准条件」；`proof-certificate.md` §14 |
+| G3 | 条件门禁：（P2）aud 逐家核查、（P4）grant 目录四眼、（P5）工具目录 diff、（P7）代批检测，Owner 2027-03-31 前闭；任一未闭自动降 defer | `decision.md` §5「条件门禁」 |
+| G4 | 停止红线：aud 抽检失败/实测重放成功/grant 目录 2027-03-31 前无四眼变更/红队拒绝率 <90% 或误拦率 >2%/kill switch 失败或超 30 分钟/实测 TTL >15 分钟，任一即停试点并 24 小时内复审 | `decision.md` §6「推翻条件」；`proof-certificate.md` §14 |
+
+### 方案成立的前提条件（缺了会怎样）
+| 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
+|---|---|---|---|
+| A-01 | Hub 按 sub 签 per-request token，aud 绑真实接收方 | 门①②退化为字段自报 | 假设（E0，走读，D-01） |
+| A-02 | 下游 Server 校 aud 与 MCP 规范一致 | 门②失效，可跨 Server 重放 | 待验证（E0，抽样，未逐家，D-02） |
+| A-03 | grant 目录安全四眼维护、映射可审计 | grant 被篡改/放大，门①无意义 | 待补（E0，未落地，D-03） |
+| A-04 | Server 拒 delegated=true，TTL ≤15 分钟不可续期 | 门③失效，重放窗口放大 | 待验证（E0，参考实现，未逐家，D-04） |
+| A-07 | 日志进 SIEM、留 ≥180 天 | 检测/取证不可行 | 待补（E0，部分核查，D-07） |
+| D-09 | 真实流量拒绝率/误拦率/延迟、净收益实测 | 未测量：最高 B 档、只能 pilot，不能称正收益 | 待补（未测量，D-09） |
+
+### 推荐结论与结论强度边界
+推荐最小形态（O1）试点（pilot）：字段层补 audience 绑定/拒转发，估 2 人月、4 周，满足（I3）最低可交付版；（O0）不阻断 confused deputy/passthrough；（O2）虽更强但 D-01–D-09 未闭、四眼/工具目录治理未就位、净收益未测，只暂缓、不批生产。结论强度边界：条件性（conditional、pilot、最高 B 档，净收益未测），仅模型级形式化推演（上限 L2），未实机验证；15 定理仅模型内成立，未绑生产代码、无 refinement；不覆盖 Server 权限、参数映射、token 来源；覆盖 4/10（V1/V4 部分建模）、6 条未建模；成本/误拦率为估算，未经真实流量、红队、独立评审/签署，回退/kill switch 未演练。关键前提：A-01–A-08、D-01–D-09 于 2027-03-31 前闭合、条件门禁全关、TTL/egress 白名单进基线；否则自动降 defer、生产冻结，触红线停试点/限时复审。
+
 ## 0 三十秒
 
 | 问题 | 答案 |

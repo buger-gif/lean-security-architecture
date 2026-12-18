@@ -2,7 +2,7 @@
 
 本案例对浏览器 / Computer-use Agent 复用员工已登录会话操作 SaaS 的场景做安全设计评审：给出带外确认 + actor 绑定授权 + 会话时效的目标形态，用 Lean 4 把授权判定形式化，证明四个输入属性（验签、设备独立、会话时效、动作域）对决策的作用，并诚实登记 9/20 覆盖与 E0 级证据缺口。
 
-**HTML 工作台**：[reports/browser-agent-session.html](../../reports/browser-agent-session.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
+**HTML 决策报告**：[reports/browser-agent-session.html](../../reports/browser-agent-session.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 来源与声明
 
@@ -11,7 +11,7 @@
 - 无隶属关系：本案例与文中出现的任何供应商无隶属、赞助或背书关系。
 - 性质：设计评审与形式化论证，不是渗透测试、认证或合规结论。
 - L2 上限：形式化模型是手写布尔抽象，未 refinement 到真实实现；证明等级 E1，不外推为真实系统不可绕过。
-- 迁移注（旧口径）：本案例沿用旧版决策页与证书结构（未按治理型保证逐项标注失败类与七环）；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
+- 迁移注（旧口径）：本案例保留旧版决策页主体与证书结构（未按治理型保证逐项标注失败类与七环）；为满足当前报告硬门，已在正文最前回填完整《先看这一页（人话版）》六块，HTML 按新通用模板交付。新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`。
 
 ## 复跑
 

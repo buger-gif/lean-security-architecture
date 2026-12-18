@@ -2,7 +2,7 @@
 
 评审 strict ValidatingAdmissionPolicy 组合能否在 18 条清单口径内阻止容器逃逸配置。结论：`claim_status = conditional` · `decision = go-with-controls` · `decision_grade = A`（理论最高档，未实机验证）；覆盖 `6/18`（清单 v0.1.0，`measured=false`）。本 case 无 `lean/` 与自有 `vectors/`（清单在资产库 `assets/vectors/k8s-escape.yaml`）。
 
-**HTML 工作台**：[reports/k8s-admission.html](../../reports/k8s-admission.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；旧页面格式原样渲染，HTML 只换排版、不改结论。
+**HTML 决策报告**：[reports/k8s-admission.html](../../reports/k8s-admission.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 迁移注（治理型保证）
 

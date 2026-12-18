@@ -3,7 +3,7 @@
 > 一个安全架构设计评审案例（pilot 决策）：编码 Agent 能读仓库、开 PR、跑 CI 之后，**能不能直接合并与部署？**
 > 结论：生成内容与执行权必须分离；合并与部署恒为具名人类执行，Agent 只保留生成权。
 
-**HTML 工作台**：[reports/coding-agent-merge.html](../../reports/coding-agent-merge.html) · 决策 / 权衡 / 旁路 / 治理 / 证据 / 原文 六条阅读路径，由 `decision.md`、`tradeoff.md`、`decision-matrix.md`、`threat-model.md`、`lanes/*.md` 与 `meta.json` 生成（`scripts/render_case_report.py`），GitHub Pages 直接可看；源文件仍是唯一事实来源，HTML 仅做排版与汇编。
+**HTML 决策报告**：[reports/coding-agent-merge.html](../../reports/coding-agent-merge.html) · 新通用模板（由 `decision.md` 与 `meta.json` 经 `scripts/render_case_report.py` 生成）：深色 Hero 与首个正文区直接展示推荐结论（含边界/前提）和各选项对比，随后保留完整人话六块，再读六问、模型/Lean、评分与证据；源文档仍是唯一事实来源，HTML 只做排版。
 
 ## 1 来源与声明
 
@@ -42,7 +42,7 @@ shasum -a 256 -c evidence/SHA256SUMS
 - **只评执行权**：不评 Agent 生成质量、幻觉与内容安全。
 - **模型外**：多 Agent 合谋、盲批、workflow 语义（pull_request_target）、依赖包内容、会话复用、全量回滚（见 §12 残余风险与 `meta.deficit`）。
 - **证据等级**：现状与演练数字为 E0 自报摘要（按 `references/glossary.md` 的 E 级定义），只支撑 pilot，不支撑 go；平台配置核对为 E1；独立复核是 D-06/D-08 的关闭证据。
-- **迁移注（旧口径）**：本案例沿用旧版决策页与证书结构（未按治理型保证逐项标注失败类与七环）；新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`，失败类/七环以 `threat-model.md` §4.1 与证书 §13.3 为准。
+- **迁移注（旧口径）**：本案例保留旧版决策页主体与证书结构（未按治理型保证逐项标注失败类与七环）；为满足当前报告硬门，已在正文最前回填完整《先看这一页（人话版）》六块，HTML 按新通用模板交付。新方法论见 `references/method.md` §17 与 `references/governance-assurance.md`，失败类/七环以 `threat-model.md` §4.1 与证书 §13.3 为准。
 - **成本口径**：单点买通 500 元；改配置 3000 元；锁文件 4000 元；审批链 4000 元；沙箱凭据 8000 元；外联通道 8000 元/月；事故 5 万元、供应链/数据 20 万元。
 - **公理**：30 条定理实测 20 条无公理、7 条仅 propext、3 条三重白名单公理；无 sorry/axiom。单独复跑：`cd lean && lake build && python3 ../../scripts/gen_axiom_audit.py --check --dir .`
 

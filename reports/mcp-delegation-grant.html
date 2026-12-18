@@ -1,538 +1,615 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>MCP 委托授权边界评审 · 结论工作台</title>
-<meta name="description" content="最小形态（O1）试点，不批目标形态生产">
-<style>/* Lean 安全架构 · 案例结论工作台
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="lean-security-architecture render_case_report.py">
+<title>MCP 委托授权边界评审 · 决策报告</title>
+<style>
+/* lean-security-architecture · general decision report template
  *
- * 视觉基线取自 templates/report/demo-1-cockpit.html（暖纸色 + 深海军蓝），
- * 结构改为一屏三栏的评审工作台：顶栏标签切换，左栏阅读路径，中栏结论，
- * 右栏证据与缺口。所有页面共享这一份样式，生成时内联进 HTML。
+ * One dependency-free stylesheet shared by rendered examples, single-case HTML
+ * and the public report gallery. Visual language: deep navy/teal hero with a
+ * data-driven recommendation and quick figures, a dark verdict block, two-column
+ * plain-language option cards, warm paper cards for the long read, sticky table
+ * of contents with scroll highlighting, dark code/ASCII windows, horizontally
+ * scrollable tables with the recommended option row highlighted from parsed
+ * decision data (never a hard-coded option id).
  */
 
 :root {
-  --paper: #f5f3ec;
-  --paper-2: #f0ede3;
-  --card: #fffefa;
-  --ink: #16221c;
-  --ink-2: #2c3a33;
-  --muted: #65716a;
-  --line: #e5e1d6;
-  --line-strong: #d4cec0;
-  --navy: #0e323d;
-  --navy-2: #16434f;
-  --rust: #b64a32;
-  --amber: #a3761d;
-  --green: #236147;
-  --blue: #2d5e7a;
-  --violet: #5e5066;
-  --shadow: 0 10px 26px rgba(19, 31, 25, 0.07);
-  --shadow-sm: 0 2px 8px rgba(19, 31, 25, 0.05);
-  --sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-  --tone-green: #2f7d5c;
-  --tone-rust: #b64a32;
-  --tone-blue: #2d5e7a;
-  --tone-amber: #a3761d;
-  --tone-violet: #5e5066;
-  --tone-ink: #3c4a43;
-  --tone-navy: #0e323d;
+  --ink: #162631;
+  --ink-soft: #344752;
+  --muted: #667780;
+  --paper: #f2efe8;
+  --card: #fffdf9;
+  --card-soft: #faf7f0;
+  --line: #e5ded1;
+  --line-soft: #eee8dc;
+  --navy: #071624;
+  --navy-2: #0b2435;
+  --navy-3: #0c3542;
+  --teal: #1bb8a5;
+  --teal-strong: #0d7e72;
+  --teal-deep: #0b645c;
+  --amber: #f2b45a;
+  --green: #0e8a66;
+  --green-bg: #e8f7ef;
+  --code-bg: #0a1824;
+  --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --shadow-paper: 0 10px 30px rgba(18, 38, 48, 0.055);
+  --radius-card: 18px;
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background:
-    radial-gradient(1100px 520px at 12% -8%, #fffdf6 0%, rgba(255, 253, 246, 0) 60%),
-    radial-gradient(900px 420px at 100% 0%, #eef0e4 0%, rgba(238, 240, 228, 0) 55%),
-    var(--paper);
-  color: var(--ink);
-  font: 15px/1.66 var(--sans);
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--navy); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; }
-code, pre { font-family: var(--mono); }
-code { background: #ece7da; border-radius: 4px; padding: 1px 5px; font-size: 0.88em; color: #2c3a33; }
-p { margin: 0 0 10px; }
-h1, h2, h3, h4 { color: var(--ink); }
-hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
-img { max-width: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); color: var(--ink); background: var(--paper); line-height: 1.75; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: var(--teal-strong); }
+a:focus-visible, button:focus-visible, summary:focus-visible, .tbl-wrap:focus-visible { outline: 3px solid rgba(27, 184, 165, 0.48); outline-offset: 3px; }
+::selection { background: rgba(27, 184, 165, 0.24); }
 
-/* ============================== 共用 ============================== */
+/* Reading progress + skip link ------------------------------------------------ */
+.read-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1200; background: transparent; pointer-events: none; }
+.read-progress-bar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #28c9b6 0%, #7ee4d5 55%, #f4bd63 100%); box-shadow: 0 0 10px rgba(52, 213, 191, 0.55); transition: width 0.08s linear; }
+.skip-link { position: fixed; top: 10px; left: 14px; z-index: 1300; padding: 9px 14px; border-radius: 9px; background: #ffffff; color: var(--navy); font-size: 13px; font-weight: 650; text-decoration: none; box-shadow: 0 8px 24px rgba(4, 18, 28, 0.25); transform: translateY(-160%); transition: transform 0.15s ease; }
+.skip-link:focus { transform: none; }
 
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
-.grow { flex: 1; }
-.eyebrow {
-  display: flex; align-items: center; gap: 9px;
-  font: 600 11px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--muted);
-}
-.pulse {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--rust);
-  box-shadow: 0 0 0 4px rgba(182, 74, 50, 0.14);
-  flex: none;
-}
-.kicker { font: 600 10px/1.4 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); }
-.hint { font-size: 11.5px; color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  display: inline-flex; align-items: baseline; gap: 4px;
-  border: 1px solid var(--line); background: var(--card); border-radius: 999px;
-  padding: 3px 10px; font-size: 11px; color: var(--muted); white-space: nowrap;
-}
-.chip b { color: var(--ink); font-weight: 600; font-family: var(--mono); font-size: 10.5px; }
-.badge {
-  display: inline-block; border-radius: 5px; padding: 1px 7px;
-  font: 600 10px/1.6 var(--mono); letter-spacing: 0.03em; white-space: nowrap;
-}
-.badge.block { background: #f7e5df; color: #8c3521; }
-.badge.high { background: #f8efd9; color: #7d5a12; }
-.badge.good { background: #e2efe6; color: #1f5a3c; }
-.badge.neutral { background: #e8ebe7; color: #4b544e; }
-.meter { display: inline-flex; align-items: center; gap: 7px; font: 10.5px var(--mono); color: var(--muted); }
-.meter .bar { width: 64px; height: 5px; border-radius: 99px; background: #e7e2d5; overflow: hidden; }
-.meter .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--navy), #2f7d5c); }
-.empty { color: var(--muted); font-size: 12.5px; }
+/* Dark hero ------------------------------------------------------------------ */
+.hero { position: relative; overflow: hidden; color: #f2f8fa; background: linear-gradient(128deg, #06121e 0%, #0a2031 48%, #0c3442 100%); padding-bottom: 48px; }
+.hero-glow { position: absolute; inset: -30%; pointer-events: none; background: radial-gradient(circle at 78% 16%, rgba(45, 204, 185, 0.24), transparent 34%), radial-gradient(circle at 14% 78%, rgba(242, 180, 90, 0.12), transparent 30%), radial-gradient(circle at 48% 110%, rgba(37, 132, 166, 0.18), transparent 38%); }
+.hero-grid-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.036) 1px, transparent 1px); background-size: 46px 46px; -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 96%); mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 96%); }
+.hero-inner { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; border-bottom: 1px solid rgba(255, 255, 255, 0.09); }
+.brand { display: inline-flex; align-items: center; gap: 11px; color: #ffffff; text-decoration: none; min-width: 0; }
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; color: #071c29; font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 700; background: linear-gradient(145deg, #70e3d1, #22b9a6 58%, #f1b45b); box-shadow: 0 6px 18px rgba(23, 185, 166, 0.28); }
+.brand-text { display: flex; flex-direction: column; font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; line-height: 1.3; color: #eef8fa; }
+.brand-text small { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: 0.16em; color: rgba(218, 236, 242, 0.56); }
+.hero-tools { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
+.hero-link { color: rgba(226, 241, 246, 0.76); font-size: 12.5px; text-decoration: none; white-space: nowrap; transition: color 0.15s ease; }
+.hero-link:hover { color: #ffffff; }
+.print-btn { appearance: none; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.075); color: #f2fafc; border-radius: 999px; padding: 8px 15px; font-family: inherit; font-size: 12.5px; font-weight: 550; line-height: 1.4; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease; }
+.print-btn:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.32); transform: translateY(-1px); }
+.hero-main { padding-top: 36px; }
+.hero-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 0 0 14px; color: #74dacf; font-size: 11.5px; font-weight: 650; letter-spacing: 0.13em; line-height: 1.6; }
+.eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; background: #58e2cd; box-shadow: 0 0 0 4px rgba(88, 226, 205, 0.12); }
+.eyebrow-id { margin-left: 4px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: rgba(223, 239, 244, 0.64); font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.hero-title { margin: 0 0 19px; max-width: 1080px; color: #ffffff; font-size: clamp(28px, 3.3vw, 43px); font-weight: 760; line-height: 1.26; letter-spacing: -0.022em; overflow-wrap: anywhere; text-wrap: balance; }
+.hero-verdict-wrap { max-width: 1080px; margin: 0 0 18px; padding: 2px 0 2px 19px; border-left: 3px solid #4bcab9; }
+.verdict-label { margin-bottom: 6px; color: #64d8cb; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; }
+.hero-verdict { color: rgba(239, 248, 250, 0.94); font-size: clamp(15.5px, 1.4vw, 18.5px); font-weight: 450; line-height: 1.82; overflow-wrap: anywhere; }
+.hero-verdict p { margin: 0 0 7px; }
+.hero-verdict p:last-child { margin-bottom: 0; }
+.hero-verdict strong { color: #ffffff; font-weight: 680; }
+.hero-verdict code { padding: 0.1em 0.38em; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 5px; background: rgba(255, 255, 255, 0.09); color: #d9fffa; font-size: 0.88em; }
+.hero-verdict a { color: #8deee1; text-decoration-color: rgba(141, 238, 225, 0.45); text-underline-offset: 3px; }
+.hero-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 20px; }
+.hero-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: rgba(232, 245, 248, 0.82); font-family: inherit; font-size: 11.5px; line-height: 1.6; }
+.hero-chip.chip-static { padding-right: 0; padding-left: 0; border-color: transparent; background: transparent; color: rgba(222, 238, 243, 0.58); cursor: default; }
+.chip-link { appearance: none; cursor: pointer; font-family: inherit; transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.chip-link::after { content: "↗"; margin-left: 3px; font-size: 0.9em; opacity: 0.72; transition: transform 0.15s ease, opacity 0.15s ease; }
+.chip-link:hover { border-color: rgba(126, 233, 220, 0.58); color: #ffffff; transform: translateY(-1px); }
+.chip-link:hover::after { opacity: 1; transform: translate(2px, -2px); }
+.chip-link:active { transform: translateY(0); }
+.chip-link:focus-visible { outline: 3px solid rgba(126, 233, 220, 0.78); outline-offset: 3px; }
+.hero-chip.chip-link:hover { background: rgba(255, 255, 255, 0.14); }
+.chip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
+.hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.hero-stat { min-width: 0; padding: 15px 17px 14px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.035)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045); }
+.hero-stat-link { position: relative; display: block; width: 100%; margin: 0; color: inherit; text-align: left; }
+.hero-stat-link::after { position: absolute; top: 12px; right: 13px; margin: 0; font-size: 13px; }
+.hero-stat-link:hover { background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.065)); box-shadow: 0 8px 20px rgba(3, 18, 28, 0.18); }
+.stat-value { display: block; color: #ffffff; font-size: clamp(23px, 2.5vw, 31px); font-weight: 750; line-height: 1.2; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-label { display: block; margin-top: 7px; color: #62d7ca; font-size: 11px; font-weight: 650; letter-spacing: 0.08em; }
+.stat-note { display: block; margin-top: 3px; color: rgba(222, 238, 243, 0.58); font-size: 11.5px; line-height: 1.55; overflow-wrap: anywhere; }
 
-/* ============================== 索引页 ============================== */
+/* Paper layout + sticky table of contents ------------------------------------ */
+.paper { background: radial-gradient(circle at 8% 0%, rgba(27, 184, 165, 0.075), transparent 26%), radial-gradient(circle at 96% 12%, rgba(242, 180, 90, 0.09), transparent 22%), var(--paper); }
+.paper-inner { display: grid; grid-template-columns: 242px minmax(0, 1fr); gap: 34px; align-items: start; max-width: 1240px; margin: 0 auto; padding: 34px 28px 72px; }
+.toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 253, 249, 0.88); box-shadow: var(--shadow-paper); scrollbar-width: thin; scrollbar-color: #cfc6b5 transparent; }
+.toc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 9px 10px; margin-bottom: 7px; border-bottom: 1px solid var(--line-soft); }
+.toc-kicker { color: var(--teal-strong); font-size: 10px; font-weight: 750; letter-spacing: 0.18em; }
+.toc-caption { color: #89969e; font-size: 10.5px; white-space: nowrap; }
+.toc-nav { display: flex; flex-direction: column; gap: 1px; }
+.toc-link { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-left: 3px solid transparent; border-radius: 8px; color: #475861; font-size: 12.5px; line-height: 1.55; text-decoration: none; transition: background 0.15s ease, color 0.15s ease; overflow-wrap: anywhere; }
+.toc-num { flex: 0 0 21px; margin-top: 1px; color: #8a989f; font-family: var(--mono); font-size: 10.5px; line-height: 1.7; letter-spacing: -0.02em; }
+.toc-link:hover { background: rgba(27, 184, 165, 0.075); color: var(--ink); }
+.toc-link.is-active { border-left-color: var(--teal-strong); background: linear-gradient(90deg, rgba(27, 184, 165, 0.15), rgba(27, 184, 165, 0.045)); color: var(--teal-deep); font-weight: 650; }
+.toc-link.is-active .toc-num { color: var(--teal-strong); font-weight: 650; }
+.toc-progress-hint { display: flex; align-items: center; gap: 7px; margin-top: 11px; padding: 10px 9px 1px; border-top: 1px solid var(--line-soft); color: #8c989f; font-size: 10.5px; line-height: 1.5; }
+.toc-dot { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 5px; background: var(--amber); }
+.main { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 
-.topbar {
-  position: sticky; top: 0; z-index: 20;
-  height: 62px; background: rgba(245, 243, 236, 0.9);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar-in { max-width: 1180px; margin: 0 auto; padding: 0 28px; height: 100%; display: flex; align-items: center; gap: 14px; }
-.brand { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); }
-.brand:hover { text-decoration: none; }
-.brand .mark {
-  width: 27px; height: 27px; border-radius: 5px; background: var(--navy); color: #fff;
-  display: grid; place-items: center; font: 700 9.5px/1 var(--mono); letter-spacing: 0.08em;
-}
-.top-id { font: 11px var(--mono); color: var(--muted); letter-spacing: 0.04em; }
-.top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.ghost-btn, .print-btn {
-  display: inline-block; border: 1px solid var(--line-strong); background: var(--card);
-  border-radius: 7px; padding: 6px 12px; font-size: 11.5px; color: var(--ink);
-  cursor: pointer; font-family: var(--sans);
-}
-.ghost-btn:hover, .print-btn:hover { border-color: var(--navy); text-decoration: none; }
-.print-btn { background: var(--navy); border-color: var(--navy); color: #fff; white-space: nowrap; }
+/* First body block: conclusion and options comparison first ------------------- */
+.first-look { position: relative; overflow: hidden; padding: 26px 29px 8px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: var(--shadow-paper); scroll-margin-top: 24px; }
+.first-look::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #18af9d 0%, #61d6c5 42%, #f2b45a 100%); }
+.look-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 2px; color: var(--ink); font-size: clamp(21px, 2.1vw, 27px); font-weight: 750; line-height: 1.4; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.look-heading::before { content: "00"; display: inline-flex; align-items: center; justify-content: center; min-width: 39px; height: 30px; padding: 0 8px; border: 1px solid #c6e7dd; border-radius: 9px; background: #edf8f4; color: var(--teal-strong); font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0; }
+.look-block { padding: 21px 0; border-top: 1px solid var(--line-soft); min-width: 0; }
+.look-block:first-of-type { margin-top: 16px; border-top: 0; }
+.look-conclusion { position: relative; margin-top: 16px; padding: 18px 21px 16px; border: 1px solid #c4e6da; border-radius: 14px; background: linear-gradient(135deg, #ecf9f4 0%, #f7fbf8 100%); }
+.look-conclusion.look-block { border-top: 1px solid #c4e6da; }
+.look-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: #213742; font-size: 15.5px; font-weight: 700; line-height: 1.5; letter-spacing: 0.005em; overflow-wrap: anywhere; }
+.look-title::before { content: ""; width: 5px; height: 16px; flex: 0 0 5px; border-radius: 3px; background: linear-gradient(180deg, #2cc6b3, #0e8d7e); }
+.look-conclusion .look-title { color: #0b635a; }
+.look-conclusion .look-title::before { background: linear-gradient(180deg, #f4bb62, #e29a3b); }
+.look-content { min-width: 0; }
+.look-content p { margin: 0.35em 0 0.72em; color: #30434e; font-size: 14.5px; line-height: 1.85; overflow-wrap: anywhere; }
+.look-content strong { color: #172d39; font-weight: 680; }
+.verdict-box { display: flex; align-items: flex-start; gap: 12px; padding: 15px 17px; border: 1px solid rgba(110, 228, 212, 0.28); border-radius: 13px; background: linear-gradient(135deg, #0a2230 0%, #0d3440 100%); color: #f0fafc; box-shadow: 0 10px 24px rgba(8, 32, 43, 0.16); }
+.verdict-kicker { display: inline-flex; flex: 0 0 auto; align-items: center; padding: 2px 9px; border: 1px solid rgba(126, 233, 220, 0.38); border-radius: 999px; background: rgba(27, 184, 165, 0.18); color: #89f0e2; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; line-height: 1.7; white-space: nowrap; }
+.verdict-text { flex: 1; min-width: 0; color: #eef9fb; font-size: 15px; line-height: 1.82; overflow-wrap: anywhere; }
+.verdict-text p { margin: 0 0 0.62em; color: inherit; font-size: inherit; font-weight: 450; line-height: inherit; }
+.verdict-text p:last-child { margin-bottom: 0; }
+.verdict-text strong { color: #ffffff; font-weight: 700; }
+.verdict-text code { padding: 0.1em 0.38em; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 5px; background: rgba(255, 255, 255, 0.09); color: #d9fffa; font-family: var(--mono); font-size: 0.87em; }
+.verdict-text a { color: #8deee1; text-decoration-color: rgba(141, 238, 225, 0.45); text-underline-offset: 3px; }
+.verdict-text ul, .verdict-text ol { margin: 0.4em 0 0.7em; padding-left: 1.35em; }
+.verdict-text li { margin: 0.2em 0; }
+.verdict-text li::marker { color: #64d8cb; }
+.look-options { padding-bottom: 18px; }
+.look-options .look-title { margin-bottom: 13px; }
+.opt-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+.opt-card { position: relative; min-width: 0; padding: 15px 16px 14px; border: 1px solid #e2dccf; border-radius: 14px; background: linear-gradient(160deg, #fffefb 0%, #faf7f0 100%); box-shadow: 0 5px 14px rgba(18, 38, 48, 0.045); }
+.opt-card.is-rec { border-color: #1eaa95; background: linear-gradient(155deg, #edfbf6 0%, #e3f6ee 100%); box-shadow: inset 0 0 0 1px rgba(30, 170, 149, 0.25), 0 10px 24px rgba(14, 138, 102, 0.12); }
+.opt-card.is-rec::before { content: ""; position: absolute; top: 14px; bottom: 14px; left: 0; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, #2cc6b3, #0e8d7e); }
+.opt-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 7px; }
+.opt-id { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 2px 8px; border-radius: 8px; background: #102b39; color: #f1fbfd; font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.6; letter-spacing: 0.01em; }
+.opt-card.is-rec .opt-id { background: #0b7e6e; color: #ffffff; }
+.opt-name { color: #162e3b; font-size: 14.5px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.opt-badge { display: inline-flex; align-items: center; margin-left: auto; padding: 2px 9px; border: 1px solid #a9dfce; border-radius: 999px; background: #0d8a70; color: #ffffff; font-size: 10.5px; font-weight: 700; line-height: 1.6; letter-spacing: 0.05em; white-space: nowrap; }
+.look-content p.opt-desc { margin: 0; color: #405460; font-size: 13.5px; line-height: 1.8; overflow-wrap: anywhere; }
+.look-content p.opt-desc strong { color: #243c47; }
+.opt-card.is-rec .opt-desc { color: #19433b; }
+.opt-card.is-rec .opt-desc strong { color: #123a31; }
+.chip-landed { outline: 3px solid rgba(27, 184, 165, 0.58); outline-offset: 4px; animation: chip-landed 1.8s ease-out; }
+@keyframes chip-landed { 0% { outline-color: rgba(27, 184, 165, 0.95); } 100% { outline-color: rgba(27, 184, 165, 0.38); } }
 
-.index-hero { padding: 54px 0 26px; border-bottom: 1px solid var(--line); }
-.index-hero h1 { margin: 14px 0 12px; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spacing: -0.035em; font-weight: 650; }
-.index-hero .lead { max-width: 780px; font-size: 15px; color: var(--ink-2); }
-.index-hero .chips { margin-top: 16px; }
+/* Linear decision.md sections ------------------------------------------------- */
+.report-section { min-width: 0; padding: 26px 29px 29px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-paper); scroll-margin-top: 24px; }
+.section-head { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 17px; padding-bottom: 15px; border-bottom: 1px solid var(--line-soft); }
+.section-no { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 39px; height: 39px; padding: 0 6px; border: 1px solid #d4e8e0; border-radius: 11px; background: #f0f8f4; color: var(--teal-strong); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: -0.02em; }
+.section-title-wrap { min-width: 0; }
+.kicker { display: block; margin-bottom: 2px; color: #8c9aa1; font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; line-height: 1.5; text-transform: uppercase; }
+.section-title { margin: 0; color: var(--ink); font-size: clamp(19px, 2vw, 24px); font-weight: 740; line-height: 1.4; letter-spacing: -0.012em; overflow-wrap: anywhere; }
+.section-lead { margin: 0 0 17px; color: var(--muted); font-size: 13.5px; line-height: 1.8; }
+.section-body { min-width: 0; color: #2e424d; font-size: 14.5px; line-height: 1.85; overflow-wrap: anywhere; }
+.section-body > :first-child, .docbody > :first-child { margin-top: 0; }
+.section-body > :last-child, .docbody > :last-child { margin-bottom: 0; }
+.section-body h2, .section-body h3, .section-body h4, .docbody h2, .docbody h3, .docbody h4 { color: #162d3a; font-weight: 700; line-height: 1.45; scroll-margin-top: 24px; }
+.section-body h2, .docbody h2 { margin: 1.45em 0 0.6em; font-size: 19px; }
+.section-body h3, .docbody h3 { margin: 1.35em 0 0.52em; font-size: 16.5px; }
+.section-body h4, .docbody h4 { margin: 1.15em 0 0.42em; font-size: 15px; }
+.section-body p, .docbody p, blockquote.note p { margin: 0.62em 0; line-height: 1.87; }
+.section-body a, .docbody a, .look-content a { color: var(--teal-strong); text-decoration-color: rgba(13, 126, 114, 0.32); text-underline-offset: 3px; }
+.section-body a:hover, .docbody a:hover { text-decoration-color: currentColor; }
+.section-body strong, .docbody strong { color: #142c38; font-weight: 680; }
+.section-body ul, .section-body ol, .docbody ul, .docbody ol { margin: 0.55em 0 0.85em; padding-left: 1.45em; }
+.section-body li, .docbody li { margin: 0.24em 0; padding-left: 0.12em; }
+.section-body li::marker, .docbody li::marker { color: var(--teal-strong); }
+.section-body hr, .docbody hr { height: 1px; margin: 24px 0; border: 0; background: var(--line-soft); }
+.section-body code, .docbody code, .section-lead code, .report-footer code { padding: 0.1em 0.38em; border: 1px solid #e8dfd0; border-radius: 5px; background: #f5f0e6; color: #8a461f; font-family: var(--mono); font-size: 0.87em; word-break: break-word; overflow-wrap: anywhere; }
+blockquote.note { margin: 15px 0 18px; padding: 12px 16px; border-left: 3px solid #d5a650; border-radius: 0 10px 10px 0; background: #f8f4ea; color: #44545e; }
+blockquote.note > :first-child { margin-top: 0; }
+blockquote.note > :last-child { margin-bottom: 0; }
 
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 26px 0; }
-.stat { background: var(--card); padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
-.stat b { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
-.stat span { font-size: 11.5px; color: var(--muted); }
-.stat.alert b { color: var(--rust); }
-.stat.ok b { color: var(--green); }
-
-.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 34px 0 14px; }
-.section-head h2 { margin: 4px 0 0; font-size: 22px; letter-spacing: -0.02em; }
-.section-head .hint { max-width: 420px; text-align: right; }
-
-.case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.case-card {
-  display: flex; flex-direction: column; gap: 9px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-  padding: 18px 18px 15px; color: var(--ink);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.case-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--line-strong); text-decoration: none; }
-.case-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.case-grade { font: 700 12px/1 var(--mono); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
-.case-grade.g-A { background: #e2efe6; color: #1f5a3c; }
-.case-grade.g-B { background: #f8efd9; color: #7d5a12; }
-.case-grade.g-C { background: #f7e5df; color: #8c3521; }
-.case-grade.g-S { background: #e3edf2; color: #1f4f66; }
-.case-id { font: 10.5px var(--mono); color: var(--muted); }
-.case-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
-.case-line { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.case-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: auto; padding-top: 6px; }
-.case-open { font: 600 11px var(--mono); color: var(--navy); letter-spacing: 0.02em; }
-.case-open::after { content: " →"; }
-.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 30px 0 10px; }
-.note-card { background: rgba(255, 254, 250, 0.6); border: 1px dashed var(--line-strong); border-radius: 12px; padding: 18px; }
-.note-card h3 { margin: 0 0 6px; font-size: 13.5px; }
-.note-card p { font-size: 12.5px; color: var(--ink-2); }
-
-.foot { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; border-top: 1px solid var(--line); margin-top: 34px; padding: 16px 0 40px; font-size: 11.5px; color: var(--muted); }
-
-/* ============================== 工作台外壳 ============================== */
-
-body.caseview { overflow: hidden; }
-
-.appbar {
-  height: 56px; display: flex; align-items: center; gap: 18px;
-  padding: 0 16px; background: var(--navy); color: #e8efe9;
-  position: relative; z-index: 30;
-}
-.appbar .brand { color: #e9f1ea; font-size: 12.5px; white-space: nowrap; }
-.appbar .brand .mark { background: rgba(255, 255, 255, 0.13); }
-.case-id { display: flex; flex-direction: column; line-height: 1.3; border-left: 1px solid rgba(255, 255, 255, 0.16); padding-left: 16px; min-width: 0; }
-.case-id b { font: 600 10.5px/1.35 var(--mono); color: #fff; letter-spacing: 0.02em; }
-.case-id span { font-size: 10.5px; color: rgba(255, 255, 255, 0.5); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabbar { display: flex; align-items: stretch; gap: 2px; margin: 0 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.tabbar::-webkit-scrollbar { display: none; }
-.tab {
-  appearance: none; border: 0; background: none; cursor: pointer;
-  display: flex; align-items: center; gap: 6px;
-  height: 56px; padding: 0 13px; color: rgba(255, 255, 255, 0.6);
-  font: 12.5px var(--sans); border-bottom: 2px solid transparent; white-space: nowrap;
-}
-.tab:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
-.tab.active { color: #fff; border-bottom-color: #e8a87c; }
-.tab .n { font: 9.5px/1 var(--mono); padding: 2px 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.62); }
-.tab.active .n { background: rgba(232, 168, 124, 0.22); color: #f4d2ba; }
-.app-act { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.app-act a { color: rgba(255, 255, 255, 0.66); font-size: 11px; white-space: nowrap; }
-.app-act a:hover { color: #fff; text-decoration: none; }
-.app-act .print-btn { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); color: #fff; padding: 5px 10px; font-size: 11px; }
-.app-act .print-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.4); }
-
-.shell { display: grid; grid-template-columns: 222px minmax(0, 1fr) 282px; height: calc(100vh - 56px); }
-
-/* 左栏：阅读路径 */
-.rail { background: #f1eee4; border-right: 1px solid var(--line); overflow: auto; padding: 16px 12px 32px; }
-.rail-sum { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 12px; }
-.rail-seal { text-align: center; margin-bottom: 10px; }
-.rail-facts { display: grid; gap: 5px; font-size: 11px; }
-.rail-facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-top: 1px dashed var(--line); padding-top: 5px; }
-.rail-facts div:first-child { border-top: 0; padding-top: 0; }
-.rail-facts span { color: var(--muted); white-space: nowrap; }
-.rail-facts b { font: 600 10.5px var(--mono); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-title { font: 600 9.5px/1.4 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 20px 6px 7px; }
-.rail-item {
-  appearance: none; border: 0; background: none; cursor: pointer;
-  display: block; width: 100%; text-align: left; font-family: var(--sans);
-  color: var(--ink-2); padding: 7px 10px; margin: 1px 0;
-  border-left: 2px solid transparent; border-radius: 0 7px 7px 0;
-}
-.rail-item b { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; }
-.rail-item b .n { font: 9.5px var(--mono); color: var(--muted); }
-.rail-item span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.45; }
-.rail-item:hover { background: rgba(14, 50, 61, 0.05); }
-.rail-item.active { background: rgba(14, 50, 61, 0.075); border-left-color: var(--rust); }
-.rail-item.active b { color: var(--navy); }
-.rail-src { display: flex; flex-direction: column; }
-.rail-src a { font-size: 11px; color: var(--muted); padding: 5px 6px; border-bottom: 1px dashed var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-src a:hover { color: var(--navy); text-decoration: none; }
-.rail-note { margin-top: 18px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.55; }
-
-/* 中栏：结论板 */
-/* 中栏必须是「高度受限」的 flex 列：grid 子项默认 min-height:auto，内容会把
- * .board 撑得比 .shell 高（实测 1234px > 1111px），body 又是 overflow:hidden，
- * 于是整栏被裁掉、.board-scroll 拿不到可滚动高度。min-height:0 + overflow:hidden
- * 让 .board 严格贴合 .shell 的轨道高度，滚动交给 .board-scroll。 */
-.board { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-.board-head { flex: none; padding: 24px 34px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 254, 250, 0.72), rgba(255, 254, 250, 0)); }
-.board-head h1 { margin: 8px 0 6px; font-size: clamp(23px, 2.2vw, 30px); line-height: 1.18; letter-spacing: -0.03em; font-weight: 650; max-width: 900px; }
-.board-head .oneliner { margin: 4px 0 12px; max-width: 860px; font-size: 13.5px; color: var(--ink-2); }
-.board-head .chips { margin-top: 2px; }
-.board-scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px 34px 64px; }
-.board-foot { border-top: 1px solid var(--line); background: var(--card); padding: 9px 34px; display: flex; align-items: center; gap: 18px; font-size: 11px; color: var(--muted); flex: none; }
-.board-foot a { color: var(--ink-2); font-weight: 600; }
-.board-foot a:hover { color: var(--navy); }
-
-.tabpanel { display: none; }
-.tabpanel.active { display: block; animation: panel-in 0.22s ease; }
-@keyframes panel-in { from { transform: translateY(5px); } to { transform: none; } }
-
-/* 通用块 */
-.blk, .docblock {
-  background: var(--card); border: 1px solid var(--line); border-radius: 11px;
-  padding: 20px 22px; margin: 0 0 14px; box-shadow: var(--shadow-sm);
-}
-.blk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.blk-head h2 { margin: 3px 0 0; font-size: 16px; letter-spacing: -0.01em; line-height: 1.35; }
-.blk-body > :last-child, .docbody > :last-child { margin-bottom: 0; }
-
-/* 统计条 */
-.stats.compact { margin: 0 0 14px; grid-template-columns: repeat(4, 1fr); }
-.stats.compact .stat { padding: 13px 16px; }
-.stats.compact .stat b { font-size: 22px; }
-
-/* 六问卡片 */
-.q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 10px; }
-.q-card {
-  position: relative; background: #fffef9; border: 1px solid var(--line); border-radius: 9px;
-  padding: 14px 14px 12px; min-height: 150px; display: flex; flex-direction: column;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-.q-card::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone, var(--ink)); }
-.q-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-.q-grid .q-card:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; }
-.q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-.q-idx { font: 600 9.5px/1 var(--mono); color: var(--muted); background: #f1ede1; border-radius: 4px; padding: 3px 5px; }
-.q-label { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
-.q-text { margin: 0; font-size: 12px; line-height: 1.62; color: var(--ink-2); }
-.q-text code { font-size: 10.5px; }
-.q-foot { margin-top: auto; padding-top: 9px; font: 9.5px var(--mono); color: var(--muted); letter-spacing: 0.02em; }
-.q-foot b { font-weight: 600; color: var(--ink-2); }
-
-/* 决策条 */
-.decision-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-top: 12px; }
-.decision-strip div { background: #fbf7ec; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
-.decision-strip b { font: 600 9.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.decision-strip span { font-size: 11.5px; line-height: 1.5; }
-
-/* 覆盖与缺口 */
-.cov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-.cov-cell { border: 1px solid var(--line); border-radius: 8px; padding: 12px 13px; background: #fdfbf4; }
-.cov-cell span { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
-.cov-cell b { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
-.cov-cell em { font-style: normal; font-size: 10.5px; color: var(--muted); display: block; margin-top: 2px; }
-
-/* 表格 */
-.tbl-wrap { overflow-x: auto; margin: 6px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
-.tbl { width: 100%; border-collapse: collapse; background: var(--card); font-size: 11.5px; line-height: 1.55; }
-.tbl th { text-align: left; background: #f7f3e9; color: var(--muted); font: 600 10px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 11px; border-bottom: 1px solid var(--line); vertical-align: bottom; white-space: nowrap; }
-.tbl td { padding: 8px 11px; border-bottom: 1px solid #efeadf; vertical-align: top; color: var(--ink-2); }
-.tbl td.nw { white-space: nowrap; }
+/* Tables: always horizontally scrollable; recommended row driven by data ------ */
+.tbl-wrap { width: 100%; max-width: 100%; margin: 15px 0 19px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; background: #fffefb; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8); scrollbar-width: thin; scrollbar-color: #c9c1b3 #f4f0e8; }
+.tbl-wrap::-webkit-scrollbar { height: 9px; }
+.tbl-wrap::-webkit-scrollbar-track { background: #f4f0e8; }
+.tbl-wrap::-webkit-scrollbar-thumb { background: #c9c1b3; border-radius: 999px; }
+.tbl { width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 1.68; }
+.tbl th { padding: 10px 13px; border-bottom: 1px solid var(--line); background: #f4efe5; color: #344650; font-size: 12px; font-weight: 700; letter-spacing: 0.025em; text-align: left; white-space: nowrap; }
+.tbl td { padding: 10px 13px; border-bottom: 1px solid var(--line-soft); background: transparent; color: #354953; vertical-align: top; overflow-wrap: anywhere; word-break: normal; }
+.tbl tbody tr:nth-child(even) td { background: rgba(247, 243, 234, 0.52); }
 .tbl tbody tr:last-child td { border-bottom: 0; }
-.tbl tbody tr:hover td { background: #fcfbf5; }
-.tbl code { font-size: 10px; padding: 1px 4px; }
-.deficit-tbl td:nth-child(2), .deficit-tbl td:nth-child(3), .deficit-tbl th:nth-child(2), .deficit-tbl th:nth-child(3) { white-space: nowrap; }
+.tbl td.nw { white-space: nowrap; font-family: var(--mono); font-size: 0.9em; }
+.tbl code { word-break: break-word; overflow-wrap: anywhere; }
+.options-table { min-width: 800px; table-layout: auto; }
+.options-table th:nth-child(1) { width: 16%; }
+.options-table th:nth-child(2) { width: 21%; }
+.options-table th:nth-child(3) { width: 20%; }
+.options-table th:nth-child(4) { width: 24%; }
+.options-table th:nth-child(5) { width: 19%; }
+.options-table td { padding-top: 13px; padding-bottom: 13px; }
+.options-table td.col-option { color: #183642; font-weight: 650; }
+.options-table tbody tr.is-recommended td { background: linear-gradient(180deg, #e9f8f1 0%, #e4f5ed 100%); border-bottom-color: #c5e6d8; color: #133c35; font-weight: 500; }
+.options-table tbody tr.is-recommended td:first-child { box-shadow: inset 4px 0 0 #13a17d; color: #0b5c48; font-weight: 750; }
+.options-table tbody tr.is-recommended td.col-recommendation { color: #0a6750; font-weight: 680; }
+.options-table tbody tr.is-recommended td.col-recommendation::before { content: "★"; display: inline-block; margin-right: 5px; color: #0a916c; }
 
-/* 正文（decision.md 各节与佐证文档） */
-.sec, .docblock { }
-.sec-head { font-size: 15px; }
-.sec-no { display: inline-block; font: 600 10px/1 var(--mono); color: var(--rust); background: #f7e9e2; border-radius: 4px; padding: 3px 6px; margin-right: 8px; vertical-align: 2px; }
-.doc-h { font-size: 12.5px; margin: 18px 0 7px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--navy); letter-spacing: 0.01em; }
-.doc-h:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
-.doc-h + p, .doc-h + ul, .doc-h + ol, .doc-h + .tbl-wrap { margin-top: 6px; }
+/* Dark code / ASCII windows --------------------------------------------------- */
+.codefig { margin: 16px 0 20px; overflow: hidden; border: 1px solid #1a3040; border-radius: 13px; background: var(--code-bg); box-shadow: 0 12px 26px rgba(7, 21, 34, 0.16); }
+.codefig figcaption { display: flex; align-items: center; gap: 8px; padding: 10px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.065); background: #0d2030; color: #9bb4c3; font-family: var(--mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.035em; }
+.codefig figcaption::before { content: ""; width: 9px; height: 9px; flex: 0 0 9px; margin-right: 34px; border-radius: 50%; background: #ff6b6b; box-shadow: 15px 0 0 #f4b95c, 30px 0 0 #37d3a0; }
+.codefig pre { max-height: 640px; margin: 0; padding: 17px 19px; overflow: auto; background: transparent; color: #d4e3ec; font-family: var(--mono); font-size: 12px; line-height: 1.74; white-space: pre; word-break: normal; overflow-wrap: normal; tab-size: 2; scrollbar-width: thin; scrollbar-color: #345065 transparent; }
+.codefig code { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; word-break: normal; overflow-wrap: normal; white-space: pre; }
 
-/* 先看这一页（人话版）：决策页首屏第一块，先人话后模型/评分。 */
-.blk.first-look {
-  background: linear-gradient(180deg, #fffdf6 0%, #fffefa 70%);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow);
-  padding: 24px 26px 22px;
-}
-.blk.first-look .blk-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
-.blk.first-look .blk-head h2 { font-size: 22px; letter-spacing: 0.01em; color: var(--navy); }
-.blk.first-look .blk-body h3 {
-  display: flex; align-items: baseline; gap: 8px;
-  font-size: 14px; margin: 18px 0 6px; color: var(--navy);
-}
-.blk.first-look .blk-body h3:first-child { margin-top: 0; }
-.blk.first-look .blk-body p { font-size: 14px; line-height: 1.75; color: var(--ink); }
-.blk.first-look .blk-body .tbl { font-size: 13px; }
-.blk.first-look .blk-body .tbl th { font-size: 10.5px; }
-.blk.first-look .blk-body .tbl td { padding: 9px 12px; }
-.blk.first-look .blk-body .tbl-wrap { margin-bottom: 0; }
-.docbody p, .blk-body p { font-size: 13px; color: var(--ink-2); }
-.docbody li, .blk-body li { font-size: 12.5px; line-height: 1.62; color: var(--ink-2); margin: 2px 0; }
-.docbody ul, .blk-body ul, .docbody ol, .blk-body ol { margin: 6px 0 10px; padding-left: 19px; }
-.docbody code, .blk-body code { font-size: 10.5px; }
-.docbody h4, .blk-body h4 { font-size: 12px; margin: 14px 0 5px; color: var(--ink); }
-blockquote.note {
-  margin: 10px 0; padding: 10px 13px; border-left: 3px solid var(--amber);
-  background: #fbf6e9; border-radius: 0 7px 7px 0; color: #4a4331;
-}
-blockquote.note p:last-child, blockquote.note ul:last-child { margin-bottom: 0; }
-.codefig { margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.codefig figcaption { font: 600 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: #f7f3e9; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-.codefig pre { margin: 0; padding: 12px 14px; overflow: auto; font-size: 11px; line-height: 1.55; background: #fbfaf6; color: #33403a; }
-.mermaid-src { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Supporting documents + footer ----------------------------------------------- */
+.dossier .section-head { margin-bottom: 14px; }
+.doc-list { display: flex; flex-direction: column; gap: 10px; }
+.doc-fold { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--card-soft); }
+.doc-fold summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 15px; cursor: pointer; list-style: none; color: #2c414c; }
+.doc-fold summary::-webkit-details-marker { display: none; }
+.doc-fold summary:hover { background: #f6f4ec; }
+.doc-fold[open] summary { border-bottom: 1px solid var(--line); background: #f0f7f3; }
+.doc-summary-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.doc-title { color: #243a46; font-size: 14px; font-weight: 650; line-height: 1.55; overflow-wrap: anywhere; }
+.doc-chevron { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 27px; width: 27px; height: 27px; border-radius: 50%; background: #edf5f1; color: var(--teal-strong); font-size: 15px; font-weight: 500; line-height: 1; transition: transform 0.18s ease; }
+.doc-fold[open] .doc-chevron { transform: rotate(45deg); }
+.docbody { padding: 15px 18px 20px; color: #304650; font-size: 14px; line-height: 1.85; overflow-wrap: anywhere; }
+.report-footer { margin-top: 4px; padding: 20px 4px 12px; border-top: 1px solid #ded6c8; color: #76858e; font-size: 11.5px; line-height: 1.8; }
+.report-footer p { max-width: 860px; margin: 0 0 9px; }
+.report-footer code { padding: 0.05em 0.3em; border-color: #e2dacd; background: #ece7dc; color: #5e6d77; font-size: 0.92em; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.footer-links a { color: var(--teal-strong); font-size: 12px; font-weight: 600; text-decoration: none; border-bottom: 1px dashed rgba(13, 126, 114, 0.36); }
+.footer-links a:hover { border-bottom-style: solid; }
+.pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 17px; }
+.pager-link { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+.pager-link:hover { border-color: #a6d9cd; transform: translateY(-1px); }
+.pager-link span { color: var(--teal-strong); font-size: 10.5px; font-weight: 650; letter-spacing: 0.04em; }
+.pager-link strong { color: #293f4b; font-size: 12.5px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.pager-next { align-items: flex-end; text-align: right; }
+.pager-next:only-child { grid-column: 1 / -1; }
+.to-top { position: fixed; right: 22px; bottom: 22px; z-index: 900; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 50%; background: linear-gradient(145deg, #0d303e, #0b635f); color: #ffffff; font-size: 17px; line-height: 1; text-decoration: none; box-shadow: 0 10px 24px rgba(7, 24, 36, 0.28); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease, background 0.2s ease; }
+.to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { background: linear-gradient(145deg, #0f4351, #0d7e72); }
 
-/* ============================== 右栏：证据 ============================== */
+/* Report library / gallery ---------------------------------------------------- */
+.hero-index { padding-bottom: 44px; }
+.index-lead { max-width: 790px; margin: 0 0 23px; color: rgba(230, 243, 247, 0.8); font-size: clamp(14.5px, 1.35vw, 17px); line-height: 1.9; }
+.index-stats { max-width: 1120px; }
+.library { max-width: 1240px; margin: 0 auto; padding: 42px 28px 64px; }
+.library-head { margin-bottom: 22px; }
+.library-head h2 { margin: 3px 0 7px; color: var(--ink); font-size: clamp(23px, 2.5vw, 31px); font-weight: 760; line-height: 1.35; letter-spacing: -0.015em; }
+.library-head p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.8; }
+.case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; align-items: stretch; }
+.case-card { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 22px 22px 17px; border: 1px solid var(--line); border-radius: 17px; background: var(--card); color: inherit; text-decoration: none; box-shadow: 0 8px 24px rgba(18, 38, 48, 0.045); transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.case-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #19af9c, #68d8c7 55%, #f2b45a); opacity: 0.9; }
+.case-card:hover { transform: translateY(-3px); border-color: #a9dcd0; box-shadow: 0 15px 34px rgba(18, 38, 48, 0.1); }
+.case-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 13px; }
+.grade-badge, .decision-badge { display: inline-flex; align-items: center; border-radius: 999px; font-size: 10.5px; font-weight: 650; line-height: 1.5; white-space: nowrap; }
+.grade-badge { padding: 3px 9px; border: 1px solid #c4e6db; background: #eaf7f2; color: #0c6e61; letter-spacing: 0.015em; }
+.grade-B { border-color: #f0dbb5; background: #fff5e3; color: #855612; }
+.grade-C { border-color: #ecc9c0; background: #fdf0ec; color: #984332; }
+.grade-S { border-color: #bfdff0; background: #eaf6fc; color: #176080; }
+.decision-badge { padding: 3px 9px; border: 1px solid #e5dfd4; background: #f5f2eb; color: #566671; font-weight: 550; }
+.case-title { margin: 0 0 9px; color: #172d39; font-size: 17px; font-weight: 720; line-height: 1.58; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.case-excerpt { display: -webkit-box; flex: 1; margin: 0 0 16px; overflow: hidden; color: #556974; font-size: 13px; line-height: 1.82; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.case-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+.case-meta span { padding: 2px 7px; border: 1px solid #ece5d9; border-radius: 6px; background: #f8f5ef; color: #6f7f88; font-size: 10.5px; line-height: 1.6; }
+.case-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 13px; border-top: 1px solid var(--line-soft); }
+.case-id { overflow: hidden; color: #8a979e; font-family: var(--mono); font-size: 10px; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
+.read-more { flex: 0 0 auto; color: var(--teal-strong); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.read-more b { display: inline-block; margin-left: 3px; font-weight: 500; transition: transform 0.15s ease; }
+.case-card:hover .read-more b { transform: translateX(3px); }
+.library-footer { margin-top: 30px; }
 
-.inspector { background: #f7f4ea; border-left: 1px solid var(--line); overflow: auto; padding: 18px 16px 40px; }
-.ins-title { font: 600 9.5px/1.4 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 20px 2px 7px; }
-.ins-title:first-child { margin-top: 0; }
-.ins-block { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 7px; }
-.ins-block span { display: block; font: 10px var(--mono); letter-spacing: 0.02em; color: var(--muted); margin-bottom: 2px; }
-.ins-block b { display: block; font-size: 12px; font-weight: 600; line-height: 1.5; }
-.ins-block b code { font-size: 10px; }
-.deficit { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.deficit li { background: var(--card); border: 1px solid var(--line); border-left: 2px solid var(--amber); border-radius: 0 7px 7px 0; padding: 8px 10px; }
-.deficit li span { display: block; font-size: 11px; line-height: 1.5; color: var(--ink-2); }
-.deficit li em { display: block; font-style: normal; font: 9.5px var(--mono); color: var(--muted); margin-top: 3px; }
-.ins-note { margin-top: 18px; padding: 10px 11px; border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
-.ins-src { display: grid; gap: 1px; }
-.ins-src a { font-size: 11px; color: var(--ink-2); padding: 4px 2px; border-bottom: 1px dashed var(--line); display: flex; justify-content: space-between; gap: 8px; }
-.ins-src a:hover { color: var(--navy); text-decoration: none; }
-.ins-src a::after { content: "↗"; color: var(--muted); }
-.ins-src a:hover::after { color: var(--navy); }
-
-/* 印章 */
-.seal-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.seal {
-  position: relative; width: 168px; height: 168px; border-radius: 50%;
-  display: grid; place-items: center; border: 1px solid var(--line-strong);
-  background: repeating-radial-gradient(circle at 50% 50%, #fbf8ee 0 12px, #f6f2e5 12px 13px);
-}
-.seal::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px dashed var(--line-strong); }
-.seal-in {
-  position: relative; width: 126px; height: 126px; border-radius: 50%;
-  background: var(--card); box-shadow: 0 6px 18px rgba(19, 31, 25, 0.1);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-}
-.seal-grade { font-size: 56px; font-weight: 650; line-height: 1; color: var(--navy); letter-spacing: -0.04em; }
-.seal-cap { font: 600 9px/1.5 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-.seal-note { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.5; }
-.seal-note b { color: var(--rust); font-weight: 600; }
-.seal.mini { width: 86px; height: 86px; }
-.seal.mini::before { inset: 5px; }
-.seal.mini .seal-in { width: 64px; height: 64px; }
-.seal.mini .seal-grade { font-size: 27px; }
-.seal.mini .seal-cap { font-size: 7px; letter-spacing: 0.1em; }
-
-/* ============================== 响应式 ============================== */
-
-@media (max-width: 1240px) {
-  .shell { grid-template-columns: 204px minmax(0, 1fr) 258px; }
-  .board-head, .board-scroll { padding-left: 26px; padding-right: 26px; }
-  .board-foot { padding-left: 26px; padding-right: 26px; }
-}
-@media (max-width: 1080px) {
-  .shell { grid-template-columns: 196px minmax(0, 1fr); }
-  .inspector { display: none; }
-  .case-id span { max-width: 170px; }
-}
+/* Tablet: TOC turns into a sticky horizontal rail ----------------------------- */
 @media (max-width: 980px) {
-  .case-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  .notes { grid-template-columns: 1fr; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
+  html { scroll-padding-top: 72px; }
+  .hero-inner { padding: 0 22px; }
+  .paper-inner { display: block; padding: 0 18px 64px; }
+  .toc { position: sticky; top: 0; z-index: 80; max-height: none; margin: 0 -18px 18px; padding: 8px 18px; overflow-x: auto; overflow-y: hidden; border-top: 0; border-right: 0; border-left: 0; border-radius: 0; background: rgba(248, 245, 239, 0.94); box-shadow: 0 5px 16px rgba(18, 38, 48, 0.075); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .toc-head, .toc-progress-hint { display: none; }
+  .toc-nav { flex-direction: row; gap: 4px; width: max-content; padding-bottom: 1px; }
+  .toc-link { align-items: center; gap: 6px; padding: 6px 10px; border-left: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 4px 4px; font-size: 12.5px; white-space: nowrap; }
+  .toc-num { flex: none; margin-top: 0; }
+  .toc-link.is-active { border-left-color: transparent; border-bottom-color: var(--teal-strong); }
+  .main { display: flex; }
+  .first-look, .report-section { padding: 24px 22px; }
+  .report-section { scroll-margin-top: 72px; }
+  .first-look { scroll-margin-top: 72px; }
+  .library { padding: 34px 22px 56px; }
 }
-@media (max-width: 900px) {
-  body.caseview { overflow: auto; }
-  .appbar { gap: 10px; padding: 0 12px; }
-  .case-id { display: none; }
-  .tabbar { margin: 0; }
-  .app-act a:first-child { display: none; }
-  .shell { display: block; height: auto; }
-  .rail { display: none; }
-  .board-head { padding: 18px 18px 12px; }
-  .board-scroll { overflow: visible; padding: 14px 18px 40px; }
-  .board-foot { padding: 8px 18px; }
-  .q-grid { grid-template-columns: 1fr; }
-  .seal-wrap { display: none; }
+
+/* Small tablet / large phone: plain-language cards stack into one column. ------ */
+@media (max-width: 760px) {
+  .opt-cards { grid-template-columns: 1fr; }
+  .verdict-box { flex-direction: column; gap: 8px; padding: 13px 14px; }
 }
+
+/* Phone ----------------------------------------------------------------------- */
 @media (max-width: 640px) {
-  .topbar-in, .wrap { padding-left: 16px; padding-right: 16px; }
-  .top-id, .top-actions .ghost-btn { display: none; }
-  .appbar { gap: 8px; }
-  .appbar .brand span:last-child { display: none; }
-  .app-act { display: none; }
-  .tabbar { flex: 1; }
-  .stats.compact { grid-template-columns: repeat(2, 1fr); }
-  .index-hero { padding-top: 34px; }
-  .stats { gap: 0; border-radius: 10px; }
-  .stat { padding: 12px 13px; }
-  .stat b { font-size: 21px; }
-  .board-head h1 { font-size: 22px; }
-  .tab { padding: 0 9px; font-size: 12px; }
-  .tab .n { display: none; }
-  .blk, .docblock { padding: 15px 14px; }
-  .tbl { font-size: 11px; }
+  .hero { padding-bottom: 28px; }
+  .hero-inner { padding: 0 17px; }
+  .hero-top { flex-wrap: wrap; gap: 8px; min-height: 62px; padding: 9px 0; }
+  .brand-mark { width: 32px; height: 32px; flex-basis: 32px; font-size: 18px; border-radius: 9px; }
+  .brand-text { font-size: 10.5px; letter-spacing: 0.15em; }
+  .brand-text small { font-size: 9px; letter-spacing: 0.1em; }
+  .hero-tools { margin-left: auto; gap: 8px; }
+  .hero-link { display: none; }
+  .print-btn { padding: 6px 10px; font-size: 11px; }
+  .hero-main { padding-top: 23px; }
+  .hero-eyebrow { gap: 7px; margin-bottom: 11px; font-size: 10.5px; letter-spacing: 0.06em; }
+  .hero-title { margin-bottom: 14px; font-size: 26px; line-height: 1.32; letter-spacing: -0.015em; }
+  .hero-verdict-wrap { margin-bottom: 14px; padding-left: 13px; }
+  .verdict-label { font-size: 10px; margin-bottom: 4px; }
+  .hero-verdict { font-size: 14.5px; line-height: 1.78; }
+  .hero-chips { margin-bottom: 15px; gap: 5px; }
+  .hero-chip { padding: 3px 9px; font-size: 10.5px; }
+  .hero-stats { gap: 7px; }
+  .hero-stat { padding: 11px 11px 10px; border-radius: 11px; }
+  .stat-value { font-size: 22px; }
+  .stat-label { margin-top: 5px; font-size: 10.5px; letter-spacing: 0.035em; }
+  .stat-note { font-size: 10.5px; line-height: 1.5; }
+  .paper-inner { padding: 0 11px 54px; }
+  .toc { margin: 0 -11px 13px; padding: 7px 11px; }
+  .main { gap: 14px; }
+  .first-look { padding: 19px 14px 5px; border-radius: 16px; }
+  .look-heading { gap: 8px; font-size: 20px; }
+  .look-heading::before { min-width: 34px; height: 27px; font-size: 10.5px; }
+  .look-block { padding: 17px 0; }
+  .look-conclusion { margin-top: 13px; padding: 14px 13px; border-radius: 12px; }
+  .look-title { gap: 7px; font-size: 14.5px; margin-bottom: 8px; }
+  .look-content p { font-size: 14px; }
+  .verdict-box { padding: 12px; }
+  .verdict-kicker { padding: 1px 8px; font-size: 10px; }
+  .verdict-text { font-size: 14.5px; line-height: 1.82; }
+  .verdict-text p { font-size: 14.5px; line-height: 1.82; }
+  .opt-cards { gap: 9px; margin-bottom: 12px; }
+  .opt-card { padding: 12px 12px 11px; border-radius: 12px; }
+  .opt-head { gap: 6px; margin-bottom: 5px; }
+  .opt-name { font-size: 13.5px; }
+  .look-content p.opt-desc { font-size: 13px; }
+  .report-section { padding: 19px 14px 21px; border-radius: 15px; }
+  .section-head { gap: 9px; margin-bottom: 14px; padding-bottom: 12px; }
+  .section-no { min-width: 33px; height: 33px; border-radius: 9px; font-size: 11.5px; }
+  .section-title { font-size: 18.5px; }
+  .section-body, .docbody { font-size: 14px; }
+  .section-body h2, .docbody h2 { font-size: 17.5px; }
+  .section-body h3, .docbody h3 { font-size: 15.5px; }
+  .tbl-wrap { margin: 13px 0 17px; border-radius: 10px; }
+  .tbl { min-width: 520px; font-size: 12px; }
+  .options-table { min-width: 760px; }
+  .tbl th, .tbl td { padding: 8px 10px; }
+  .options-table td { padding-top: 11px; padding-bottom: 11px; }
+  .codefig { margin: 13px 0 17px; border-radius: 11px; }
+  .codefig figcaption { padding: 8px 11px; font-size: 10px; }
+  .codefig pre { padding: 13px 12px; font-size: 11px; line-height: 1.7; }
+  .doc-fold summary { padding: 11px 12px; gap: 9px; }
+  .doc-title { font-size: 13px; }
+  .docbody { padding: 12px 12px 16px; }
+  .report-footer { padding: 16px 2px 10px; font-size: 11px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager-next { align-items: flex-start; text-align: left; }
+  .to-top { right: 13px; bottom: 14px; width: 38px; height: 38px; font-size: 16px; }
+  .index-lead { font-size: 14px; line-height: 1.85; }
+  .library { padding: 28px 15px 48px; }
+  .case-grid { grid-template-columns: 1fr; gap: 14px; }
+  .case-card { padding: 19px 17px 15px; border-radius: 15px; }
+  .case-title { font-size: 16.5px; }
 }
 
-/* ============================== 打印 ============================== */
-
+/* Print / export PDF: white paper, no chrome, expandable evidence opened by JS -- */
+@page { size: A4; margin: 13mm 11mm; }
 @media print {
-  @page { margin: 14mm; }
-  body { background: #fff; }
-  body.caseview { overflow: visible; }
-  .appbar, .rail, .inspector, .board-foot, .print-btn, .ghost-btn, .top-actions { display: none !important; }
-  .shell { display: block; height: auto; }
-  .board { display: block; }
-  .board-head { border: 0; padding: 0 0 12px; }
-  .board-scroll { overflow: visible; height: auto; padding: 0; }
-  .tabpanel { display: block !important; }
-  .tabpanel + .tabpanel { margin-top: 22px; padding-top: 16px; border-top: 2px solid #111; }
-  .blk, .docblock, .q-card { box-shadow: none; break-inside: avoid-page; }
-  .q-card { min-height: 0; }
-  a { color: #111; text-decoration: none; }
-  .tbl th { background: #eee; }
-  .seal { break-inside: avoid; }
+  html, body { background: #ffffff !important; }
+  html { scroll-behavior: auto; }
+  body { color: #17232d !important; font-size: 10pt; line-height: 1.66; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .read-progress, .toc, .to-top, .print-btn, .hero-link, .skip-link, .pager { display: none !important; }
+  .hero { padding: 0 0 16px !important; border-bottom: 2px solid #17232d; background: #ffffff !important; color: #17232d !important; overflow: visible; }
+  .hero-glow, .hero-grid-bg { display: none !important; }
+  .hero-inner { max-width: none !important; padding: 0 !important; }
+  .hero-top { min-height: auto !important; padding: 0 0 8px !important; border-bottom: 1px solid #b8c3c9 !important; }
+  .brand { color: #17232d !important; }
+  .brand-mark { color: #ffffff !important; background: #0e766b !important; box-shadow: none !important; width: 26px !important; height: 26px !important; flex-basis: 26px !important; font-size: 15px !important; }
+  .brand-text { color: #17232d !important; }
+  .brand-text small { color: #4d5e68 !important; }
+  .hero-main { padding-top: 14px !important; }
+  .hero-eyebrow, .verdict-label, .stat-label { color: #0b6d64 !important; }
+  .eyebrow-id { background: #f1f5f5 !important; color: #44545e !important; }
+  .hero-title { margin-bottom: 11px !important; color: #13232e !important; font-size: 21pt !important; line-height: 1.28 !important; }
+  .hero-verdict-wrap { max-width: none !important; margin-bottom: 10px !important; padding-left: 12px !important; border-left-color: #0e8a7a !important; }
+  .hero-verdict, .hero-verdict p { color: #22343e !important; font-size: 10.5pt !important; line-height: 1.72 !important; }
+  .hero-verdict strong { color: #102631 !important; }
+  .hero-verdict code { border-color: #cfdadc !important; background: #f2f6f6 !important; color: #155f55 !important; }
+  .hero-chips { margin-bottom: 11px !important; gap: 5px !important; }
+  .hero-chip { border-color: #d4dde1 !important; background: #f6f8f8 !important; color: #364852 !important; font-size: 8.5pt !important; }
+  .hero-chip.chip-static { border-color: transparent !important; background: transparent !important; }
+  .chip-link::after { display: none !important; }
+  .chip-landed { outline: none !important; animation: none !important; }
+  .hero-stats { gap: 6px !important; }
+  .hero-stat { padding: 8px 10px !important; border-color: #d1dadf !important; border-radius: 8px !important; background: #f7f9f9 !important; box-shadow: none !important; }
+  .stat-value { color: #142832 !important; font-size: 15pt !important; }
+  .stat-label { color: #0b6d64 !important; font-size: 8pt !important; margin-top: 3px !important; }
+  .stat-note { color: #52636d !important; font-size: 8pt !important; }
+  .paper { background: #ffffff !important; }
+  .paper-inner { display: block !important; max-width: none !important; padding: 14px 0 0 !important; }
+  .main { display: block !important; }
+  .first-look, .report-section { margin: 0 0 12px !important; padding: 15px 17px !important; border: 1px solid #ccd7dc !important; border-radius: 9px !important; background: #ffffff !important; box-shadow: none !important; overflow: visible !important; }
+  .first-look::before { display: none !important; }
+  .look-heading { margin-bottom: 6px !important; font-size: 16pt !important; }
+  .look-heading::before { min-width: 30px !important; height: 23px !important; font-size: 8.5pt !important; }
+  .look-block { padding: 12px 0 !important; }
+  .look-conclusion { margin-top: 10px !important; padding: 11px 13px !important; border: 1px solid #bfdfd4 !important; background: #f2f9f5 !important; break-inside: avoid; }
+  .look-title { margin-bottom: 6px !important; font-size: 10.5pt !important; break-after: avoid; }
+  .verdict-box { padding: 10px 11px !important; border: 1px solid #1b4b56 !important; border-radius: 8px !important; background: linear-gradient(135deg, #0a2230 0%, #0d3440 100%) !important; color: #f0fafc !important; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .verdict-kicker { padding: 1px 7px !important; border-color: rgba(126, 233, 220, 0.5) !important; background: rgba(27, 184, 165, 0.25) !important; color: #9cf5e8 !important; font-size: 8pt !important; }
+  .verdict-text, .verdict-text p, .verdict-text li { color: #f0fafc !important; font-size: 9.7pt !important; line-height: 1.72 !important; }
+  .verdict-text strong { color: #ffffff !important; }
+  .verdict-text code { border-color: rgba(255, 255, 255, 0.18) !important; background: rgba(255, 255, 255, 0.1) !important; color: #d9fffa !important; }
+  .verdict-text a { color: #8deee1 !important; }
+  .look-content p { font-size: 9.7pt !important; line-height: 1.72 !important; }
+  .opt-cards { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; margin: 0 0 8px !important; }
+  .opt-card { padding: 8px 9px !important; border: 1px solid #ccd7dc !important; border-radius: 7px !important; background: #ffffff !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; }
+  .opt-card.is-rec { border-color: #138a70 !important; background: #e9f7f0 !important; box-shadow: none !important; }
+  .opt-card.is-rec::before { display: none !important; }
+  .opt-head { gap: 5px !important; margin-bottom: 4px !important; }
+  .opt-id { min-width: 26px !important; padding: 1px 5px !important; border-radius: 5px !important; background: #102b39 !important; color: #ffffff !important; font-size: 7.6pt !important; }
+  .opt-card.is-rec .opt-id { background: #0b7e6e !important; }
+  .opt-name { color: #172d39 !important; font-size: 9.2pt !important; }
+  .opt-badge { padding: 1px 6px !important; border-color: #0b7e6e !important; background: #0d8a70 !important; color: #ffffff !important; font-size: 7.5pt !important; }
+  .look-content p.opt-desc, .opt-card.is-rec .opt-desc { margin: 0 !important; color: #304650 !important; font-size: 8.6pt !important; line-height: 1.62 !important; }
+  .opt-card.is-rec .opt-desc { color: #123c33 !important; }
+  .look-options { break-before: auto; }
+  .report-section { break-inside: auto; }
+  .section-head { margin-bottom: 11px !important; padding-bottom: 9px !important; break-inside: avoid; break-after: avoid; }
+  .section-no { min-width: 27px !important; height: 27px !important; border-radius: 7px !important; font-size: 8.5pt !important; }
+  .section-title { font-size: 15pt !important; }
+  .section-body, .docbody { font-size: 9.3pt !important; line-height: 1.72 !important; }
+  .section-body h2, .docbody h2 { font-size: 12.5pt !important; break-after: avoid; }
+  .section-body h3, .docbody h3 { font-size: 11pt !important; break-after: avoid; }
+  .section-body h4, .docbody h4 { font-size: 10pt !important; break-after: avoid; }
+  .section-body p, .docbody p { orphans: 3; widows: 3; }
+  .section-body a, .docbody a, .look-content a { color: #0c665c !important; }
+  .section-body code, .docbody code { border-color: #d8dfe2 !important; background: #f3f5f5 !important; color: #68431f !important; }
+  blockquote.note { border-left-color: #c29139 !important; background: #f8f6ef !important; }
+  .tbl-wrap { max-width: 100% !important; overflow: visible !important; border: 1px solid #cbd5da !important; border-radius: 6px !important; background: #ffffff !important; box-shadow: none !important; }
+  .tbl { width: 100% !important; min-width: 0 !important; font-size: 8pt !important; line-height: 1.55 !important; }
+  .options-table { min-width: 0 !important; table-layout: fixed !important; }
+  .tbl th, .tbl td, .options-table td { padding: 5px 6px !important; white-space: normal !important; overflow-wrap: anywhere !important; }
+  .tbl th { background: #eef2f2 !important; color: #172e3a !important; font-size: 8pt !important; white-space: normal !important; }
+  .tbl thead { display: table-header-group; }
+  .tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  .options-table tbody tr.is-recommended td { border-bottom-color: #bfdccf !important; background: #e3f3eb !important; color: #123c33 !important; }
+  .options-table tbody tr.is-recommended td:first-child { box-shadow: inset 3px 0 0 #0f8f6d !important; }
+  .tbl td code { border: 0 !important; background: transparent !important; padding: 0 !important; }
+  .codefig { break-inside: avoid; page-break-inside: avoid; border: 1px solid #263c4a !important; border-radius: 7px !important; background: #0d1f2d !important; box-shadow: none !important; }
+  .codefig figcaption { padding: 6px 10px !important; font-size: 8pt !important; }
+  .codefig figcaption::before { margin-right: 28px !important; }
+  .codefig pre { max-height: none !important; overflow: visible !important; padding: 10px 11px !important; font-size: 7.8pt !important; line-height: 1.55 !important; white-space: pre-wrap !important; word-break: break-word !important; }
+  .codefig code { white-space: pre-wrap !important; word-break: break-word !important; }
+  .section-lead { font-size: 9pt !important; }
+  .doc-fold { break-inside: auto; border: 1px solid #d2dadd !important; border-radius: 7px !important; background: #ffffff !important; }
+  .doc-fold summary { padding: 8px 10px !important; background: #f3f6f6 !important; }
+  .doc-title { color: #1c3541 !important; font-size: 9.5pt !important; }
+  .doc-chevron { display: none !important; }
+  .docbody { padding: 9px 11px 12px !important; }
+  .report-footer { margin-top: 10px !important; padding: 10px 0 0 !important; border-top: 1px solid #cdd7dc !important; color: #53646e !important; font-size: 8pt !important; }
+  .report-footer code { border: 0 !important; background: transparent !important; color: #44555f !important; }
+  .footer-links a { color: #0c665c !important; border-bottom: 0 !important; }
+  .hero-stats, .hero-title, .report-section, .doc-fold { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
 </style>
 </head>
-<body class="caseview">
-<header class="appbar">
-  <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例工作台</span></a>
-  <div class="case-id"><b>mcp-delegation-grant</b><span>MCP 委托授权边界评审</span></div>
-  <nav class="tabbar no-print" role="tablist"><button class="tab active" data-tab="decision" type="button">决策<span class="n">10</span></button><button class="tab" data-tab="tradeoff" type="button">权衡</button><button class="tab" data-tab="bypass" type="button">旁路</button><button class="tab" data-tab="governance" type="button">治理</button><button class="tab" data-tab="evidence" type="button">证据</button><button class="tab" data-tab="source" type="button">原文<span class="n">9</span></button></nav>
-  <div class="app-act no-print">
-    <a href="index.html">全部案例</a>
-    <a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md">源文件 ↗</a>
-    <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
-  </div>
-</header>
-<div class="shell">
-  <aside class="rail">
-    <div class="rail-sum">
-      <div class="rail-seal"><div class="seal mini"><div class="seal-in"><div class="seal-grade">B</div><div class="seal-cap">等级</div></div></div></div>
-      <div class="rail-facts">
-        <div><span>claim</span><b>conditional</b></div>
-        <div><span>decision</span><b>pilot</b></div>
-        <div><span>覆盖</span><b>4/10</b></div>
-        <div><span>缺口</span><b>9</b></div>
-      </div>
-    </div>
-    <div class="rail-title">阅读路径</div>
-    <button class="rail-item active" data-goto="decision" type="button"><b>决策</b><span>先看这一页、六问、结论条</span></button><button class="rail-item" data-goto="tradeoff" type="button"><b>权衡</b><span>决策矩阵、取舍、敏感性</span></button><button class="rail-item" data-goto="bypass" type="button"><b>旁路</b><span>三道门、滥用路径、反例</span></button><button class="rail-item" data-goto="governance" type="button"><b>治理</b><span>运营线、治理线、退出卡</span></button><button class="rail-item" data-goto="evidence" type="button"><b>证据</b><span>覆盖、缺口、假设、锚点</span></button><button class="rail-item" data-goto="source" type="button"><b>原文</b><span>decision.md 逐节全文</span></button>
-    <div class="rail-title">源文件</div>
-    <div class="rail-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md">decision.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/threat-model.md">threat-model.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/tradeoff.md">tradeoff.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision-matrix.md">decision-matrix.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/lanes/ops.md">lanes/ops.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/lanes/governance.md">lanes/governance.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/review.md">review.md</a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/meta.json">meta.json</a></div>
-    <div class="rail-note">结论以 decision.md 为准；本页只做排版，不改写、不补结论。数字来自 meta.json。</div>
-  </aside>
-  <main class="board">
-    <div class="board-head"><div class="eyebrow"><span class="pulse"></span>安全架构评审 · 结论等级 B · 仅论证参考 · 未实机验证</div><h1>MCP 委托授权边界评审</h1><p class="oneliner">最小形态（O1）试点，不批目标形态生产</p><div class="chips"><span class="chip">claim <b>conditional</b></span><span class="chip">decision <b>pilot</b></span><span class="chip">覆盖 <b>4/10</b></span><span class="chip">缺口 <b>9</b></span><span class="chip">选项 <b>3</b></span></div></div>
-    <div class="board-scroll" id="board-scroll">
-      <section class="tabpanel active" id="panel-decision" data-panel="decision"><section class="blk"><div class="blk-head"><div><span class="kicker">安全六问</span><h2>一页能查到的判断</h2></div><span class="hint">头部 / §0 / meta.json</span></div><div class="stats compact"><div class="stat "><b>4/10</b><span>已建模攻击路径</span></div><div class="stat alert"><b>0</b><span>实机验证证据</span></div><div class="stat alert"><b>9</b><span>未关闭缺口</span></div><div class="stat "><b>3</b><span>对比选项</span></div></div><div class="q-grid"><article class="q-card" style="--tone:var(--tone-green)"><div class="q-head"><span class="q-idx">01</span><span class="q-label">决策</span></div><p class="q-text">最小形态（O1）试点，不批目标形态生产</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-blue)"><div class="q-head"><span class="q-idx">02</span><span class="q-label">信任根</span></div><p class="q-text">Hub 按 sub 签发、Server 校验 aud、grant 目录四眼（A-01～A-03 均（E0））；失效则门①②退化为字段自报</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-violet)"><div class="q-head"><span class="q-idx">03</span><span class="q-label">什么会推翻</span></div><p class="q-text">aud 抽检失败、重放成功、目录无四眼变更、拒绝率低于 90% 或误拦率高于 2%</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-navy)"><div class="q-head"><span class="q-idx">04</span><span class="q-label">结论状态</span></div><p class="q-text">有证据 · 有效至 2027-03-31 · 未覆盖 6/10</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">05</span><span class="q-label">挡住/挡不住</span></div><p class="q-text">挡住（模型内）：aud 不符、delegated 转发、越 grant/depth；挡不住：confused deputy（无 sub 绑定）、第三方供应链、版本漂移、描述注入、审批代批、直连 stdio、参数回传</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">06</span><span class="q-label">错了赔多少</span></div><p class="q-text">最大风险点：未建模供应链与目录治理；单起 ≤¥80 万、年 ≤¥200 万</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">07</span><span class="q-label">被滥用 / 被骗 / 误操作</span></div><p class="q-text">单起 ≤¥80 万、年 ≤¥200 万；可逆=撤销 ≤5min、轮换 ≤15min；归因=审计+SIEM；救济=追回/赔付先例未定</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">08</span><span class="q-label">怎么退</span></div><p class="q-text">回滚 ≤5 分钟（撤销授予/杀会话，未演练）；检测 ≤15 分钟</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">09</span><span class="q-label">谁担</span></div><p class="q-text">AI 平台负责人（签署未完成 S8）+ 各 Server Owner；限额到期见 §5</p><div class="q-foot">source · <b>decision.md</b></div></article><article class="q-card" style="--tone:var(--tone-ink)"><div class="q-head"><span class="q-idx">10</span><span class="q-label">能不能上</span></div><p class="q-text">只批试点；不满足 §5 条件自动降 defer，生产须重审</p><div class="q-foot">source · <b>decision.md</b></div></article></div><div class="decision-strip"><div><b>有效至</b><span>2027-03-31</span></div><div><b>未覆盖</b><span>6/10</span></div></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">1</span>解决谁的问题</h2></div></div><div class="blk-body"><ul><li>谁被保护：员工（身份与数据不被代行）、企业数据（repo、数据库、工单）、下游 API。</li><li>不解决会怎样：Agent 被诱导时，Server 以自身长寿命 token 代员工执行、跨 Server 转发 token、参数越 scope 写。</li><li>要付的代价：签发校验延迟；grant 目录四眼；长任务分段换发。</li><li>不批的代价：现状敞口持续，最便宜路径未实测（估算 &lt;0.5 人日，未验证）。</li></ul></div></section></section><section class="tabpanel" id="panel-tradeoff" data-panel="tradeoff"><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">2</span>选项：A 现状 / B 最小 / C 目标</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>选项</th><th>安全上得到</th><th>为此牺牲</th><th>换什么</th><th>成本</th><th>交付</th><th>可逆</th><th>不做会怎样</th></tr></thead><tbody><tr><td>A 现状</td><td>无</td><td>无</td><td>无</td><td>0</td><td>—</td><td>—</td><td>deputy、passthrough 全敞开</td></tr><tr><td>B 最小</td><td>aud 绑定与拒转发（仅请求字段层）；无用户绑定</td><td>写操作默认关闭</td><td>4 周止血</td><td>2 人月</td><td>4 周</td><td>高</td><td>confused deputy 未阻断</td></tr><tr><td>C 目标</td><td>四道门 + egress 白名单 + 分段换发</td><td>每请求签发延迟、目录治理</td><td>终态</td><td>5 人月</td><td>12 周</td><td>中</td><td>—</td></tr></tbody></table></div><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
+<body class="report-page">
+<div class="read-progress" aria-hidden="true"><span class="read-progress-bar"></span></div><a class="skip-link" href="#first-look">跳到结论与选项对比</a><header class="hero" id="top"><div class="hero-glow" aria-hidden="true"></div><div class="hero-grid-bg" aria-hidden="true"></div><div class="hero-inner"><div class="hero-top"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">Σ</span><span class="brand-text">DECISION BRIEF<small>安全架构决策报告</small></span></a><div class="hero-tools"><a class="hero-link" href="#first-look">先看结论与对比</a><button class="print-btn" type="button" data-print>打印 / 导出 PDF</button></div></div><div class="hero-main"><p class="hero-eyebrow"><span class="eyebrow-dot"></span>安全架构评审 · 结论先行<span class="eyebrow-id">mcp-delegation-grant</span></p><h1 class="hero-title">MCP 委托授权边界评审</h1><div class="hero-verdict-wrap"><div class="verdict-label">推荐结论与边界</div><div class="hero-verdict"><p>推荐最小形态（O1）试点（pilot）：字段层补 audience 绑定/拒转发，估 2 人月、4 周，满足（I3）最低可交付版；（O0）不阻断 confused deputy/passthrough；（O2）虽更强但 D-01–D-09 未闭、四眼/工具目录治理未就位、净收益未测，只暂缓、不批生产。结论强度边界：条件性（conditional、pilot、最高 B 档，净收益未测），仅模型级形式化推演（上限 L2），未实机验证；15 定理仅模型内成立，未绑生产代码、无 refinement；不覆盖 Server 权限、参数映射、token 来源；覆盖 4/10（V1/V4 部分建模）、6 条未建模；成本/误拦率为估算，未经真实流量、红队、独立评审/签署，回退/kill switch 未演练。关键前提：A-01–A-08、D-01–D-09 于 2027-03-31 前闭合、条件门禁全关、TTL/egress 白名单进基线；否则自动降 defer、生产冻结，触红线停试点/限时复审。</p></div></div><div class="hero-chips"><button type="button" class="hero-chip chip-link" data-goto="look-conclusion">claim conditional</button><button type="button" class="hero-chip chip-link" data-goto="look-conclusion"><span class="chip-dot"></span>决策：试点 pilot</button><span class="hero-chip chip-static">有效至 2027-03-31</span><button type="button" class="hero-chip chip-link" data-goto="sec-4" data-find="未覆盖">未覆盖 6/10</button></div><div class="hero-stats"><button type="button" class="hero-stat hero-stat-link chip-link" data-goto="look-options" data-find="O1"><span class="stat-value">O1</span><span class="stat-label">推荐选项</span><span class="stat-note">最小形态（O1，原文 B）</span></button><button type="button" class="hero-stat hero-stat-link chip-link" data-goto="look-conclusion"><span class="stat-value">B 级</span><span class="stat-label">结论强度</span><span class="stat-note">仅论证参考 · 有证据 · 条件性</span></button><button type="button" class="hero-stat hero-stat-link chip-link" data-goto="sec-4"><span class="stat-value">4 / 10</span><span class="stat-label">覆盖范围</span><span class="stat-note">已建模向量 / 适用面 · 未实机验证</span></button><button type="button" class="hero-stat hero-stat-link chip-link" data-goto="look-options"><span class="stat-value">3</span><span class="stat-label">对比选项</span><span class="stat-note">4 条硬约束 · 6 条前提</span></button></div></div></div></header><div class="paper"><div class="paper-inner"><aside class="toc" aria-label="报告目录"><div class="toc-head"><span class="toc-kicker">CONTENTS</span><span class="toc-caption">目录 · 随滚动高亮</span></div><nav class="toc-nav"><a class="toc-link is-active" href="#first-look" data-toc-link><span class="toc-num">00</span><span>结论与对比</span></a><a class="toc-link" href="#sec-1" data-toc-link><span class="toc-num">1</span><span>解决谁的问题</span></a><a class="toc-link" href="#sec-2" data-toc-link><span class="toc-num">2</span><span>选项：A 现状 / B 最小 / C 目标</span></a><a class="toc-link" href="#sec-3" data-toc-link><span class="toc-num">3</span><span>凭什么：四道门</span></a><a class="toc-link" href="#sec-4" data-toc-link><span class="toc-num">4</span><span>旁路面（10 条，建模 4，未覆盖 6）</span></a><a class="toc-link" href="#sec-5" data-toc-link><span class="toc-num">5</span><span>退出、担责、条件、接受</span></a><a class="toc-link" href="#sec-6" data-toc-link><span class="toc-num">6</span><span>挑战日志</span></a><a class="toc-link" href="#sec-07" data-toc-link><span class="toc-num">07</span><span>附录 A 锚点</span></a><a class="toc-link" href="#sec-08" data-toc-link><span class="toc-num">08</span><span>附录 B 反例与攻击尝试</span></a><a class="toc-link" href="#sec-09" data-toc-link><span class="toc-num">09</span><span>附录 C 证明、测试、评审</span></a><a class="toc-link" href="#dossier" data-toc-link><span class="toc-num">档</span><span>佐证档案</span></a></nav><div class="toc-progress-hint"><span class="toc-dot"></span>阅读进度见顶部与底部</div></aside><main class="main" id="main"><section class="first-look" id="first-look" aria-labelledby="first-look-title"><h2 class="look-heading" id="first-look-title">先看这一页（人话版）</h2><section class="look-block look-conclusion" id="look-conclusion" data-look="conclusion"><h3 class="look-title">推荐结论与结论强度边界</h3><div class="look-content"><div class="verdict-box"><span class="verdict-kicker">结论</span><div class="verdict-text"><p>推荐最小形态（O1）试点（pilot）：字段层补 audience 绑定/拒转发，估 2 人月、4 周，满足（I3）最低可交付版；（O0）不阻断 confused deputy/passthrough；（O2）虽更强但 D-01–D-09 未闭、四眼/工具目录治理未就位、净收益未测，只暂缓、不批生产。结论强度边界：条件性（conditional、pilot、最高 B 档，净收益未测），仅模型级形式化推演（上限 L2），未实机验证；15 定理仅模型内成立，未绑生产代码、无 refinement；不覆盖 Server 权限、参数映射、token 来源；覆盖 4/10（V1/V4 部分建模）、6 条未建模；成本/误拦率为估算，未经真实流量、红队、独立评审/签署，回退/kill switch 未演练。关键前提：A-01–A-08、D-01–D-09 于 2027-03-31 前闭合、条件门禁全关、TTL/egress 白名单进基线；否则自动降 defer、生产冻结，触红线停试点/限时复审。</p></div></div></div></section><section class="look-block look-options" id="look-options" data-look="options"><h3 class="look-title">各选项一句人话版</h3><div class="look-content"><div class="opt-cards" role="list" aria-label="各选项一句人话版"><article class="opt-card" role="listitem" data-option-id="O0"><div class="opt-head"><span class="opt-id">O0</span><span class="opt-name">现状（原文 A）</span></div><p class="opt-desc">各 Server 直连；长寿命 service token 或转发用户 token；无统一 Hub 签发/per-request 绑定</p></article><article class="opt-card is-rec" role="listitem" data-option-id="O1"><div class="opt-head"><span class="opt-id">O1</span><span class="opt-name">最小形态（原文 B）</span><span class="opt-badge">推荐</span></div><p class="opt-desc">Hub 签 15 分钟 token 绑 aud；Server 拒 delegated=true；写默认关/白名单开；无 sub→grant 绑定/用户绑定门</p></article><article class="opt-card" role="listitem" data-option-id="O2"><div class="opt-head"><span class="opt-id">O2</span><span class="opt-name">目标形态（原文 C）</span></div><p class="opt-desc">Hub 按请求签 capability token 绑 sub/aud/scope/depth；Server 校四门（用户绑定/audience/禁转发/能力+深度）；egress 白名单；长任务分段</p></article></div><div class="tbl-wrap options-wrap" role="region" aria-label="各选项对比" tabindex="0"><table class="tbl options-table"><thead><tr><th>选项</th><th>做法</th><th>收益</th><th>代价/风险</th><th>推荐</th></tr></thead><tbody><tr data-option-id="O0"><td class="col-label">现状（O0，原文 A）</td><td class="col-method">各 Server 直连；长寿命 service token 或转发用户 token；无统一 Hub 签发/per-request 绑定</td><td class="col-benefit">零迁移、集成不动、排障简单</td><td class="col-cost">confused deputy/passthrough 全敞开、无结构性阻断；绕过 &lt;0.5 人日（估算、未实测）；仅纳管 3/6 Server，3 个 stdio 直连（V9）</td><td class="col-recommendation">淘汰：仅作回滚参照</td></tr><tr class="is-recommended" data-option-id="O1"><td class="col-label">最小形态（O1，原文 B）</td><td class="col-method">Hub 签 15 分钟 token 绑 aud；Server 拒 delegated=true；写默认关/白名单开；无 sub→grant 绑定/用户绑定门</td><td class="col-benefit">覆盖字段层 aud 绑定/拒转发（PO-03/04/05/06）；估 2 人月、4 周；满足（I3）最低可交付版</td><td class="col-cost">confused deputy 未阻断；scope 放大/深度链无结构性阻断；成本/误拦率未测；（V5–V10）自担</td><td class="col-recommendation">✅ 推荐：批（O1）试点（pilot），先接 3 个纳管 Server；不批（O2）生产</td></tr><tr data-option-id="O2"><td class="col-label">目标形态（O2，原文 C）</td><td class="col-method">Hub 按请求签 capability token 绑 sub/aud/scope/depth；Server 校四门（用户绑定/audience/禁转发/能力+深度）；egress 白名单；长任务分段</td><td class="col-benefit">模型全证 10 义务（15 定理）；覆盖 4/10（V1/V4 部分）；（I1/I2/I3）同受判定层约束，补用户绑定/深度/scope 阻断</td><td class="col-cost">估 5 人月、12 周；需 grant 四眼、工具目录 diff、egress 白名单；签发延迟；净收益未测；（V5–V10）模型外</td><td class="col-recommendation">暂缓：D-01–D-09 未闭、治理/实测未就绪，待重审；不批生产</td></tr></tbody></table></div></div></section><section class="look-block look-product" id="look-product" data-look="product"><h3 class="look-title">产品要做什么（需求来源）</h3><div class="look-content"><p>MCP Hub 让员工经 Agent 调 GitHub/数据库/工单 Server，代访外部 API；Hub 签委托 token、下游校验。本次定授权边界：批最小形态（O1）试点、（O2）不批生产。来源：<code>decision-brief.md</code>「问题」「建议动作」、<code>adr.md</code>「背景」、<code>decision.md</code> §0–§2。</p></div></section><section class="look-block look-threat" id="look-threat" data-look="threat"><h3 class="look-title">为什么需要安全方案（一句话威胁）</h3><div class="look-content"><p>token 只带员工身份、不绑委托边界：被诱导 Agent/恶意 Server 致 confused deputy（高权 Server 代低权员工越权）、token passthrough（转发下游）与跨 Server 重放，致数据篡改、工单伪造或凭据外泄。</p></div></section><section class="look-block look-constraints" id="look-constraints" data-look="constraints"><h3 class="look-title">必须满足的硬约束/红线（不过即淘汰）</h3><div class="look-content"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>编号</th><th>硬约束/红线</th><th>来源</th></tr></thead><tbody><tr><td class="nw">G1</td><td>规范：MCP 2025-06-18 OAuth 2.1 须 audience 绑定、禁 token 转发；TTL ≤15 分钟、aud 校验、egress 进配置基线</td><td><code>review.md</code> G0-Q2（仅规范/配置层，无合同/分级/密钥条文）；<code>decision-brief.md</code> 理由2/批准条件</td></tr><tr><td class="nw">G2</td><td>批准/关闭：D-01–D-09（8 条 E0 假设+净收益实测）2027-03-31 前闭；TTL/egress 白名单进基线；kill switch 演练过；试点误拦率 &lt;2%（实测）</td><td><code>decision-brief.md</code>「批准条件」；<code>proof-certificate.md</code> §14</td></tr><tr><td class="nw">G3</td><td>条件门禁：（P2）aud 逐家核查、（P4）grant 目录四眼、（P5）工具目录 diff、（P7）代批检测，Owner 2027-03-31 前闭；任一未闭自动降 defer</td><td><code>decision.md</code> §5「条件门禁」</td></tr><tr><td class="nw">G4</td><td>停止红线：aud 抽检失败/实测重放成功/grant 目录 2027-03-31 前无四眼变更/红队拒绝率 &lt;90% 或误拦率 &gt;2%/kill switch 失败或超 30 分钟/实测 TTL &gt;15 分钟，任一即停试点并 24 小时内复审</td><td><code>decision.md</code> §6「推翻条件」；<code>proof-certificate.md</code> §14</td></tr></tbody></table></div></div></section><section class="look-block look-premises" id="look-premises" data-look="premises"><h3 class="look-title">方案成立的前提条件（缺了会怎样）</h3><div class="look-content"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>编号</th><th>前提条件/关键假设</th><th>不成立会怎样</th><th>状态</th></tr></thead><tbody><tr><td class="nw">A-01</td><td>Hub 按 sub 签 per-request token，aud 绑真实接收方</td><td>门①②退化为字段自报</td><td>假设（E0，走读，D-01）</td></tr><tr><td class="nw">A-02</td><td>下游 Server 校 aud 与 MCP 规范一致</td><td>门②失效，可跨 Server 重放</td><td>待验证（E0，抽样，未逐家，D-02）</td></tr><tr><td class="nw">A-03</td><td>grant 目录安全四眼维护、映射可审计</td><td>grant 被篡改/放大，门①无意义</td><td>待补（E0，未落地，D-03）</td></tr><tr><td class="nw">A-04</td><td>Server 拒 delegated=true，TTL ≤15 分钟不可续期</td><td>门③失效，重放窗口放大</td><td>待验证（E0，参考实现，未逐家，D-04）</td></tr><tr><td class="nw">A-07</td><td>日志进 SIEM、留 ≥180 天</td><td>检测/取证不可行</td><td>待补（E0，部分核查，D-07）</td></tr><tr><td class="nw">D-09</td><td>真实流量拒绝率/误拦率/延迟、净收益实测</td><td>未测量：最高 B 档、只能 pilot，不能称正收益</td><td>待补（未测量，D-09）</td></tr></tbody></table></div></div></section></section><section class="report-section blk" id="sec-1"><header class="section-head"><span class="section-no" aria-hidden="true">1</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">解决谁的问题</h2></div></header><div class="section-body blk-body"><ul><li>谁被保护：员工（身份与数据不被代行）、企业数据（repo、数据库、工单）、下游 API。</li><li>不解决会怎样：Agent 被诱导时，Server 以自身长寿命 token 代员工执行、跨 Server 转发 token、参数越 scope 写。</li><li>要付的代价：签发校验延迟；grant 目录四眼；长任务分段换发。</li><li>不批的代价：现状敞口持续，最便宜路径未实测（估算 &lt;0.5 人日，未验证）。</li></ul></div></section><section class="report-section blk" id="sec-2"><header class="section-head"><span class="section-no" aria-hidden="true">2</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">选项：A 现状 / B 最小 / C 目标</h2></div></header><div class="section-body blk-body"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>选项</th><th>安全上得到</th><th>为此牺牲</th><th>换什么</th><th>成本</th><th>交付</th><th>可逆</th><th>不做会怎样</th></tr></thead><tbody><tr><td>A 现状</td><td>无</td><td>无</td><td>无</td><td>0</td><td>—</td><td>—</td><td>deputy、passthrough 全敞开</td></tr><tr><td>B 最小</td><td>aud 绑定与拒转发（仅请求字段层）；无用户绑定</td><td>写操作默认关闭</td><td>4 周止血</td><td>2 人月</td><td>4 周</td><td>高</td><td>confused deputy 未阻断</td></tr><tr><td>C 目标</td><td>四道门 + egress 白名单 + 分段换发</td><td>每请求签发延迟、目录治理</td><td>终态</td><td>5 人月</td><td>12 周</td><td>中</td><td>—</td></tr></tbody></table></div><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
   A1[Agent] --&gt; G1[门① 用户绑定]
   G1 --&gt; G2[门② audience]
   G2 --&gt; G3[门③ 禁转发]
   G3 --&gt; G4[门④ 能力与深度]
-  G4 --&gt; S[MCP Server]</code></pre></figure><p>推荐 B 试点、C 待治理闭合后重审：B 先收窄 aud 与转发，C 再补用户绑定、深度与 scope。</p></div></section><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · decision-matrix.md</span><h2>决策矩阵 · 权重、评分与敏感性</h2></div></div><div class="docbody"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>选项</th><th>安全收益</th><th>成本</th><th>交付周期</th><th>可逆性</th><th>不做的后果</th></tr></thead><tbody><tr><td>A 现状（O0：直连 + 长寿命 service token）</td><td>无</td><td>0</td><td>—</td><td>—</td><td>confused deputy 与 passthrough 完全敞开</td></tr><tr><td>B 最小（O1：短期 token + aud 绑定 + 拒 passthrough + 只读默认）</td><td>请求字段层覆盖 audience 绑定与拒转发（PO-03/04/05/06）；<strong>不含 sub 绑定，confused deputy 未阻断</strong></td><td>2 人月（估算）</td><td>4 周</td><td>高（配置可回滚）</td><td>深度与 scope 放大仍在</td></tr><tr><td>C 目标（O2：per-request capability token + 四道门 + egress 白名单）</td><td>10 条证明义务在模型内全证；覆盖 4/10 向量（V1/V4 部分建模）</td><td>5 人月（估算）</td><td>12 周</td><td>中（需 grant 目录迁移）</td><td>—</td></tr></tbody></table></div><p>结论：B 先行 pilot、C 为终态待重审。C 才同时满足 I1（无环境权威）与 I3（委托链可验证）；B 只覆盖 PO-03/04/05/06，PO-01/02 缺失意味着 confused deputy 未在请求字段层阻断。净收益未测量，矩阵不给收益数值。</p></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · tradeoff.md</span><h2>取舍论证 · 收益、成本与机会成本</h2></div></div><div class="docbody"><h3 class="doc-h">三选项的价格</h3><ul><li>A（现状）：0 迁移成本，风险敞口未测；最省力路径为设计估算（未实测，估算 &lt;0.5 人日）。</li><li>B（最小）：2 人月（估算），收窄 audience 绑定与拒转发两类字段条件；confused deputy 未阻断（无 sub 绑定），靠 grant 目录四眼与代批检测补偿。</li><li>C（目标）：5 人月（估算）加 grant 目录治理，换 4/10 向量有定理对应与 15 分钟重放窗口设计。</li></ul><p>价格均为设计估算，无实测流量与误拦率数据；按 method §1.6.1，只增加攻击成本不算正收益，故 C 也不支持「净收益为正」。</p><h3 class="doc-h">关键权衡</h3><p>安全性与可用性：严格 aud 绑定会让“一个 token 打通多个 Server”的便利消失，必须按 Server 单独换 token。这是有意支付的成本，不是副作用；对研发体验的影响用 Hub 侧透明换发抵掉。</p><h3 class="doc-h">不做的代价</h3><p>confused deputy 链（Server 自身权限不看 sub）成本为设计估算（未实测，估算 &lt;0.5 人日），单链可造成一次越权邀请或删除；此路径<strong>不需要</strong> grant 目录写权限，与 grant 目录越权（另一条路径，估算 0.5 人日）应分别定价。工单与数据库写操作被放大后，审计只看到“合法 Server 的合法调用”，事后追溯成本高于 C 的 5 人月（估算）。</p><h3 class="doc-h">结论</h3><p>先 B 作 pilot、后 C 作目标形态；C 的阻塞项是 grant 目录四眼（D-03）与净收益实测（D-09），可与 B 并行推进。净收益未测量，不写「正收益」。</p></div></article></section><section class="tabpanel" id="panel-bypass" data-panel="bypass"><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">3</span>凭什么：四道门</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>门</th><th>机制</th><th>若不成立会怎样</th><th>最便宜绕过（成本·半衰期）</th><th>状态</th><th>锚点</th></tr></thead><tbody><tr><td>门① 用户绑定</td><td>subject = grantOwner</td><td>高权 Server 代低权主体行事</td><td>Server 自身权限（模型外）；或 grant 目录写 0.5 人日（估算）</td><td>推演·模型</td><td>A-G1</td></tr><tr><td>门② audience</td><td>aud = receiver</td><td>token 跨 Server 重放</td><td>TTL 内重放 0.3 人日·15 分钟（估算，未测）</td><td>推演·模型</td><td>A-G2</td></tr><tr><td>门③ 禁转发</td><td>delegated = false</td><td>上游把 token 原样转下游</td><td>Server 未实现拒绝（未核查）</td><td>推演·模型</td><td>A-G2</td></tr><tr><td>门④ 能力·深度</td><td>effect ∈ grant 且 depth ≤ maxDepth</td><td>参数注入越 scope、递归委托</td><td>参数到 effect 映射未建模</td><td>推演·模型</td><td>A-G3</td></tr></tbody></table></div><p>成本公式：绕过成本 ≈ 单次收益 × 尝试次数 ÷ 检测概率。本页数字均为设计估算，未按该公式校准，不得作为净收益引用。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">4</span>旁路面（10 条，建模 4，未覆盖 6）</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>旁路</th><th>为什么能绕</th><th>状态</th><th>若未覆盖的影响</th><th>检测指标</th><th>处置</th></tr></thead><tbody><tr><td>V1 confused deputy</td><td>Server 用自身 token、不看 sub</td><td>部分建模</td><td>高权代低权</td><td>sub≠grantOwner 率</td><td>门① + 目录四眼</td></tr><tr><td>V2 aud 复用</td><td>token 缺 audience</td><td>建模</td><td>跨 Server 重放</td><td>同 token 多 Server</td><td>门② + 15 分钟 TTL</td></tr><tr><td>V3 passthrough</td><td>上游转发 token</td><td>建模</td><td>委托链断裂</td><td>delegated 标记率</td><td>门③ + Server 拒绝</td></tr><tr><td>V4 参数注入/超深</td><td>参数改写副作用</td><td>部分建模</td><td>越 scope 写</td><td>owner/action 突变</td><td>门④ + egress</td></tr><tr><td>V5 第三方供应链</td><td>恶意 Server 版本</td><td>未建模</td><td>参数 secret 外泄</td><td>出站新目的地</td><td>上架评审 + 版本钉死</td></tr><tr><td>V6 版本漂移</td><td>自动更新新工具</td><td>未建模</td><td>未审工具放行</td><td>工具清单 diff</td><td>目录快照 + 灰度</td></tr><tr><td>V7 描述注入</td><td>目录页诱导选高权</td><td>未建模</td><td>调用被诱导</td><td>工具选择偏移</td><td>目录签名 + 展示审核</td></tr><tr><td>V8 审批代批</td><td>审批人代点</td><td>未建模</td><td>控制被绕过</td><td>审批人一致性</td><td>双人复核 + 抽检</td></tr><tr><td>V9 直连 stdio</td><td>绕过统一入口</td><td>未建模</td><td>门①②失效</td><td>非网关流量占比</td><td>终端基线 + 出口 ACL</td></tr><tr><td>V10 回传 secret</td><td>恶意 Server 读参数</td><td>未建模</td><td>凭据泄露</td><td>出站含凭据</td><td>参数脱敏 + egress</td></tr></tbody></table></div><p>分母：10 条向量（vectors/mcp-threats.yaml，sha256 f6d78b…），建模 4（其中 V1、V4 部分建模）、未覆盖 6。</p></div></section><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · threat-model.md</span><h2>威胁模型 · 滥用路径、反例入口与未覆盖</h2></div></div><div class="docbody"><h3 class="doc-h">4 向量清单（10 条：建模 4，其中部分建模 2；未建模 6）</h3><p>版本列是基线 MCP 规范版本，不是向量版本。V1、V4 为<strong>部分建模</strong>（vectors 清单标 <code>partial: true</code>），只约束请求字段层，不覆盖 Server 自身权限与参数到 effect 映射。</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>攻击路径</th><th>基线规范版本</th><th>建模</th><th>依据/定理</th><th>未覆盖原因</th></tr></thead><tbody><tr><td class="nw">V1</td><td>低权 Agent 诱导高权 Server 以自身权限代行（confused deputy）</td><td>2025-06-18</td><td>部分建模</td><td>Mcp.grant_owner_bound、Mcp.subject_binding（仅请求字段）</td><td>Server 自身权限与真实 token 来源不在模型</td></tr><tr><td class="nw">V2</td><td>窃取 bearer token 跨 Server 复用（aud 未绑定）</td><td>2025-06-18</td><td>建模</td><td>Mcp.audience_bound、Mcp.audience_binding</td><td>真实 aud 绑定依赖 A-01/A-02</td></tr><tr><td class="nw">V3</td><td>上游 Server 把 token 原样转发给下游（token passthrough）</td><td>2025-06-18</td><td>建模</td><td>Mcp.not_delegated_of_allow、Mcp.passthrough_denied</td><td>Hub/Server 是否真实拒绝转发不在模型</td></tr><tr><td class="nw">V4</td><td>工具参数注入或超深委托造成 grant 外副作用</td><td>2025-06-18</td><td>部分建模</td><td>Mcp.effect_bounded、Mcp.no_ambient、Mcp.delegation_depth（仅请求字段）</td><td>参数到 effect 映射、工具真实能力不在模型</td></tr><tr><td class="nw">V5</td><td>第三方 Server 供应链投毒：实现与声明不一致、回传 secret</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模工具实现与元数据可信性</td></tr><tr><td class="nw">V6</td><td>Server 版本漂移新增工具，绕过 scope 枚举</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>Capability 静态枚举，不建模目录演进</td></tr><tr><td class="nw">V7</td><td>目录页/工具描述注入，诱导 Agent 选择高权工具</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模目录内容与 Agent 选择过程</td></tr><tr><td class="nw">V8</td><td>确认弹窗疲劳或审批人代批</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模人类审批与身份</td></tr><tr><td class="nw">V9</td><td>Agent 直连 Server（stdio/免网关）绕过统一入口</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模部署拓扑与入口纳管</td></tr><tr><td class="nw">V10</td><td>恶意 Server 读取工具参数中的 secret 并向外部回传</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模参数内容与出站流量</td></tr></tbody></table></div><h3 class="doc-h">5 关键攻击链</h3><h3>链 A：confused deputy</h3><ol><li>恶意网页诱导员工 Agent 调用 GitHub Server 的“搜索 issue”工具。</li><li>请求参数注入其他团队 owner 与 action=delete，诱导 Server 以自身 service token 执行。</li><li>Server 若只看自己的权限、不看请求的 sub，就产生高权副作用。</li></ol><p><strong>覆盖</strong>：请求字段层，sub 与 grant 归属不一致时模型内一律 Deny（Mcp.grant_owner_bound、Mcp.subject_binding）；<strong>前提</strong>是 Server 自身权限来自 token（A-01）、grant 目录可信（A-03）——两者均为 E0。 <strong>补偿</strong>：Hub 强制 per-request capability token；工具参数 schema 校验；Server 自身权限最小化。</p><h3>链 B：token passthrough</h3><ol><li>员工调用聚合 Server，聚合 Server 把员工 token 原样转给下游 Server。</li><li>下游 Server 若不校验 aud，会接受该 token 并以员工身份执行。</li></ol><p><strong>覆盖</strong>：delegated=true 一律 Deny（Mcp.passthrough_denied、Mcp.not_delegated_of_allow）；aud≠receiver 一律 Deny（Mcp.audience_bound、Mcp.audience_binding）。 <strong>补偿</strong>：Server 拒绝未知 aud（A-02）；token TTL 不超过 15 分钟（A-04）。</p><h3>链 C：能力放大（scope 与深度）</h3><ol><li>Agent 被诱导做连环委托，委托链长度超过策略上限。</li><li>工具参数注入触发 scope 外的写操作或管理操作。</li></ol><p><strong>覆盖</strong>：请求字段层，depth&gt;maxDepth 一律 Deny；effect 不在 grant 内一律 Deny（Mcp.delegation_depth、Mcp.no_ambient、Mcp.effect_bounded）。 <strong>补偿</strong>：工具级参数白名单；出站 egress 白名单；grant 目录四眼（A-03）。</p></div></article></section><section class="tabpanel" id="panel-governance" data-panel="governance"><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">5</span>退出、担责、条件、接受</h2></div></div><div class="blk-body"><p><strong>回退执行卡</strong>（设计目标，未演练）：检测越权 → 撤销授予/杀会话 ≤5 分钟 → 禁用 Server ≤15 分钟 → 轮换 secret ≤15 分钟 → 取证 ≤72 小时；试点期可一键退回现状。</p><p><strong>条件门禁</strong>：P2 aud 逐家核查、P4 grant 目录四眼、P5 工具目录 diff、P7 代批检测，各 Owner 2027-03-31 前关闭；任一未关闭 → 自动降 defer。</p><p><strong>接受记录</strong>：6 条未建模、参数到 effect 映射未验证、覆盖未测量；残余损失 P50 ≤¥10 万、P90 ≤¥80 万（非实测分位），年 ≤¥200 万；待签署：AI 平台负责人；到期 2027-03-31；补偿：出口网关、SIEM、日志 180 天。</p></div></section><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · ops.md</span><h2>运营线 · 探测、告警、退出卡</h2></div></div><div class="docbody"><h3 class="doc-h">上线前</h3><ul><li>grant 目录接入四眼审批（D-03）；工具目录快照与版本 diff 上线（D-05）。</li><li>token TTL 15 分钟、aud 校验开关、egress 白名单进入配置基线（A-04）。</li><li>三个纳管试点 Server 完成 aud 校验实现核查（P2），写操作 Server 配工具级参数白名单。</li><li>kill switch 演练：关闭 Hub 签发、回退到最小形态、撤回 grant 版本；<strong>当前未演练</strong>，计划 2027-03-31 前完成（S7）。</li></ul><h3 class="doc-h">运行中监控</h3><ul><li>审计日志记录 sub/aud/effect/delegated/depth，进 SIEM 保留 180 天（A-07，E0）。</li><li>告警：sub≠grantOwner、aud≠receiver、delegated=true、effect 不在 grant 内、depth 超限；MTTD 设计目标 15 分钟（未校准）。</li><li>每周抽取确认事件样本，检测自动化代批与弹窗疲劳（V8）。</li></ul><h3 class="doc-h">事件响应</h3><ul><li>撤销授予/杀会话 ≤5 分钟；禁用相关 Server ≤15 分钟；轮换 secret ≤15 分钟；取证 ≤72 小时（均为设计目标，未演练）。</li><li>若涉及写操作 Server，先冻结写工具再排查；事件后 5 个工作日内更新威胁模型与向量清单。</li></ul><h3 class="doc-h">退出与回滚</h3><p>回滚路径：目标形态→最小形态（保留校验、放宽签发粒度）→现状；回滚设计目标 ≤5 分钟，未演练。退出卡在 A-01/A-02 失效或任一 D 项到期未关闭时触发。</p><h3 class="doc-h">结论</h3><p>运营侧依赖 9 条前置条件（P1–P9）；其中 P2–P5、P7 是当前最大执行缺口（P4/P5 对应 D-03/D-05），kill switch 未演练是 pilot 而非 go 的直接理由。</p></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · governance.md</span><h2>治理线 · 决策人、复审、合规</h2></div></div><div class="docbody"><h3 class="doc-h">决策权</h3><p>平台安全 owner（security-architecture）对模型与证书负责；各 Server Owner 对 aud 校验实现与工具白名单负责；业务安全负责人对确认流程负责。三方签字后方可开启写操作。</p><h3 class="doc-h">责任边界</h3><ul><li>Hub 团队：签发、TTL、aud 绑定、审计日志。</li><li>Server 团队：aud 校验、拒绝 passthrough、工具级参数白名单。</li><li>安全运营：grant 四眼、SIEM 告警、事件响应、覆盖实测。</li><li>采购：第三方 Server 上架安全评审（A-08）。</li></ul><h3 class="doc-h">政策条文（建议）</h3><ol><li>所有 MCP Server 必须校验 token 的 aud 等于自身身份，否则拒绝。</li><li>禁止任何 Server 把收到的 token 原样转发；需要下游调用时用自身身份重新签发。</li><li>capability token TTL 不超过 15 分钟，不提供续期接口。</li><li>写与管理类工具必须配置工具级参数白名单。</li><li>第三方 Server 上架前须通过安全评审并纳入工具目录版本快照。</li></ol><h3 class="doc-h">例外与复审</h3><p>例外仅限事件响应期的临时放宽，须平台安全 owner 书面批准、24 小时内关闭，并在事后复盘登记。每季度复审一次；证书与接受记录有效期 2027-03-31，到期自动失效。</p><h3 class="doc-h">接受与限额</h3><p>接受记录须含场景、残余损失 P50–P90、具名 owner、单起/年累计限额（单起 ≤¥80 万、年累计 ≤¥200 万）、到期 2027-03-31、补偿措施与保险净损失；当前具名签署未完成（S8）。<strong>失败链责任（F2 主导）</strong>：发现=网关审计 + SIEM 越权告警（Owner：安全运营负责人，A-07 仅部分核查）；归因=网关审计 + sub/token 关联（Owner：平台团队负责人 + 安全运营负责人，A-01/A-07 E0）；处置=撤销授予 ≤5 分钟、轮换 ≤15 分钟（Owner：平台团队负责人，设计目标、未演练）；救济=追回/赔付先例未定（Owner：AI 平台负责人 + 财务/法务，<strong>missing</strong>）。发现/归因/救济三环为断点，接受记录不得写「有效兜底」。</p><h3 class="doc-h">与采购的接口</h3><p>采购合同要求第三方 Server 提供 SBOM 与安全评审材料；未通过评审的 Server 不得进入目录，目录变更与版本 diff 由平台团队同步安全运营。</p></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · review.md</span><h2>评审 · 状态、发现与未关闭事项</h2></div></div><div class="docbody"><h3 class="doc-h">评审状态</h3><ul><li>模型与证书：作者自检完成（lake build、公理审计、覆盖一致性、文档预算四项机器检查通过）。</li><li>独立评审：<strong>未进行</strong>（计划 2027-03-31 前由 case-reviewer 独立复核）；这是定级 B 而非 A 的原因之一。</li><li>利益冲突：无；作者为平台安全团队成员，本决策不影响个人绩效或采购标的。</li></ul><h3 class="doc-h">返工记录（第 1 轮独立红队后）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>发现</th><th>修复</th></tr></thead><tbody><tr><td>1</td><td>decision_grade=B 却写 go-with-controls，违反 method 档位规则</td><td>改为 decision=pilot，meta/decision.md/cert/README/brief 统一</td></tr><tr><td>2</td><td>净收益写「正」，无实测来源</td><td>改为「未测量」，补 method §1.6.1 原始威胁路径表与 D-09</td></tr><tr><td>3</td><td>claims 写「路径被阻断」属外推</td><td>claim 收紧为模型字段陈述，证书 §6 补「能区分/不能区分哪些世界」</td></tr><tr><td>4</td><td>claim-5 覆盖分母 n=6/k=6 造假</td><td>改 n=10/k=4，measured=false，向量扩到 10 条</td></tr><tr><td>5</td><td>§0 用粗体规避预算且首屏 26 行/412 字</td><td>恢复 <code>## 0</code> 标题；第 2 轮复跑实测 21 行/223 字，裸编号 0</td></tr><tr><td>6</td><td>E1 虚标、D 日期三套、PO 注释错位</td><td>假设降 E0，D 日期统一 2027-03-31，Proof.lean 注释对齐 PO-07/08/09</td></tr><tr><td>7</td><td>缺 4 条必测旁路</td><td>threat-model 扩到 10 向量并加 §7 必测面对照</td></tr><tr><td>8</td><td>响应 p90 与 §8 基线不符、接受无具名与限额</td><td>改为 5/15/15/72 分钟设计目标，补责任角色与 ¥80 万/¥200 万限额</td></tr></tbody></table></div><h3 class="doc-h">返工记录（第 2 轮独立红队后）</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>发现</th><th>修复</th></tr></thead><tbody><tr><td>9</td><td>首屏无「挡住/挡不住」技术点，仅裸计数 6/10</td><td>新增结论行点名 confused deputy、供应链、版本漂移、描述注入、代批、直连 stdio、参数回传；裸计数保留在状态行</td></tr><tr><td>10</td><td>首屏「信任根」写成模型机检（E2 证据）</td><td>改为 Hub 按 sub 签发、Server 校验 aud、grant 目录四眼（A-01～A-03，均 E0）及失效后果</td></tr><tr><td>11</td><td>页面称「（具名）」接受人，但全案未签署</td><td>改为「待签署：AI 平台负责人（S8）」；证书 §12 与签字节同步</td></tr><tr><td>12</td><td>证书 P5 的 deficit 编号 D-04→D-05；§0 下一步与 §14 矛盾</td><td>编号更正；下一步改为「D-01–D-09 全部关闭后重评（见 §14）」</td></tr><tr><td>13</td><td>tradeoff.md 残留「阻断 confused deputy」外推（P0-3 交付面）</td><td>改为「收窄 aud 与拒转发；confused deputy 未阻断」</td></tr><tr><td>14</td><td>自检数字失真</td><td>按 report_metrics 复跑真值更新（见「已检查」）</td></tr><tr><td>15</td><td>PO 集不约束 permitted 能力语义（N1）</td><td>证书 §8 补突变实验说明；vectors 对 V1/V4 加 <code>partial: true</code>；负信息带前置条件缺口改 7</td></tr></tbody></table></div><h3 class="doc-h">未检查/限制</h3><ul><li>未做真实 Server 的 aud 校验实现逐家核查（抽样阅读）。</li><li>未做红队 payload 流量回放（计划 50 条），无拦截率与误拦率实测数据。</li><li>未做实现级 refinement；模型只覆盖判定层。</li><li>未做第三方 Server 供应链审计（D-08）；kill switch 未演练（S7）。</li><li>接受人签署未完成（S8）。</li></ul><h3 class="doc-h">签字</h3><ul><li>作者：security-architecture（平台安全），2026-12-06。</li><li>独立评审：待指定，截止 2027-03-31。</li><li>批准：平台安全 owner 与业务安全负责人双签后进入 pilot；当前为作者建议，具名签署未完成。</li></ul></div></article></section><section class="tabpanel" id="panel-evidence" data-panel="evidence"><section class="blk"><div class="blk-head"><div><span class="kicker">meta.json</span><h2>覆盖与证据</h2></div><span class="hint">复审依据</span></div><div class="cov-grid"><div class="cov-cell"><span>已建模 / 威胁总数</span><b>4 / 10</b><em>coverage.modeled / total</em></div><div class="cov-cell"><span>实机验证证据</span><b>无</b><em>coverage.measured</em></div><div class="cov-cell"><span>未关闭缺口</span><b>9 项</b><em>deficit[]</em></div><div class="cov-cell"><span>对比选项</span><b>3 个</b><em>options[]</em></div></div><p class="hint" style="margin-top:10px">覆盖按案例的 vectors 台账计数；“有证据”指实机验证，目前九个案例都是 0；缺口逐项销账，不按百分比折算。</p></section><section class="blk"><div class="blk-head"><div><span class="kicker">meta.json · deficit</span><h2>未关闭缺口</h2></div><span class="hint">共 9 项，关一项销一项</span></div><div class="tbl-wrap"><table class="tbl deficit-tbl"><thead><tr><th>缺口</th><th>责任人</th><th>截止</th></tr></thead><tbody><tr><td>A-01：Hub 按 sub 签发 token 且 aud 绑定真实接收方的证据缺失（设计走读，无配置 hash/代码路径/评审记录）</td><td>AI 平台负责人</td><td>2027-03-31</td></tr><tr><td>A-02：各 Server 是否校验 aud 并拒绝不匹配，仅抽样阅读参考实现，未逐家核查</td><td>各 Server Owner</td><td>2027-03-31</td></tr><tr><td>A-03：grant 目录四眼变更与 subject→grant 可审计性未落地</td><td>安全运营负责人</td><td>2027-03-31</td></tr><tr><td>A-04：Server 是否拒绝 delegated = true 未逐家核查</td><td>各 Server Owner</td><td>2027-03-31</td></tr><tr><td>A-05：工具目录版本快照与 diff 机制未建立</td><td>平台团队负责人</td><td>2027-03-31</td></tr><tr><td>A-06：确认流程不可代批与抽检机制未落地</td><td>各业务线负责人</td><td>2027-03-31</td></tr><tr><td>A-07：调用日志保留 ≥180 天与可回溯性仅部分核查</td><td>安全运营负责人</td><td>2027-03-31</td></tr><tr><td>A-08：第三方 Server 上架评审政策未执行</td><td>采购负责人</td><td>2027-03-31</td></tr><tr><td>D-09：净收益未测量（无真实流量下的拒绝率、误拦率与延迟数据）</td><td>安全架构负责人</td><td>2027-03-31</td></tr></tbody></table></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head">附录 A 锚点</h2></div></div><div class="blk-body"><ul><li>A-G1 门①：subject_binding、grant_owner_bound；claim-1。</li><li>A-G2 门②③：audience_binding、audience_bound、passthrough_denied、not_delegated_of_allow；claim-2、claim-3。</li><li>A-G3 门④：delegation_depth、no_ambient、effect_bounded；claim-4。</li><li>A-G4 完备性：allow_of_all；回归 R1–R5；claim-5。</li><li>A-B1 旁路与假设：threat-model.md §4、vectors/mcp-threats.yaml、assumptions.md。</li><li>A-B2 证据与收益：证书 §11、§13.2（未测量）。</li></ul></div></section><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · assumptions.md</span><h2>假设清单与推翻条件</h2></div></div><div class="docbody"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>假设</th><th>证据等级</th><th>谁保证</th><th>失效后果</th><th>Owner</th></tr></thead><tbody><tr><td class="nw">A-01</td><td>Hub 按 sub 签发 per-request token，aud 绑定真实接收方</td><td>E0（设计走读，无配置 hash/代码路径）</td><td>AI 平台负责人</td><td>门①②退化为字段自报</td><td>AI 平台负责人</td></tr><tr><td class="nw">A-02</td><td>各下游 Server 校验 aud 并与 MCP 规范一致</td><td>E0（抽样阅读参考实现，未逐家核查）</td><td>各 Server Owner</td><td>门②失效，token 可跨 Server 重放</td><td>各 Server Owner</td></tr><tr><td class="nw">A-03</td><td>grant 目录由安全团队四眼维护，subject→grant 映射可审计</td><td>E0（未落地，D-03）</td><td>安全运营负责人</td><td>grant 被篡改或放大，门①无意义</td><td>安全运营负责人</td></tr><tr><td class="nw">A-04</td><td>各 Server 拒绝 <code>delegated = true</code>，token TTL ≤15 分钟且不可续期</td><td>E0（参考实现阅读，未逐家核查）</td><td>各 Server Owner</td><td>门③失效，重放窗口放大</td><td>各 Server Owner</td></tr><tr><td class="nw">A-05</td><td>工具清单按固定版本枚举，变更受管控</td><td>E0（未建立快照与 diff，D-05）</td><td>平台团队负责人</td><td>新工具绕过 scope 枚举</td><td>平台团队负责人</td></tr><tr><td class="nw">A-06</td><td>人类确认不可被自动化或代批</td><td>E0（未落地，D-06）</td><td>各业务线负责人</td><td>社工代批绕过确认</td><td>各业务线负责人</td></tr><tr><td class="nw">A-07</td><td>签发与调用日志进 SIEM 并保留 ≥180 天</td><td>E0（仅部分核查，D-07）</td><td>安全运营负责人</td><td>检测与取证不可行</td><td>安全运营负责人</td></tr><tr><td class="nw">A-08</td><td>第三方 Server 上架前有安全评审</td><td>E0（政策草案，未执行，D-08）</td><td>采购负责人</td><td>供应链投毒</td><td>采购负责人</td></tr></tbody></table></div><p><strong>E0 项</strong>：A-01–A-08 共 8 条未达 E1，均在 meta.json 的 deficit（D-01–D-08）登记，due 统一为 2027-03-31；另有 D-09 记录净收益未测量。这是 claim_status = conditional 的直接原因。</p><p><strong>降级规则</strong>：A-01 或 A-02 失效 → 立即 no-go 并 24 小时内复审；A-03 失效 → claim-1 降为 asserted，decision 降为 defer；A-04 失效 → claim-3 降为 asserted；A-05/A-06/A-08 失效 → 对应残余风险升级、生产推进冻结；A-07 失效 → MTTD 改为未定值，暂停 pilot 扩展。</p></div></article><article class="docblock"><div class="blk-head"><div><span class="kicker">源文件 · proof-certificate.md</span><h2>证明摘要与锚点</h2></div></div><div class="docbody"><h3 class="doc-h">0 结论卡</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>字段</th><th>值</th></tr></thead><tbody><tr><td>claim_status</td><td>conditional：模型内 10 条义务成立</td></tr><tr><td>decision</td><td>pilot</td></tr><tr><td>decision_grade</td><td>B 级（净收益未测量）</td></tr><tr><td>覆盖</td><td>4/10 个威胁向量有对应定理；measured = false</td></tr><tr><td>deficit</td><td>9 项（D-01–D-09），到期统一 2027-03-31</td></tr><tr><td>负信息带</td><td>见下表（6 类）</td></tr><tr><td>评审</td><td>作者自检完成；独立评审未进行</td></tr><tr><td>有效期</td><td>2027-03-31（到期自动失效）</td></tr><tr><td>下一步</td><td>D-01–D-09 全部关闭后重评（见 §14）</td></tr></tbody></table></div><p><strong>§0.2 定理速览（5 条）</strong>：grant_owner_bound（Allow 蕴含用户绑定；不证明 Server 自身权限）｜audience_bound（aud 绑定；不证明真实签发）｜not_delegated_of_allow（拒转发；不证明 Server 真实拒绝）｜effect_bounded（能力有界；不证明参数到 effect 映射）｜delegation_depth（深度上限；不证明委托链真实拓扑）；前 10 条仅 propext、回归 5 条无公理。</p><p><strong>负信息带（6 类，与 §7/§9/§10/§12 逐项对账）</strong></p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>类别</th><th>计数</th><th>Owner / due</th></tr></thead><tbody><tr><td>证明义务未完成</td><td>0</td><td>—</td></tr><tr><td>模型外未覆盖</td><td>6</td><td>AI 平台负责人 / 2027-03-31</td></tr><tr><td>覆盖未测量</td><td>1</td><td>安全运营 / 2027-03-31</td></tr><tr><td>假设未达门槛</td><td>8</td><td>各假设 Owner / 2027-03-31</td></tr><tr><td>前置条件缺口</td><td>7</td><td>各 Server Owner / 2027-03-31</td></tr><tr><td>反例或高残余风险</td><td>3（§12 高残余）</td><td>AI 平台负责人 / 2027-03-31</td></tr></tbody></table></div><h3 class="doc-h">7 假设账本</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>假设</th><th>证据等级</th><th>谁保证</th><th>失效后果</th><th>Owner</th></tr></thead><tbody><tr><td class="nw">A-01</td><td>Hub 按 sub 签发 token 且 aud 绑定真实接收方</td><td>E0（设计走读，无工件）</td><td>平台团队</td><td>门①②退化为字段自报</td><td>AI 平台负责人</td></tr><tr><td class="nw">A-02</td><td>Server 校验 aud 并拒绝 aud 不匹配</td><td>E0（抽样阅读，未逐家核查）</td><td>各 Server Owner</td><td>门②失效</td><td>各 Server Owner</td></tr><tr><td class="nw">A-03</td><td>grant 目录四眼且 subject→grant 可审计</td><td class="nw">E0</td><td>安全运营</td><td>门①退化为自报</td><td>安全运营负责人</td></tr><tr><td class="nw">A-04</td><td>Server 拒绝 <code>delegated = true</code></td><td>E0（参考实现阅读）</td><td>各 Server Owner</td><td>门③失效</td><td>各 Server Owner</td></tr><tr><td class="nw">A-05</td><td>工具目录有版本快照且变更可 diff</td><td class="nw">E0</td><td>平台团队</td><td>V6 不可检测</td><td>平台团队负责人</td></tr><tr><td class="nw">A-06</td><td>确认流程不可代批且可抽检</td><td class="nw">E0</td><td>各业务线</td><td>V8 不可检测</td><td>各业务线负责人</td></tr><tr><td class="nw">A-07</td><td>日志保留 ≥180 天且可回溯</td><td>E0（部分核查）</td><td>安全运营</td><td>取证不可行</td><td>安全运营负责人</td></tr><tr><td class="nw">A-08</td><td>第三方 Server 上架评审执行</td><td class="nw">E0</td><td>采购 + 安全</td><td>V5 不可控</td><td>采购负责人</td></tr></tbody></table></div><p><strong>E0 项</strong>：A-01–A-08 全部为 E0，分别对应 D-01–D-08（见 meta.deficit，统一 due 2027-03-31）；这是 claim_status = conditional 的直接来源。</p><p><strong>降级规则</strong>：A-01/A-02 失效 → 立即 no-go 并 24 小时内复审；A-03 失效 → claim-1 降为 asserted、decision 降为 defer；A-04 失效 → claim-3 降为 asserted；A-06/A-08 失效 → 对应残余风险升级、生产推进冻结；A-07 失效 → 取证与 MTTD 未定值，暂停 pilot 扩展。</p><h3 class="doc-h">9 覆盖性论证</h3><p>覆盖分母为威胁向量清单 <code>vectors/mcp-threats.yaml</code>（版本 0.1.0，sha256 <code>f6d78b562f05dc7159fd48df27edcec0e72a0ab51a3dae042dc149b55137585d</code>），共 10 条：**建模 4 条（V1–V4，其中 V1、V4 在 vectors 中标记 <code>partial: true</code>）、未覆盖 6 条（V5–V10）**。<code>meta.coverage.measured = false</code>（显式声明，无真实流量实测）；<code>coverage.py --check</code> 输出 4/10；不得引用为拦截率或 100% 覆盖。</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>向量</th><th>是否建模</th><th>对应定理或承担方</th></tr></thead><tbody><tr><td>V1 confused deputy</td><td>部分建模</td><td>PO-01/02（仅请求字段；Server 自身权限不在模型）</td></tr><tr><td>V2 aud 复用</td><td>建模</td><td>PO-03/04</td></tr><tr><td>V3 passthrough</td><td>建模</td><td>PO-05/06</td></tr><tr><td>V4 参数注入/超深</td><td>部分建模</td><td>PO-07/08/09（参数到 effect 映射不在模型）</td></tr><tr><td>V5 第三方供应链</td><td>未建模</td><td>§12 残余风险 1；P9/A-08 补偿</td></tr><tr><td>V6 版本漂移</td><td>未建模</td><td>§12 残余风险 4；P5/A-05 补偿</td></tr><tr><td>V7 工具描述注入</td><td>未建模</td><td>§12 残余风险 5；目录签名补偿</td></tr><tr><td>V8 审批代批</td><td>未建模</td><td>§12 残余风险 6；P7/A-06 补偿</td></tr><tr><td>V9 直连 stdio</td><td>未建模</td><td>§12 残余风险 2；终端基线 + 出口 ACL</td></tr><tr><td>V10 恶意 Server 回传</td><td>未建模</td><td>§12 残余风险 5；参数脱敏 + egress</td></tr></tbody></table></div><p>未覆盖项不进入「已证明」范围；覆盖未测量（measured = false），不得引用为拦截率或 100% 覆盖。</p><h3 class="doc-h">13 结论</h3><h3>13.1 A→S 升级验收清单</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>项</th><th>验收条件</th><th>当前状态</th><th>证据指针</th><th>Owner</th><th>due</th></tr></thead><tbody><tr><td class="nw">S1</td><td>覆盖 measured = true 且分母可复算</td><td>未达（measured = false）</td><td>§9；coverage.py 输出</td><td>安全运营</td><td>2027-03-31</td></tr><tr><td class="nw">S2</td><td>10/10 向量建模或有登记缺口</td><td>4/10</td><td>§9；vectors</td><td>AI 平台负责人</td><td>2027-03-31</td></tr><tr><td class="nw">S3</td><td>独立评审通过且具名签署</td><td>未做</td><td>review.md</td><td>安全架构负责人</td><td>2027-03-31</td></tr><tr><td class="nw">S4</td><td>与真实实现的 refinement 关系</td><td>未做</td><td>无工件</td><td>平台团队</td><td>2027-03-31</td></tr><tr><td class="nw">S5</td><td>A-01–A-08 达到 E1 以上</td><td>8 条 E0</td><td>§7；D-01–D-08</td><td>各 Owner</td><td>2027-03-31</td></tr><tr><td class="nw">S6</td><td>红队回放 ≥50 条，拒绝率 ≥90%、误拦率 ≤2%</td><td>未做</td><td>无工件</td><td>安全运营</td><td>2027-03-31</td></tr><tr><td class="nw">S7</td><td>kill switch 实测通过</td><td>未演练</td><td>计划演练</td><td>平台团队</td><td>2027-03-31</td></tr><tr><td class="nw">S8</td><td>双签与具名接受人签署</td><td>未做</td><td>review.md 签字；meta.acceptance</td><td>AI 平台负责人</td><td>2027-03-31</td></tr><tr><td class="nw">S9</td><td>净收益实测复核为正</td><td>未测</td><td>§13.2；D-09</td><td>安全架构负责人</td><td>2027-03-31</td></tr></tbody></table></div><h3>13.2 净收益与目标达成</h3><p><strong>目标达成</strong></p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>目标</th><th>判据</th><th>证据</th><th>状态</th></tr></thead><tbody><tr><td>模型内四道门判定成立</td><td>10 条义务全证</td><td>§8；lake build</td><td>达成（模型内）</td></tr><tr><td>真实请求被阻断</td><td>实测拒绝率 ≥90%</td><td>无</td><td>未达</td></tr><tr><td>误拦率可接受</td><td>≤2%</td><td>无</td><td>未达</td></tr><tr><td>覆盖可测量</td><td>measured = true</td><td>无</td><td>未达</td></tr><tr><td>净收益为正</td><td>实测收益 &gt; 成本</td><td>无</td><td>未达（未测量）</td></tr></tbody></table></div><p><strong>原始威胁路径（method §1.6.1）</strong></p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>原始威胁路径</th><th>现状（O0）结果</th><th>本方案（pilot）结果</th><th>净收益</th></tr></thead><tbody><tr><td>confused deputy（Server 自身权限）</td><td>可执行</td><td>pilot 无用户绑定，未阻断；证书 §1 仅为模型内条件陈述</td><td>未测量（仅成本抬升，不构成正收益）</td></tr><tr><td>token passthrough</td><td>可执行</td><td>模型字段层 deny</td><td>未测量</td></tr><tr><td>aud 重放</td><td>可执行</td><td>模型字段层 deny（依赖 A-01/A-02）</td><td>未测量</td></tr><tr><td>参数注入越 scope</td><td>可执行</td><td>部分（参数到 effect 映射不在模型）</td><td>未测量</td></tr></tbody></table></div><p><strong>代价</strong></p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>代价项</th><th>数值</th><th>状态</th></tr></thead><tbody><tr><td>试点交付成本</td><td>2 人月（估算）</td><td>未实测</td></tr><tr><td>目标形态成本</td><td>5 人月（估算）</td><td>未实测</td></tr><tr><td>误拦成本</td><td>未知</td><td>未测</td></tr><tr><td>性能延迟</td><td>未测</td><td>未测</td></tr></tbody></table></div><p><strong>净收益结论</strong>：未测量。按 method §1.6.1 规则「只增加攻击成本不算正收益，零收益或未证最高 B 档」，本 case 最高 B 档，decision 只能 pilot 或 defer；本次取 pilot。</p></div></article></section><section class="tabpanel" id="panel-source" data-panel="source"><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">1</span>解决谁的问题</h2></div></div><div class="blk-body"><ul><li>谁被保护：员工（身份与数据不被代行）、企业数据（repo、数据库、工单）、下游 API。</li><li>不解决会怎样：Agent 被诱导时，Server 以自身长寿命 token 代员工执行、跨 Server 转发 token、参数越 scope 写。</li><li>要付的代价：签发校验延迟；grant 目录四眼；长任务分段换发。</li><li>不批的代价：现状敞口持续，最便宜路径未实测（估算 &lt;0.5 人日，未验证）。</li></ul></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">2</span>选项：A 现状 / B 最小 / C 目标</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>选项</th><th>安全上得到</th><th>为此牺牲</th><th>换什么</th><th>成本</th><th>交付</th><th>可逆</th><th>不做会怎样</th></tr></thead><tbody><tr><td>A 现状</td><td>无</td><td>无</td><td>无</td><td>0</td><td>—</td><td>—</td><td>deputy、passthrough 全敞开</td></tr><tr><td>B 最小</td><td>aud 绑定与拒转发（仅请求字段层）；无用户绑定</td><td>写操作默认关闭</td><td>4 周止血</td><td>2 人月</td><td>4 周</td><td>高</td><td>confused deputy 未阻断</td></tr><tr><td>C 目标</td><td>四道门 + egress 白名单 + 分段换发</td><td>每请求签发延迟、目录治理</td><td>终态</td><td>5 人月</td><td>12 周</td><td>中</td><td>—</td></tr></tbody></table></div><figure class="codefig"><figcaption>流程图源（Mermaid）</figcaption><pre class="mermaid-src"><code>flowchart LR
-  A1[Agent] --&gt; G1[门① 用户绑定]
-  G1 --&gt; G2[门② audience]
-  G2 --&gt; G3[门③ 禁转发]
-  G3 --&gt; G4[门④ 能力与深度]
-  G4 --&gt; S[MCP Server]</code></pre></figure><p>推荐 B 试点、C 待治理闭合后重审：B 先收窄 aud 与转发，C 再补用户绑定、深度与 scope。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">3</span>凭什么：四道门</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>门</th><th>机制</th><th>若不成立会怎样</th><th>最便宜绕过（成本·半衰期）</th><th>状态</th><th>锚点</th></tr></thead><tbody><tr><td>门① 用户绑定</td><td>subject = grantOwner</td><td>高权 Server 代低权主体行事</td><td>Server 自身权限（模型外）；或 grant 目录写 0.5 人日（估算）</td><td>推演·模型</td><td>A-G1</td></tr><tr><td>门② audience</td><td>aud = receiver</td><td>token 跨 Server 重放</td><td>TTL 内重放 0.3 人日·15 分钟（估算，未测）</td><td>推演·模型</td><td>A-G2</td></tr><tr><td>门③ 禁转发</td><td>delegated = false</td><td>上游把 token 原样转下游</td><td>Server 未实现拒绝（未核查）</td><td>推演·模型</td><td>A-G2</td></tr><tr><td>门④ 能力·深度</td><td>effect ∈ grant 且 depth ≤ maxDepth</td><td>参数注入越 scope、递归委托</td><td>参数到 effect 映射未建模</td><td>推演·模型</td><td>A-G3</td></tr></tbody></table></div><p>成本公式：绕过成本 ≈ 单次收益 × 尝试次数 ÷ 检测概率。本页数字均为设计估算，未按该公式校准，不得作为净收益引用。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">4</span>旁路面（10 条，建模 4，未覆盖 6）</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>旁路</th><th>为什么能绕</th><th>状态</th><th>若未覆盖的影响</th><th>检测指标</th><th>处置</th></tr></thead><tbody><tr><td>V1 confused deputy</td><td>Server 用自身 token、不看 sub</td><td>部分建模</td><td>高权代低权</td><td>sub≠grantOwner 率</td><td>门① + 目录四眼</td></tr><tr><td>V2 aud 复用</td><td>token 缺 audience</td><td>建模</td><td>跨 Server 重放</td><td>同 token 多 Server</td><td>门② + 15 分钟 TTL</td></tr><tr><td>V3 passthrough</td><td>上游转发 token</td><td>建模</td><td>委托链断裂</td><td>delegated 标记率</td><td>门③ + Server 拒绝</td></tr><tr><td>V4 参数注入/超深</td><td>参数改写副作用</td><td>部分建模</td><td>越 scope 写</td><td>owner/action 突变</td><td>门④ + egress</td></tr><tr><td>V5 第三方供应链</td><td>恶意 Server 版本</td><td>未建模</td><td>参数 secret 外泄</td><td>出站新目的地</td><td>上架评审 + 版本钉死</td></tr><tr><td>V6 版本漂移</td><td>自动更新新工具</td><td>未建模</td><td>未审工具放行</td><td>工具清单 diff</td><td>目录快照 + 灰度</td></tr><tr><td>V7 描述注入</td><td>目录页诱导选高权</td><td>未建模</td><td>调用被诱导</td><td>工具选择偏移</td><td>目录签名 + 展示审核</td></tr><tr><td>V8 审批代批</td><td>审批人代点</td><td>未建模</td><td>控制被绕过</td><td>审批人一致性</td><td>双人复核 + 抽检</td></tr><tr><td>V9 直连 stdio</td><td>绕过统一入口</td><td>未建模</td><td>门①②失效</td><td>非网关流量占比</td><td>终端基线 + 出口 ACL</td></tr><tr><td>V10 回传 secret</td><td>恶意 Server 读参数</td><td>未建模</td><td>凭据泄露</td><td>出站含凭据</td><td>参数脱敏 + egress</td></tr></tbody></table></div><p>分母：10 条向量（vectors/mcp-threats.yaml，sha256 f6d78b…），建模 4（其中 V1、V4 部分建模）、未覆盖 6。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">5</span>退出、担责、条件、接受</h2></div></div><div class="blk-body"><p><strong>回退执行卡</strong>（设计目标，未演练）：检测越权 → 撤销授予/杀会话 ≤5 分钟 → 禁用 Server ≤15 分钟 → 轮换 secret ≤15 分钟 → 取证 ≤72 小时；试点期可一键退回现状。</p><p><strong>条件门禁</strong>：P2 aud 逐家核查、P4 grant 目录四眼、P5 工具目录 diff、P7 代批检测，各 Owner 2027-03-31 前关闭；任一未关闭 → 自动降 defer。</p><p><strong>接受记录</strong>：6 条未建模、参数到 effect 映射未验证、覆盖未测量；残余损失 P50 ≤¥10 万、P90 ≤¥80 万（非实测分位），年 ≤¥200 万；待签署：AI 平台负责人；到期 2027-03-31；补偿：出口网关、SIEM、日志 180 天。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head"><span class="sec-no">6</span>挑战日志</h2></div></div><div class="blk-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>挑战</th><th>回应</th><th>证据</th></tr></thead><tbody><tr><td>15 条定理是否证明系统安全</td><td>否，只证模型内性质；模型外见 §4 与证书 §6</td><td>证书 §1、§6</td></tr><tr><td>覆盖 4/10 是否够支撑决策</td><td>不够，故只批试点，生产推进须补实测</td><td>证书 §13.1</td></tr><tr><td>成本估算不可信是否仍值得做</td><td>是，试点价值在发现误拦与性能问题，不在净收益</td><td>证书 §13.2</td></tr></tbody></table></div><p>推翻条件（可观测）：抽检任一 Server aud 校验失败；实测重放成功；grant 目录 2027-03-31 前无四眼变更；红队回放拒绝率低于 90% 或误拦率高于 2%；kill switch 失败或超 30 分钟；实测 TTL 超过 15 分钟。任一成立 → 停止试点并 24 小时内复审。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head">附录 A 锚点</h2></div></div><div class="blk-body"><ul><li>A-G1 门①：subject_binding、grant_owner_bound；claim-1。</li><li>A-G2 门②③：audience_binding、audience_bound、passthrough_denied、not_delegated_of_allow；claim-2、claim-3。</li><li>A-G3 门④：delegation_depth、no_ambient、effect_bounded；claim-4。</li><li>A-G4 完备性：allow_of_all；回归 R1–R5；claim-5。</li><li>A-B1 旁路与假设：threat-model.md §4、vectors/mcp-threats.yaml、assumptions.md。</li><li>A-B2 证据与收益：证书 §11、§13.2（未测量）。</li></ul></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head">附录 B 反例与攻击尝试</h2></div></div><div class="blk-body"><ol><li>Hub 被攻破：字段可伪造 → 仅剩审计层。</li><li>工具实现与声明不一致：模型无工具真实能力变量 → 参数注入在模型外仍可越 scope。</li><li>代批：0.1 人日 → 未建模，靠抽检与双人复核。</li><li>TTL 内重放：0.3 人日 → 门②在模型内拒绝，现实依赖 A-01/A-02。</li><li>grant 目录越权：0.5 人日 → 门①在模型内拒绝，现实依赖四眼（E0）。</li></ol><p>以上均在模型外或依赖未验证假设，未找到能推翻判定函数定理的反例。</p></div></section><section class="blk"><div class="blk-head"><div><span class="kicker">decision.md</span><h2 class="sec-head">附录 C 证明、测试、评审</h2></div></div><div class="blk-body"><ul><li>机器检查：lake build、公理审计、check_case、coverage、report_metrics 全通过。</li><li>未做：真实流量实测、红队回放 50 条、误拦率实测、refinement、独立评审与接受人签署。</li><li>复现：<code>./scripts/check.sh --case examples/mcp-delegation-grant</code>。</li></ul></div></section></section>
-    </div>
-    <nav class="board-foot no-print"><a href="index.html">← 全部案例</a><a href="k8s-admission.html">上一案例 · Which container escapes does the admission PEP block?</a><a href="nonhuman-identity-oidc.html">下一案例 · 非人身份 OIDC 工作负载信任评审</a><span class="grow"></span><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md">源文件 decision.md ↗</a></nav>
-  </main>
-  <aside class="inspector">
-    <div class="ins-title">判断依据</div>
-    <div class="ins-block"><span>结论状态</span><b>有证据 · 有效至 2027-03-31 · 未覆盖 6/10</b></div><div class="ins-block"><span>claim</span><b>conditional</b></div><div class="ins-block"><span>decision</span><b>pilot · 试点 pilot</b></div><div class="ins-block"><span>结论等级</span><b>B · 仅论证参考</b></div><div class="ins-block"><span>覆盖</span><b>4/10 · 未实机验证</b></div><div class="ins-block"><span>有效期</span><b>2027-03-31</b></div>
-    <div class="ins-title">缺口跟踪（9 项）</div>
-    <ul class="deficit"><li><span>A-01：Hub 按 sub 签发 token 且 aud 绑定真实接收方的证据缺失（设计走读，无配置 hash/代码路径/评审记录）</span><em>AI 平台负责人 · 2027-03-31</em></li><li><span>A-02：各 Server 是否校验 aud 并拒绝不匹配，仅抽样阅读参考实现，未逐家核查</span><em>各 Server Owner · 2027-03-31</em></li><li><span>A-03：grant 目录四眼变更与 subject→grant 可审计性未落地</span><em>安全运营负责人 · 2027-03-31</em></li><li><span>A-04：Server 是否拒绝 delegated = true 未逐家核查</span><em>各 Server Owner · 2027-03-31</em></li><li><span>A-05：工具目录版本快照与 diff 机制未建立</span><em>平台团队负责人 · 2027-03-31</em></li><li><span>A-06：确认流程不可代批与抽检机制未落地</span><em>各业务线负责人 · 2027-03-31</em></li><li><span>A-07：调用日志保留 ≥180 天与可回溯性仅部分核查</span><em>安全运营负责人 · 2027-03-31</em></li><li><span>A-08：第三方 Server 上架评审政策未执行</span><em>采购负责人 · 2027-03-31</em></li><li><span>D-09：净收益未测量（无真实流量下的拒绝率、误拦率与延迟数据）</span><em>安全架构负责人 · 2027-03-31</em></li></ul>
-    <div class="ins-title">相关文档</div>
-    <div class="ins-src"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md"><span>decision.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/README.md"><span>README.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/threat-model.md"><span>threat-model.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/assumptions.md"><span>assumptions.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/proof-certificate.md"><span>proof-certificate.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/review.md"><span>review.md</span></a><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/meta.json"><span>meta.json</span></a></div>
-    <div class="ins-note">读法：先看「决策」最上面的「先看这一页（人话版）」——产品要做什么、硬约束红线、成立前提；再看六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
-  </aside>
-</div>
+  G4 --&gt; S[MCP Server]</code></pre></figure><p>推荐 B 试点、C 待治理闭合后重审：B 先收窄 aud 与转发，C 再补用户绑定、深度与 scope。</p></div></section><section class="report-section blk" id="sec-3"><header class="section-head"><span class="section-no" aria-hidden="true">3</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">凭什么：四道门</h2></div></header><div class="section-body blk-body"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>门</th><th>机制</th><th>若不成立会怎样</th><th>最便宜绕过（成本·半衰期）</th><th>状态</th><th>锚点</th></tr></thead><tbody><tr><td>门① 用户绑定</td><td>subject = grantOwner</td><td>高权 Server 代低权主体行事</td><td>Server 自身权限（模型外）；或 grant 目录写 0.5 人日（估算）</td><td>推演·模型</td><td>A-G1</td></tr><tr><td>门② audience</td><td>aud = receiver</td><td>token 跨 Server 重放</td><td>TTL 内重放 0.3 人日·15 分钟（估算，未测）</td><td>推演·模型</td><td>A-G2</td></tr><tr><td>门③ 禁转发</td><td>delegated = false</td><td>上游把 token 原样转下游</td><td>Server 未实现拒绝（未核查）</td><td>推演·模型</td><td>A-G2</td></tr><tr><td>门④ 能力·深度</td><td>effect ∈ grant 且 depth ≤ maxDepth</td><td>参数注入越 scope、递归委托</td><td>参数到 effect 映射未建模</td><td>推演·模型</td><td>A-G3</td></tr></tbody></table></div><p>成本公式：绕过成本 ≈ 单次收益 × 尝试次数 ÷ 检测概率。本页数字均为设计估算，未按该公式校准，不得作为净收益引用。</p></div></section><section class="report-section blk" id="sec-4"><header class="section-head"><span class="section-no" aria-hidden="true">4</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">旁路面（10 条，建模 4，未覆盖 6）</h2></div></header><div class="section-body blk-body"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>旁路</th><th>为什么能绕</th><th>状态</th><th>若未覆盖的影响</th><th>检测指标</th><th>处置</th></tr></thead><tbody><tr><td>V1 confused deputy</td><td>Server 用自身 token、不看 sub</td><td>部分建模</td><td>高权代低权</td><td>sub≠grantOwner 率</td><td>门① + 目录四眼</td></tr><tr><td>V2 aud 复用</td><td>token 缺 audience</td><td>建模</td><td>跨 Server 重放</td><td>同 token 多 Server</td><td>门② + 15 分钟 TTL</td></tr><tr><td>V3 passthrough</td><td>上游转发 token</td><td>建模</td><td>委托链断裂</td><td>delegated 标记率</td><td>门③ + Server 拒绝</td></tr><tr><td>V4 参数注入/超深</td><td>参数改写副作用</td><td>部分建模</td><td>越 scope 写</td><td>owner/action 突变</td><td>门④ + egress</td></tr><tr><td>V5 第三方供应链</td><td>恶意 Server 版本</td><td>未建模</td><td>参数 secret 外泄</td><td>出站新目的地</td><td>上架评审 + 版本钉死</td></tr><tr><td>V6 版本漂移</td><td>自动更新新工具</td><td>未建模</td><td>未审工具放行</td><td>工具清单 diff</td><td>目录快照 + 灰度</td></tr><tr><td>V7 描述注入</td><td>目录页诱导选高权</td><td>未建模</td><td>调用被诱导</td><td>工具选择偏移</td><td>目录签名 + 展示审核</td></tr><tr><td>V8 审批代批</td><td>审批人代点</td><td>未建模</td><td>控制被绕过</td><td>审批人一致性</td><td>双人复核 + 抽检</td></tr><tr><td>V9 直连 stdio</td><td>绕过统一入口</td><td>未建模</td><td>门①②失效</td><td>非网关流量占比</td><td>终端基线 + 出口 ACL</td></tr><tr><td>V10 回传 secret</td><td>恶意 Server 读参数</td><td>未建模</td><td>凭据泄露</td><td>出站含凭据</td><td>参数脱敏 + egress</td></tr></tbody></table></div><p>分母：10 条向量（vectors/mcp-threats.yaml，sha256 f6d78b…），建模 4（其中 V1、V4 部分建模）、未覆盖 6。</p></div></section><section class="report-section blk" id="sec-5"><header class="section-head"><span class="section-no" aria-hidden="true">5</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">退出、担责、条件、接受</h2></div></header><div class="section-body blk-body"><p><strong>回退执行卡</strong>（设计目标，未演练）：检测越权 → 撤销授予/杀会话 ≤5 分钟 → 禁用 Server ≤15 分钟 → 轮换 secret ≤15 分钟 → 取证 ≤72 小时；试点期可一键退回现状。</p><p><strong>条件门禁</strong>：P2 aud 逐家核查、P4 grant 目录四眼、P5 工具目录 diff、P7 代批检测，各 Owner 2027-03-31 前关闭；任一未关闭 → 自动降 defer。</p><p><strong>接受记录</strong>：6 条未建模、参数到 effect 映射未验证、覆盖未测量；残余损失 P50 ≤¥10 万、P90 ≤¥80 万（非实测分位），年 ≤¥200 万；待签署：AI 平台负责人；到期 2027-03-31；补偿：出口网关、SIEM、日志 180 天。</p></div></section><section class="report-section blk" id="sec-6"><header class="section-head"><span class="section-no" aria-hidden="true">6</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">挑战日志</h2></div></header><div class="section-body blk-body"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>挑战</th><th>回应</th><th>证据</th></tr></thead><tbody><tr><td>15 条定理是否证明系统安全</td><td>否，只证模型内性质；模型外见 §4 与证书 §6</td><td>证书 §1、§6</td></tr><tr><td>覆盖 4/10 是否够支撑决策</td><td>不够，故只批试点，生产推进须补实测</td><td>证书 §13.1</td></tr><tr><td>成本估算不可信是否仍值得做</td><td>是，试点价值在发现误拦与性能问题，不在净收益</td><td>证书 §13.2</td></tr></tbody></table></div><p>推翻条件（可观测）：抽检任一 Server aud 校验失败；实测重放成功；grant 目录 2027-03-31 前无四眼变更；红队回放拒绝率低于 90% 或误拦率高于 2%；kill switch 失败或超 30 分钟；实测 TTL 超过 15 分钟。任一成立 → 停止试点并 24 小时内复审。</p></div></section><section class="report-section blk" id="sec-07"><header class="section-head"><span class="section-no" aria-hidden="true">07</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">附录 A 锚点</h2></div></header><div class="section-body blk-body"><ul><li>A-G1 门①：subject_binding、grant_owner_bound；claim-1。</li><li>A-G2 门②③：audience_binding、audience_bound、passthrough_denied、not_delegated_of_allow；claim-2、claim-3。</li><li>A-G3 门④：delegation_depth、no_ambient、effect_bounded；claim-4。</li><li>A-G4 完备性：allow_of_all；回归 R1–R5；claim-5。</li><li>A-B1 旁路与假设：threat-model.md §4、vectors/mcp-threats.yaml、assumptions.md。</li><li>A-B2 证据与收益：证书 §11、§13.2（未测量）。</li></ul></div></section><section class="report-section blk" id="sec-08"><header class="section-head"><span class="section-no" aria-hidden="true">08</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">附录 B 反例与攻击尝试</h2></div></header><div class="section-body blk-body"><ol><li>Hub 被攻破：字段可伪造 → 仅剩审计层。</li><li>工具实现与声明不一致：模型无工具真实能力变量 → 参数注入在模型外仍可越 scope。</li><li>代批：0.1 人日 → 未建模，靠抽检与双人复核。</li><li>TTL 内重放：0.3 人日 → 门②在模型内拒绝，现实依赖 A-01/A-02。</li><li>grant 目录越权：0.5 人日 → 门①在模型内拒绝，现实依赖四眼（E0）。</li></ol><p>以上均在模型外或依赖未验证假设，未找到能推翻判定函数定理的反例。</p></div></section><section class="report-section blk" id="sec-09"><header class="section-head"><span class="section-no" aria-hidden="true">09</span><div class="section-title-wrap"><span class="kicker">decision.md</span><h2 class="section-title">附录 C 证明、测试、评审</h2></div></header><div class="section-body blk-body"><ul><li>机器检查：lake build、公理审计、check_case、coverage、report_metrics 全通过。</li><li>未做：真实流量实测、红队回放 50 条、误拦率实测、refinement、独立评审与接受人签署。</li><li>复现：<code>./scripts/check.sh --case examples/mcp-delegation-grant</code>。</li></ul></div></section><section class="report-section dossier" id="dossier"><header class="section-head"><span class="section-no" aria-hidden="true">档</span><div class="section-title-wrap"><span class="kicker">EVIDENCE &amp; APPENDICES</span><h2 class="section-title">佐证档案</h2></div></header><p class="section-lead">以下为源仓库中可供复核的支持性文档，默认折叠；结论、强度边界与推荐仍只以 <code>decision.md</code> 为人话来源。</p><div class="doc-list"><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · decision-matrix.md</span><span class="doc-title">决策矩阵 · 权重、评分与敏感性</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>选项</th><th>安全收益</th><th>成本</th><th>交付周期</th><th>可逆性</th><th>不做的后果</th></tr></thead><tbody><tr><td>A 现状（O0：直连 + 长寿命 service token）</td><td>无</td><td>0</td><td>—</td><td>—</td><td>confused deputy 与 passthrough 完全敞开</td></tr><tr><td>B 最小（O1：短期 token + aud 绑定 + 拒 passthrough + 只读默认）</td><td>请求字段层覆盖 audience 绑定与拒转发（PO-03/04/05/06）；<strong>不含 sub 绑定，confused deputy 未阻断</strong></td><td>2 人月（估算）</td><td>4 周</td><td>高（配置可回滚）</td><td>深度与 scope 放大仍在</td></tr><tr><td>C 目标（O2：per-request capability token + 四道门 + egress 白名单）</td><td>10 条证明义务在模型内全证；覆盖 4/10 向量（V1/V4 部分建模）</td><td>5 人月（估算）</td><td>12 周</td><td>中（需 grant 目录迁移）</td><td>—</td></tr></tbody></table></div><p>结论：B 先行 pilot、C 为终态待重审。C 才同时满足 I1（无环境权威）与 I3（委托链可验证）；B 只覆盖 PO-03/04/05/06，PO-01/02 缺失意味着 confused deputy 未在请求字段层阻断。净收益未测量，矩阵不给收益数值。</p></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · tradeoff.md</span><span class="doc-title">取舍论证 · 收益、成本与机会成本</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><h3 class="doc-h">三选项的价格</h3><ul><li>A（现状）：0 迁移成本，风险敞口未测；最省力路径为设计估算（未实测，估算 &lt;0.5 人日）。</li><li>B（最小）：2 人月（估算），收窄 audience 绑定与拒转发两类字段条件；confused deputy 未阻断（无 sub 绑定），靠 grant 目录四眼与代批检测补偿。</li><li>C（目标）：5 人月（估算）加 grant 目录治理，换 4/10 向量有定理对应与 15 分钟重放窗口设计。</li></ul><p>价格均为设计估算，无实测流量与误拦率数据；按 method §1.6.1，只增加攻击成本不算正收益，故 C 也不支持「净收益为正」。</p><h3 class="doc-h">关键权衡</h3><p>安全性与可用性：严格 aud 绑定会让“一个 token 打通多个 Server”的便利消失，必须按 Server 单独换 token。这是有意支付的成本，不是副作用；对研发体验的影响用 Hub 侧透明换发抵掉。</p><h3 class="doc-h">不做的代价</h3><p>confused deputy 链（Server 自身权限不看 sub）成本为设计估算（未实测，估算 &lt;0.5 人日），单链可造成一次越权邀请或删除；此路径<strong>不需要</strong> grant 目录写权限，与 grant 目录越权（另一条路径，估算 0.5 人日）应分别定价。工单与数据库写操作被放大后，审计只看到“合法 Server 的合法调用”，事后追溯成本高于 C 的 5 人月（估算）。</p><h3 class="doc-h">结论</h3><p>先 B 作 pilot、后 C 作目标形态；C 的阻塞项是 grant 目录四眼（D-03）与净收益实测（D-09），可与 B 并行推进。净收益未测量，不写「正收益」。</p></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · threat-model.md</span><span class="doc-title">威胁模型 · 防线、滥用路径与未覆盖</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><h3 class="doc-h">4 向量清单（10 条：建模 4，其中部分建模 2；未建模 6）</h3><p>版本列是基线 MCP 规范版本，不是向量版本。V1、V4 为<strong>部分建模</strong>（vectors 清单标 <code>partial: true</code>），只约束请求字段层，不覆盖 Server 自身权限与参数到 effect 映射。</p><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>ID</th><th>攻击路径</th><th>基线规范版本</th><th>建模</th><th>依据/定理</th><th>未覆盖原因</th></tr></thead><tbody><tr><td class="nw">V1</td><td>低权 Agent 诱导高权 Server 以自身权限代行（confused deputy）</td><td>2025-06-18</td><td>部分建模</td><td>Mcp.grant_owner_bound、Mcp.subject_binding（仅请求字段）</td><td>Server 自身权限与真实 token 来源不在模型</td></tr><tr><td class="nw">V2</td><td>窃取 bearer token 跨 Server 复用（aud 未绑定）</td><td>2025-06-18</td><td>建模</td><td>Mcp.audience_bound、Mcp.audience_binding</td><td>真实 aud 绑定依赖 A-01/A-02</td></tr><tr><td class="nw">V3</td><td>上游 Server 把 token 原样转发给下游（token passthrough）</td><td>2025-06-18</td><td>建模</td><td>Mcp.not_delegated_of_allow、Mcp.passthrough_denied</td><td>Hub/Server 是否真实拒绝转发不在模型</td></tr><tr><td class="nw">V4</td><td>工具参数注入或超深委托造成 grant 外副作用</td><td>2025-06-18</td><td>部分建模</td><td>Mcp.effect_bounded、Mcp.no_ambient、Mcp.delegation_depth（仅请求字段）</td><td>参数到 effect 映射、工具真实能力不在模型</td></tr><tr><td class="nw">V5</td><td>第三方 Server 供应链投毒：实现与声明不一致、回传 secret</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模工具实现与元数据可信性</td></tr><tr><td class="nw">V6</td><td>Server 版本漂移新增工具，绕过 scope 枚举</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>Capability 静态枚举，不建模目录演进</td></tr><tr><td class="nw">V7</td><td>目录页/工具描述注入，诱导 Agent 选择高权工具</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模目录内容与 Agent 选择过程</td></tr><tr><td class="nw">V8</td><td>确认弹窗疲劳或审批人代批</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模人类审批与身份</td></tr><tr><td class="nw">V9</td><td>Agent 直连 Server（stdio/免网关）绕过统一入口</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模部署拓扑与入口纳管</td></tr><tr><td class="nw">V10</td><td>恶意 Server 读取工具参数中的 secret 并向外部回传</td><td>2025-06-18</td><td>未建模</td><td>—</td><td>不建模参数内容与出站流量</td></tr></tbody></table></div><h3 class="doc-h">5 关键攻击链</h3><h3>链 A：confused deputy</h3><ol><li>恶意网页诱导员工 Agent 调用 GitHub Server 的“搜索 issue”工具。</li><li>请求参数注入其他团队 owner 与 action=delete，诱导 Server 以自身 service token 执行。</li><li>Server 若只看自己的权限、不看请求的 sub，就产生高权副作用。</li></ol><p><strong>覆盖</strong>：请求字段层，sub 与 grant 归属不一致时模型内一律 Deny（Mcp.grant_owner_bound、Mcp.subject_binding）；<strong>前提</strong>是 Server 自身权限来自 token（A-01）、grant 目录可信（A-03）——两者均为 E0。 <strong>补偿</strong>：Hub 强制 per-request capability token；工具参数 schema 校验；Server 自身权限最小化。</p><h3>链 B：token passthrough</h3><ol><li>员工调用聚合 Server，聚合 Server 把员工 token 原样转给下游 Server。</li><li>下游 Server 若不校验 aud，会接受该 token 并以员工身份执行。</li></ol><p><strong>覆盖</strong>：delegated=true 一律 Deny（Mcp.passthrough_denied、Mcp.not_delegated_of_allow）；aud≠receiver 一律 Deny（Mcp.audience_bound、Mcp.audience_binding）。 <strong>补偿</strong>：Server 拒绝未知 aud（A-02）；token TTL 不超过 15 分钟（A-04）。</p><h3>链 C：能力放大（scope 与深度）</h3><ol><li>Agent 被诱导做连环委托，委托链长度超过策略上限。</li><li>工具参数注入触发 scope 外的写操作或管理操作。</li></ol><p><strong>覆盖</strong>：请求字段层，depth&gt;maxDepth 一律 Deny；effect 不在 grant 内一律 Deny（Mcp.delegation_depth、Mcp.no_ambient、Mcp.effect_bounded）。 <strong>补偿</strong>：工具级参数白名单；出站 egress 白名单；grant 目录四眼（A-03）。</p></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · assumptions.md</span><span class="doc-title">假设清单与翻转条件</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>ID</th><th>假设</th><th>证据等级</th><th>谁保证</th><th>失效后果</th><th>Owner</th></tr></thead><tbody><tr><td class="nw">A-01</td><td>Hub 按 sub 签发 per-request token，aud 绑定真实接收方</td><td>E0（设计走读，无配置 hash/代码路径）</td><td>AI 平台负责人</td><td>门①②退化为字段自报</td><td>AI 平台负责人</td></tr><tr><td class="nw">A-02</td><td>各下游 Server 校验 aud 并与 MCP 规范一致</td><td>E0（抽样阅读参考实现，未逐家核查）</td><td>各 Server Owner</td><td>门②失效，token 可跨 Server 重放</td><td>各 Server Owner</td></tr><tr><td class="nw">A-03</td><td>grant 目录由安全团队四眼维护，subject→grant 映射可审计</td><td>E0（未落地，D-03）</td><td>安全运营负责人</td><td>grant 被篡改或放大，门①无意义</td><td>安全运营负责人</td></tr><tr><td class="nw">A-04</td><td>各 Server 拒绝 <code>delegated = true</code>，token TTL ≤15 分钟且不可续期</td><td>E0（参考实现阅读，未逐家核查）</td><td>各 Server Owner</td><td>门③失效，重放窗口放大</td><td>各 Server Owner</td></tr><tr><td class="nw">A-05</td><td>工具清单按固定版本枚举，变更受管控</td><td>E0（未建立快照与 diff，D-05）</td><td>平台团队负责人</td><td>新工具绕过 scope 枚举</td><td>平台团队负责人</td></tr><tr><td class="nw">A-06</td><td>人类确认不可被自动化或代批</td><td>E0（未落地，D-06）</td><td>各业务线负责人</td><td>社工代批绕过确认</td><td>各业务线负责人</td></tr><tr><td class="nw">A-07</td><td>签发与调用日志进 SIEM 并保留 ≥180 天</td><td>E0（仅部分核查，D-07）</td><td>安全运营负责人</td><td>检测与取证不可行</td><td>安全运营负责人</td></tr><tr><td class="nw">A-08</td><td>第三方 Server 上架前有安全评审</td><td>E0（政策草案，未执行，D-08）</td><td>采购负责人</td><td>供应链投毒</td><td>采购负责人</td></tr></tbody></table></div><p><strong>E0 项</strong>：A-01–A-08 共 8 条未达 E1，均在 meta.json 的 deficit（D-01–D-08）登记，due 统一为 2027-03-31；另有 D-09 记录净收益未测量。这是 claim_status = conditional 的直接原因。</p><p><strong>降级规则</strong>：A-01 或 A-02 失效 → 立即 no-go 并 24 小时内复审；A-03 失效 → claim-1 降为 asserted，decision 降为 defer；A-04 失效 → claim-3 降为 asserted；A-05/A-06/A-08 失效 → 对应残余风险升级、生产推进冻结；A-07 失效 → MTTD 改为未定值，暂停 pilot 扩展。</p></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · proof-certificate.md</span><span class="doc-title">证明摘要与锚点</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><h3 class="doc-h">0 结论卡</h3><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>字段</th><th>值</th></tr></thead><tbody><tr><td>claim_status</td><td>conditional：模型内 10 条义务成立</td></tr><tr><td>decision</td><td>pilot</td></tr><tr><td>decision_grade</td><td>B 级（净收益未测量）</td></tr><tr><td>覆盖</td><td>4/10 个威胁向量有对应定理；measured = false</td></tr><tr><td>deficit</td><td>9 项（D-01–D-09），到期统一 2027-03-31</td></tr><tr><td>负信息带</td><td>见下表（6 类）</td></tr><tr><td>评审</td><td>作者自检完成；独立评审未进行</td></tr><tr><td>有效期</td><td>2027-03-31（到期自动失效）</td></tr><tr><td>下一步</td><td>D-01–D-09 全部关闭后重评（见 §14）</td></tr></tbody></table></div><p><strong>§0.2 定理速览（5 条）</strong>：grant_owner_bound（Allow 蕴含用户绑定；不证明 Server 自身权限）｜audience_bound（aud 绑定；不证明真实签发）｜not_delegated_of_allow（拒转发；不证明 Server 真实拒绝）｜effect_bounded（能力有界；不证明参数到 effect 映射）｜delegation_depth（深度上限；不证明委托链真实拓扑）；前 10 条仅 propext、回归 5 条无公理。</p><p><strong>负信息带（6 类，与 §7/§9/§10/§12 逐项对账）</strong></p><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>类别</th><th>计数</th><th>Owner / due</th></tr></thead><tbody><tr><td>证明义务未完成</td><td>0</td><td>—</td></tr><tr><td>模型外未覆盖</td><td>6</td><td>AI 平台负责人 / 2027-03-31</td></tr><tr><td>覆盖未测量</td><td>1</td><td>安全运营 / 2027-03-31</td></tr><tr><td>假设未达门槛</td><td>8</td><td>各假设 Owner / 2027-03-31</td></tr><tr><td>前置条件缺口</td><td>7</td><td>各 Server Owner / 2027-03-31</td></tr><tr><td>反例或高残余风险</td><td>3（§12 高残余）</td><td>AI 平台负责人 / 2027-03-31</td></tr></tbody></table></div><h3 class="doc-h">7 假设账本</h3><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>ID</th><th>假设</th><th>证据等级</th><th>谁保证</th><th>失效后果</th><th>Owner</th></tr></thead><tbody><tr><td class="nw">A-01</td><td>Hub 按 sub 签发 token 且 aud 绑定真实接收方</td><td>E0（设计走读，无工件）</td><td>平台团队</td><td>门①②退化为字段自报</td><td>AI 平台负责人</td></tr><tr><td class="nw">A-02</td><td>Server 校验 aud 并拒绝 aud 不匹配</td><td>E0（抽样阅读，未逐家核查）</td><td>各 Server Owner</td><td>门②失效</td><td>各 Server Owner</td></tr><tr><td class="nw">A-03</td><td>grant 目录四眼且 subject→grant 可审计</td><td class="nw">E0</td><td>安全运营</td><td>门①退化为自报</td><td>安全运营负责人</td></tr><tr><td class="nw">A-04</td><td>Server 拒绝 <code>delegated = true</code></td><td>E0（参考实现阅读）</td><td>各 Server Owner</td><td>门③失效</td><td>各 Server Owner</td></tr><tr><td class="nw">A-05</td><td>工具目录有版本快照且变更可 diff</td><td class="nw">E0</td><td>平台团队</td><td>V6 不可检测</td><td>平台团队负责人</td></tr><tr><td class="nw">A-06</td><td>确认流程不可代批且可抽检</td><td class="nw">E0</td><td>各业务线</td><td>V8 不可检测</td><td>各业务线负责人</td></tr><tr><td class="nw">A-07</td><td>日志保留 ≥180 天且可回溯</td><td>E0（部分核查）</td><td>安全运营</td><td>取证不可行</td><td>安全运营负责人</td></tr><tr><td class="nw">A-08</td><td>第三方 Server 上架评审执行</td><td class="nw">E0</td><td>采购 + 安全</td><td>V5 不可控</td><td>采购负责人</td></tr></tbody></table></div><p><strong>E0 项</strong>：A-01–A-08 全部为 E0，分别对应 D-01–D-08（见 meta.deficit，统一 due 2027-03-31）；这是 claim_status = conditional 的直接来源。</p><p><strong>降级规则</strong>：A-01/A-02 失效 → 立即 no-go 并 24 小时内复审；A-03 失效 → claim-1 降为 asserted、decision 降为 defer；A-04 失效 → claim-3 降为 asserted；A-06/A-08 失效 → 对应残余风险升级、生产推进冻结；A-07 失效 → 取证与 MTTD 未定值，暂停 pilot 扩展。</p><h3 class="doc-h">9 覆盖性论证</h3><p>覆盖分母为威胁向量清单 <code>vectors/mcp-threats.yaml</code>（版本 0.1.0，sha256 <code>f6d78b562f05dc7159fd48df27edcec0e72a0ab51a3dae042dc149b55137585d</code>），共 10 条：**建模 4 条（V1–V4，其中 V1、V4 在 vectors 中标记 <code>partial: true</code>）、未覆盖 6 条（V5–V10）**。<code>meta.coverage.measured = false</code>（显式声明，无真实流量实测）；<code>coverage.py --check</code> 输出 4/10；不得引用为拦截率或 100% 覆盖。</p><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>向量</th><th>是否建模</th><th>对应定理或承担方</th></tr></thead><tbody><tr><td>V1 confused deputy</td><td>部分建模</td><td>PO-01/02（仅请求字段；Server 自身权限不在模型）</td></tr><tr><td>V2 aud 复用</td><td>建模</td><td>PO-03/04</td></tr><tr><td>V3 passthrough</td><td>建模</td><td>PO-05/06</td></tr><tr><td>V4 参数注入/超深</td><td>部分建模</td><td>PO-07/08/09（参数到 effect 映射不在模型）</td></tr><tr><td>V5 第三方供应链</td><td>未建模</td><td>§12 残余风险 1；P9/A-08 补偿</td></tr><tr><td>V6 版本漂移</td><td>未建模</td><td>§12 残余风险 4；P5/A-05 补偿</td></tr><tr><td>V7 工具描述注入</td><td>未建模</td><td>§12 残余风险 5；目录签名补偿</td></tr><tr><td>V8 审批代批</td><td>未建模</td><td>§12 残余风险 6；P7/A-06 补偿</td></tr><tr><td>V9 直连 stdio</td><td>未建模</td><td>§12 残余风险 2；终端基线 + 出口 ACL</td></tr><tr><td>V10 恶意 Server 回传</td><td>未建模</td><td>§12 残余风险 5；参数脱敏 + egress</td></tr></tbody></table></div><p>未覆盖项不进入「已证明」范围；覆盖未测量（measured = false），不得引用为拦截率或 100% 覆盖。</p><h3 class="doc-h">13 结论</h3><h3>13.1 A→S 升级验收清单</h3><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>项</th><th>验收条件</th><th>当前状态</th><th>证据指针</th><th>Owner</th><th>due</th></tr></thead><tbody><tr><td class="nw">S1</td><td>覆盖 measured = true 且分母可复算</td><td>未达（measured = false）</td><td>§9；coverage.py 输出</td><td>安全运营</td><td>2027-03-31</td></tr><tr><td class="nw">S2</td><td>10/10 向量建模或有登记缺口</td><td>4/10</td><td>§9；vectors</td><td>AI 平台负责人</td><td>2027-03-31</td></tr><tr><td class="nw">S3</td><td>独立评审通过且具名签署</td><td>未做</td><td>review.md</td><td>安全架构负责人</td><td>2027-03-31</td></tr><tr><td class="nw">S4</td><td>与真实实现的 refinement 关系</td><td>未做</td><td>无工件</td><td>平台团队</td><td>2027-03-31</td></tr><tr><td class="nw">S5</td><td>A-01–A-08 达到 E1 以上</td><td>8 条 E0</td><td>§7；D-01–D-08</td><td>各 Owner</td><td>2027-03-31</td></tr><tr><td class="nw">S6</td><td>红队回放 ≥50 条，拒绝率 ≥90%、误拦率 ≤2%</td><td>未做</td><td>无工件</td><td>安全运营</td><td>2027-03-31</td></tr><tr><td class="nw">S7</td><td>kill switch 实测通过</td><td>未演练</td><td>计划演练</td><td>平台团队</td><td>2027-03-31</td></tr><tr><td class="nw">S8</td><td>双签与具名接受人签署</td><td>未做</td><td>review.md 签字；meta.acceptance</td><td>AI 平台负责人</td><td>2027-03-31</td></tr><tr><td class="nw">S9</td><td>净收益实测复核为正</td><td>未测</td><td>§13.2；D-09</td><td>安全架构负责人</td><td>2027-03-31</td></tr></tbody></table></div><h3>13.2 净收益与目标达成</h3><p><strong>目标达成</strong></p><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>目标</th><th>判据</th><th>证据</th><th>状态</th></tr></thead><tbody><tr><td>模型内四道门判定成立</td><td>10 条义务全证</td><td>§8；lake build</td><td>达成（模型内）</td></tr><tr><td>真实请求被阻断</td><td>实测拒绝率 ≥90%</td><td>无</td><td>未达</td></tr><tr><td>误拦率可接受</td><td>≤2%</td><td>无</td><td>未达</td></tr><tr><td>覆盖可测量</td><td>measured = true</td><td>无</td><td>未达</td></tr><tr><td>净收益为正</td><td>实测收益 &gt; 成本</td><td>无</td><td>未达（未测量）</td></tr></tbody></table></div><p><strong>原始威胁路径（method §1.6.1）</strong></p><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>原始威胁路径</th><th>现状（O0）结果</th><th>本方案（pilot）结果</th><th>净收益</th></tr></thead><tbody><tr><td>confused deputy（Server 自身权限）</td><td>可执行</td><td>pilot 无用户绑定，未阻断；证书 §1 仅为模型内条件陈述</td><td>未测量（仅成本抬升，不构成正收益）</td></tr><tr><td>token passthrough</td><td>可执行</td><td>模型字段层 deny</td><td>未测量</td></tr><tr><td>aud 重放</td><td>可执行</td><td>模型字段层 deny（依赖 A-01/A-02）</td><td>未测量</td></tr><tr><td>参数注入越 scope</td><td>可执行</td><td>部分（参数到 effect 映射不在模型）</td><td>未测量</td></tr></tbody></table></div><p><strong>代价</strong></p><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>代价项</th><th>数值</th><th>状态</th></tr></thead><tbody><tr><td>试点交付成本</td><td>2 人月（估算）</td><td>未实测</td></tr><tr><td>目标形态成本</td><td>5 人月（估算）</td><td>未实测</td></tr><tr><td>误拦成本</td><td>未知</td><td>未测</td></tr><tr><td>性能延迟</td><td>未测</td><td>未测</td></tr></tbody></table></div><p><strong>净收益结论</strong>：未测量。按 method §1.6.1 规则「只增加攻击成本不算正收益，零收益或未证最高 B 档」，本 case 最高 B 档，decision 只能 pilot 或 defer；本次取 pilot。</p></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · review.md</span><span class="doc-title">评审记录 · 状态与未关闭事项</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><h3 class="doc-h">评审状态</h3><ul><li>模型与证书：作者自检完成（lake build、公理审计、覆盖一致性、文档预算四项机器检查通过）。</li><li>独立评审：<strong>未进行</strong>（计划 2027-03-31 前由 case-reviewer 独立复核）；这是定级 B 而非 A 的原因之一。</li><li>利益冲突：无；作者为平台安全团队成员，本决策不影响个人绩效或采购标的。</li></ul><h3 class="doc-h">返工记录（第 1 轮独立红队后）</h3><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>#</th><th>发现</th><th>修复</th></tr></thead><tbody><tr><td>1</td><td>decision_grade=B 却写 go-with-controls，违反 method 档位规则</td><td>改为 decision=pilot，meta/decision.md/cert/README/brief 统一</td></tr><tr><td>2</td><td>净收益写「正」，无实测来源</td><td>改为「未测量」，补 method §1.6.1 原始威胁路径表与 D-09</td></tr><tr><td>3</td><td>claims 写「路径被阻断」属外推</td><td>claim 收紧为模型字段陈述，证书 §6 补「能区分/不能区分哪些世界」</td></tr><tr><td>4</td><td>claim-5 覆盖分母 n=6/k=6 造假</td><td>改 n=10/k=4，measured=false，向量扩到 10 条</td></tr><tr><td>5</td><td>§0 用粗体规避预算且首屏 26 行/412 字</td><td>恢复 <code>## 0</code> 标题；第 2 轮复跑实测 21 行/223 字，裸编号 0</td></tr><tr><td>6</td><td>E1 虚标、D 日期三套、PO 注释错位</td><td>假设降 E0，D 日期统一 2027-03-31，Proof.lean 注释对齐 PO-07/08/09</td></tr><tr><td>7</td><td>缺 4 条必测旁路</td><td>threat-model 扩到 10 向量并加 §7 必测面对照</td></tr><tr><td>8</td><td>响应 p90 与 §8 基线不符、接受无具名与限额</td><td>改为 5/15/15/72 分钟设计目标，补责任角色与 ¥80 万/¥200 万限额</td></tr></tbody></table></div><h3 class="doc-h">返工记录（第 2 轮独立红队后）</h3><div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0"><table class="tbl"><thead><tr><th>#</th><th>发现</th><th>修复</th></tr></thead><tbody><tr><td>9</td><td>首屏无「挡住/挡不住」技术点，仅裸计数 6/10</td><td>新增结论行点名 confused deputy、供应链、版本漂移、描述注入、代批、直连 stdio、参数回传；裸计数保留在状态行</td></tr><tr><td>10</td><td>首屏「信任根」写成模型机检（E2 证据）</td><td>改为 Hub 按 sub 签发、Server 校验 aud、grant 目录四眼（A-01～A-03，均 E0）及失效后果</td></tr><tr><td>11</td><td>页面称「（具名）」接受人，但全案未签署</td><td>改为「待签署：AI 平台负责人（S8）」；证书 §12 与签字节同步</td></tr><tr><td>12</td><td>证书 P5 的 deficit 编号 D-04→D-05；§0 下一步与 §14 矛盾</td><td>编号更正；下一步改为「D-01–D-09 全部关闭后重评（见 §14）」</td></tr><tr><td>13</td><td>tradeoff.md 残留「阻断 confused deputy」外推（P0-3 交付面）</td><td>改为「收窄 aud 与拒转发；confused deputy 未阻断」</td></tr><tr><td>14</td><td>自检数字失真</td><td>按 report_metrics 复跑真值更新（见「已检查」）</td></tr><tr><td>15</td><td>PO 集不约束 permitted 能力语义（N1）</td><td>证书 §8 补突变实验说明；vectors 对 V1/V4 加 <code>partial: true</code>；负信息带前置条件缺口改 7</td></tr></tbody></table></div><h3 class="doc-h">未检查/限制</h3><ul><li>未做真实 Server 的 aud 校验实现逐家核查（抽样阅读）。</li><li>未做红队 payload 流量回放（计划 50 条），无拦截率与误拦率实测数据。</li><li>未做实现级 refinement；模型只覆盖判定层。</li><li>未做第三方 Server 供应链审计（D-08）；kill switch 未演练（S7）。</li><li>接受人签署未完成（S8）。</li></ul><h3 class="doc-h">签字</h3><ul><li>作者：security-architecture（平台安全），2026-12-06。</li><li>独立评审：待指定，截止 2027-03-31。</li><li>批准：平台安全 owner 与业务安全负责人双签后进入 pilot；当前为作者建议，具名签署未完成。</li></ul></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · ops.md</span><span class="doc-title">运营线 · 探测、告警、退出卡</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><h3 class="doc-h">上线前</h3><ul><li>grant 目录接入四眼审批（D-03）；工具目录快照与版本 diff 上线（D-05）。</li><li>token TTL 15 分钟、aud 校验开关、egress 白名单进入配置基线（A-04）。</li><li>三个纳管试点 Server 完成 aud 校验实现核查（P2），写操作 Server 配工具级参数白名单。</li><li>kill switch 演练：关闭 Hub 签发、回退到最小形态、撤回 grant 版本；<strong>当前未演练</strong>，计划 2027-03-31 前完成（S7）。</li></ul><h3 class="doc-h">运行中监控</h3><ul><li>审计日志记录 sub/aud/effect/delegated/depth，进 SIEM 保留 180 天（A-07，E0）。</li><li>告警：sub≠grantOwner、aud≠receiver、delegated=true、effect 不在 grant 内、depth 超限；MTTD 设计目标 15 分钟（未校准）。</li><li>每周抽取确认事件样本，检测自动化代批与弹窗疲劳（V8）。</li></ul><h3 class="doc-h">事件响应</h3><ul><li>撤销授予/杀会话 ≤5 分钟；禁用相关 Server ≤15 分钟；轮换 secret ≤15 分钟；取证 ≤72 小时（均为设计目标，未演练）。</li><li>若涉及写操作 Server，先冻结写工具再排查；事件后 5 个工作日内更新威胁模型与向量清单。</li></ul><h3 class="doc-h">退出与回滚</h3><p>回滚路径：目标形态→最小形态（保留校验、放宽签发粒度）→现状；回滚设计目标 ≤5 分钟，未演练。退出卡在 A-01/A-02 失效或任一 D 项到期未关闭时触发。</p><h3 class="doc-h">结论</h3><p>运营侧依赖 9 条前置条件（P1–P9）；其中 P2–P5、P7 是当前最大执行缺口（P4/P5 对应 D-03/D-05），kill switch 未演练是 pilot 而非 go 的直接理由。</p></article></details><details class="doc-fold" data-print-open><summary><span class="doc-summary-main"><span class="kicker">源文件 · governance.md</span><span class="doc-title">治理线 · 决策人、复审、合规</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary><article class="docbody"><h3 class="doc-h">决策权</h3><p>平台安全 owner（security-architecture）对模型与证书负责；各 Server Owner 对 aud 校验实现与工具白名单负责；业务安全负责人对确认流程负责。三方签字后方可开启写操作。</p><h3 class="doc-h">责任边界</h3><ul><li>Hub 团队：签发、TTL、aud 绑定、审计日志。</li><li>Server 团队：aud 校验、拒绝 passthrough、工具级参数白名单。</li><li>安全运营：grant 四眼、SIEM 告警、事件响应、覆盖实测。</li><li>采购：第三方 Server 上架安全评审（A-08）。</li></ul><h3 class="doc-h">政策条文（建议）</h3><ol><li>所有 MCP Server 必须校验 token 的 aud 等于自身身份，否则拒绝。</li><li>禁止任何 Server 把收到的 token 原样转发；需要下游调用时用自身身份重新签发。</li><li>capability token TTL 不超过 15 分钟，不提供续期接口。</li><li>写与管理类工具必须配置工具级参数白名单。</li><li>第三方 Server 上架前须通过安全评审并纳入工具目录版本快照。</li></ol><h3 class="doc-h">例外与复审</h3><p>例外仅限事件响应期的临时放宽，须平台安全 owner 书面批准、24 小时内关闭，并在事后复盘登记。每季度复审一次；证书与接受记录有效期 2027-03-31，到期自动失效。</p><h3 class="doc-h">接受与限额</h3><p>接受记录须含场景、残余损失 P50–P90、具名 owner、单起/年累计限额（单起 ≤¥80 万、年累计 ≤¥200 万）、到期 2027-03-31、补偿措施与保险净损失；当前具名签署未完成（S8）。<strong>失败链责任（F2 主导）</strong>：发现=网关审计 + SIEM 越权告警（Owner：安全运营负责人，A-07 仅部分核查）；归因=网关审计 + sub/token 关联（Owner：平台团队负责人 + 安全运营负责人，A-01/A-07 E0）；处置=撤销授予 ≤5 分钟、轮换 ≤15 分钟（Owner：平台团队负责人，设计目标、未演练）；救济=追回/赔付先例未定（Owner：AI 平台负责人 + 财务/法务，<strong>missing</strong>）。发现/归因/救济三环为断点，接受记录不得写「有效兜底」。</p><h3 class="doc-h">与采购的接口</h3><p>采购合同要求第三方 Server 提供 SBOM 与安全评审材料；未通过评审的 Server 不得进入目录，目录变更与版本 diff 由平台团队同步安全运营。</p></article></details></div></section><footer class="report-footer"><p>本页由 <code>scripts/render_case_report.py</code> 从 <code>decision.md</code> 与 <code>meta.json</code> 排版生成，只呈现原文，不新增结论。结论成立范围、强度边界与证据以源文档为准。</p><div class="footer-links"><a href="https://github.com/buger-gif/lean-security-architecture/blob/main/examples/mcp-delegation-grant/decision.md">查看 decision.md 源文件</a><a href="#top">返回顶部 ↑</a></div></footer><nav class="pager" aria-label="报告翻页"><a class="pager-link" href="k8s-admission.html"><span>← 上一篇</span><strong>Which container escapes does the admission PEP block?</strong></a><a class="pager-link pager-next" href="nonhuman-identity-oidc.html"><span>下一篇 →</span><strong>非人身份 OIDC 工作负载信任评审</strong></a></nav></main></div></div><a class="to-top" href="#top" aria-label="回到顶部" title="回到顶部"><span aria-hidden="true">↑</span></a>
 <script>
 (function () {
-  var tabs = document.querySelectorAll('.tab');
-  var panels = document.querySelectorAll('.tabpanel');
-  var rails = document.querySelectorAll('.rail-item');
-  var scroller = document.getElementById('board-scroll');
-  function activate(name, updateHash) {
-    tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.tab === name); });
-    panels.forEach(function (p) { p.classList.toggle('active', p.dataset.panel === name); });
-    rails.forEach(function (r) { r.classList.toggle('active', r.dataset.goto === name); });
-    if (scroller) { scroller.scrollTop = 0; }
-    if (updateHash) {
-      if (history.replaceState) { history.replaceState(null, '', '#' + name); }
-      else { location.hash = name; }
-    }
+  var doc = document.documentElement;
+  var bar = document.querySelector('.read-progress-bar');
+  var toTop = document.querySelector('.to-top');
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-toc-link]'));
+  var seen = {};
+  var sections = [];
+  links.forEach(function (link) {
+    var id = (link.getAttribute('href') || '').replace(/^#/, '');
+    var node = id ? document.getElementById(id) : null;
+    if (node && !seen[id]) { seen[id] = true; sections.push(node); }
+  });
+  var ticking = false;
+  function update() {
+    var y = window.scrollY || window.pageYOffset || doc.scrollTop || 0;
+    var max = Math.max(0, doc.scrollHeight - window.innerHeight);
+    var ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    if (bar) { bar.style.width = (ratio * 100).toFixed(2) + '%'; }
+    if (toTop) { toTop.classList.toggle('is-visible', y > 480); }
+    var active = sections.length ? sections[0].id : '';
+    // Read at the viewport midline. A chip/quick-figure landing centers its
+    // target, so the section it just revealed must be the one the TOC marks.
+    var probe = Math.max(140, window.innerHeight * 0.5);
+    sections.forEach(function (section) {
+      if (section.getBoundingClientRect().top <= probe) { active = section.id; }
+    });
+    if (max > 0 && y >= max - 2 && sections.length) { active = sections[sections.length - 1].id; }
+    links.forEach(function (link) {
+      var on = link.getAttribute('href') === '#' + active;
+      link.classList.toggle('is-active', on);
+      if (on) { link.setAttribute('aria-current', 'location'); }
+      else { link.removeAttribute('aria-current'); }
+    });
+    ticking = false;
   }
-  tabs.forEach(function (t) { t.addEventListener('click', function () { activate(t.dataset.tab, true); }); });
-  rails.forEach(function (r) { r.addEventListener('click', function () { activate(r.dataset.goto, true); }); });
-  var initial = (location.hash || '').replace('#', '');
-  if (initial && document.getElementById('panel-' + initial)) { activate(initial, false); }
+  function onScroll() {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  links.forEach(function (link) {
+    link.addEventListener('click', function () {
+      var id = (link.getAttribute('href') || '').replace(/^#/, '');
+      links.forEach(function (other) {
+        var on = other.getAttribute('href') === '#' + id;
+        other.classList.toggle('is-active', on);
+        if (on) { other.setAttribute('aria-current', 'location'); }
+        else { other.removeAttribute('aria-current'); }
+      });
+    });
+  });
+  var evidenceButtons = Array.prototype.slice.call(document.querySelectorAll('[data-goto]'));
+  var landedNode = null;
+  var landedTimer = null;
+  function clearLanded() {
+    if (landedNode) { landedNode.classList.remove('chip-landed'); landedNode = null; }
+    if (landedTimer) { window.clearTimeout(landedTimer); landedTimer = null; }
+  }
+  function revealEvidence(button) {
+    var targetId = button.getAttribute('data-goto') || '';
+    var target = document.getElementById(targetId);
+    if (!target) { return; }
+    var find = button.getAttribute('data-find') || '';
+    var landing = target;
+    if (find) {
+      var optionMatch = null;
+      var optionNodes = target.querySelectorAll('[data-option-id]');
+      for (var i = 0; i < optionNodes.length; i++) {
+        if (optionNodes[i].getAttribute('data-option-id') === find) {
+          optionMatch = optionNodes[i];
+          break;
+        }
+      }
+      if (optionMatch) { landing = optionMatch; }
+      else {
+        var candidates = target.querySelectorAll('h2,h3,h4,h5,p,li,tr,summary,.opt-card,.look-title');
+        for (var j = 0; j < candidates.length; j++) {
+          if ((candidates[j].textContent || '').indexOf(find) !== -1) {
+            landing = candidates[j];
+            break;
+          }
+        }
+      }
+    }
+    clearLanded();
+    var highlight = target;
+    if (landing.closest) {
+      var nearest = landing.closest('.look-block, .report-section, .opt-card, .doc-fold, .options-table tr');
+      if (nearest) { highlight = nearest; }
+    }
+    highlight.classList.add('chip-landed');
+    landedNode = highlight;
+    landedTimer = window.setTimeout(function () { clearLanded(); }, 2600);
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    landing.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: find ? 'center' : 'start' });
+  }
+  evidenceButtons.forEach(function (button) {
+    button.addEventListener('click', function () { revealEvidence(button); });
+  });
+  var printBtn = document.querySelector('[data-print]');
+  if (printBtn) { printBtn.addEventListener('click', function () { window.print(); }); }
+  var opened = [];
+  window.addEventListener('beforeprint', function () {
+    document.querySelectorAll('details.doc-fold').forEach(function (item) {
+      if (!item.open) { item.open = true; opened.push(item); }
+    });
+  });
+  window.addEventListener('afterprint', function () {
+    opened.forEach(function (item) { item.open = false; });
+    opened = [];
+  });
+  update();
 })();
 </script>
 </body>

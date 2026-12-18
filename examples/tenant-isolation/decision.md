@@ -2,6 +2,41 @@
 
 claim_status=conditional · decision=go-with-controls · deficit=3 项 · 有效期 2027-06-04 · case=tenant-isolation · owner=architecture
 
+## 先看这一页（人话版）
+
+### 产品要做什么（需求来源）
+为多租户对象存储建服务端强制前缀隔离：既有 object gateway PEP 校验“caller 租户＝对象 prefix 租户”，一致才放行读/写/删、记 audit，不迁数据。来源：`decision-brief.md` §1、§3；`adr.md`；（`options/O1-minimal/option-card.md`）。
+
+### 为什么需要安全方案（一句话威胁）
+外部 tenant/恶意内部方用合法凭据伪造或错配租户声明、object key prefix，可越权读/写/删他 tenant 对象，致 cross-tenant 泄露、覆盖篡改或删除，并可从 error 信息/时序差异推断对象存在性。
+
+### 必须满足的硬约束/红线（不过即淘汰）
+| 编号 | 硬约束/红线 | 来源 |
+| --- | --- | --- |
+| （H-1） | 服务端强制：须 server 判定，不靠 caller 自觉只访本租户 prefix | `decision-brief.md` §3；`decision-matrix.md` §1–§2 |
+| （H-2） | 机器可检查：隔离主张落到可编译 Lean 模型与可查证定理 | `decision-brief.md` §3；`decision-matrix.md` §1–§2 |
+| （H-3） | 可回退：不迁数据/不破坏既有布局，回退仅动 PEP 逻辑与配置 | `decision-brief.md` §3；`decision-matrix.md` §1–§2 |
+| （H-4） | 无新旁路：禁绕过 PEP 的直连后端通道、不可审计临时凭据 | `decision-brief.md` §3；`decision-matrix.md` §1–§2 |
+
+### 方案成立的前提条件（缺了会怎样）
+| 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
+| --- | --- | --- | --- |
+| （A-COMPLETE-MEDIATION） | 跨边界 R/W/D 都经 gateway PEP 的 prefix↔tenant 校验，无旁路 | 未校验旁路 → 已证隔离失效、不覆盖实际系统；cross-tenant 访问不可排除 | 待验证（E1） |
+| （A-PREFIX-MAP-CONTROLLED） | prefix↔tenant 映射受控发布，prefix 唯一，无跨租户复用/回收遗漏 | 映射把 A prefix 指给 B → 模型外跨租户访问、隔离失效 | 待验证（E1） |
+| （A-IDENTITY-TENANT-TRUSTED） | 租户身份取自信任 token/服务注册，非请求体可篡改字段 | 租户声明可伪造 → SameTenant 失真、不覆盖真实主体 | 待验证（E1） |
+| （B-BACKEND-ISOLATION） | storage 后端以 tenant/namespace 强制隔离，错参也越不过 | 后端越权 → 模型外 cross-tenant 访问/读侧信道不可排除、隔离失效，仅剩复核/监测兜底 | 未覆盖（E0，转 RR-1 残余） |
+| （B-POLICY-FREEZE） | 验证/复算期策略冻结，发布不与验证窗口重叠 | 配置漂移 → 已验证状态≠运行态，复算假设失效、结论重算 | 假设（E1） |
+
+### 各选项一句人话版
+| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
+| --- | --- | --- | --- | --- |
+| 现状（O0） | caller 自觉拼本租户 prefix、只访己对象；gateway 只认证/鉴权，不校 tenant↔prefix | 零新增组件、不改布局；守规 caller 够用 | 隔离非 server-side、无机器证据、拒绝不可审计；伪造 prefix/越权凭据可跨租户 R/W/D，违（H-1）（H-2） | 淘汰：违（H-1）服务端强制、（H-2）机器可检查 |
+| 最小闭环（O1） | gateway PEP 增 prefix↔tenant 校验 SameTenant：subject 租户取信身份声明、object 租户取受控 mapping；R/W/D 共用，拒并记 audit | 改动小、复用 gateway/audit；模型内 cross-tenant R/W/D 不可达、reject 可观测，四项硬约束全过；加权3.60，证据可得性胜（O2） | 隔离逊（O2），无独立 PDP/backend 核验；读内容、error code、timing 侧信道、backend 越权/mapping 漂移在模型外；gateway 单点，须 reject 告警、config 双人复核、daily 审计兜底 | ✅ 推荐：选定（O1）＋补偿，理论档、须限期补证，非无条件放行 |
+| 目标态（O2） | 独立 PDP 管 mapping/allowlist；prefix 模板生成、未映射默认拒；backend 再核 tenant/namespace；巡检 mapping、object ownership、audit 事件漂移 | 隔离更强、残余可控，降完全中介/映射漂移失效；权重上调即3.80对3.70反超（O1） | 多出 PDP 单点、两套 policy source 不一致 risk，成本/evidence 更高；backend 核验与（H-4）无新旁路张力；加权3.50略低（O1），对 weights 敏感、无运行 evidence | 暂缓：本轮不选，仅作演进方向；权重上调/越权事件重开（O1）/（O2）对比 |
+
+### 推荐结论与结论强度边界
+推荐最小闭环（O1：gateway prefix↔tenant check＋controlled mapping＋audit）：既有 gateway PEP 补 server-side 强制，R/W/D 共用 decision point，配 reject alert、config dual review、日审 compensation。较（O0），isolation 由自觉变强制、可机器检查、reject 可观测；（O0）违（H-1）（H-2）被硬约束淘汰。较（O2），给定权重下3.60对3.50略胜，改动更小、证据可得性更高，故带条件推进（O1），非永久排除（O2）。结论强度边界：`conditional / go-with-controls`，仅模型级推演/A档理论最高档，未实机验证；证明只覆盖模型内租户一致性；三关键前提（完全中介/映射配置/租户身份）仅（E1）单点证据、自审（I0）、无独立复核，尚有7个实现级验证项未满足；威胁覆盖0/0、`measured=false` 即未测量、非100%，不构成安全验收/实现级隔离/上线放行结论；任一前提/补偿失效即冻结理论档放行、重开评审。
+
 ## 0 TLDR（30 秒）
 
 - **结论**：前缀隔离已证；读内容、错误码、时序、侧信道与三项假设未闭环 → conditional（未实机验证）；距实现级验证还缺 7 项（S1…S9，证书 §13.1）。

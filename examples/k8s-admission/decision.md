@@ -2,6 +2,41 @@
 
 > `claim_status = conditional` · `decision = go-with-controls` · `deficit = 3 项` · 有效期 `2027-06-30` · case `k8s-admission` · owner `platform-security`
 
+## 先看这一页（人话版）
+
+### 产品要做什么（需求来源）
+评审平台安全团队 strict 准入草案：生产 K8s 能否用 kube-apiserver 准入链的 ValidatingAdmissionPolicy 作强制点，拒绝 18 条容器逃逸向量中 6 条已建模项，并为 12 条未建模项登记承担控制与有到期例外台账，赶在 2026-12-18 冻结前落地。来源：`decision-brief.md` §0–§2、`adr.md`、`decision.md` §1。
+
+### 各选项一句人话版
+| 选项 | 做法 | 收益 | 代价/风险 | 推荐 |
+|---|---|---|---|---|
+| 现状（O0，无强制准入） | 不新增强制 PEP，靠审计告警与人工评审，12 条不登记承担控制 | 零增量成本、无迁移风险、无新增故障点；仅事后可见，不算覆盖 | 6 条 modeled 出现即得节点级能力、无强制阻断；12 条 unmodeled 无兜底 | 淘汰：HC1、HC4 不满足 |
+| 最小改动（O1，只拒 6 条 modeled） | 既有准入链加 strict 静态拒绝，不建台账、不做运行期补偿 | 6 条变准入即拒且可审计；估算 2–3 人日、回退较易 | 12 条无承担控制/例外流程/误拒演练；加权 3.30 仍过不了门槛 | 淘汰：HC1、HC2、HC4 不满足 |
+| 目标架构（O2，准入+运行时不变量+例外台账） | 准入拒 6 条 modeled+运行期不变量校验+12 条承担控制登记+双签、≤90 天到期、有补偿控制的例外台账 | 唯一四项硬约束全满足（HC2 条件满足）；（U1）被拒，12 条首次有 Owner、承担控制与复审，豁免可审计 | 估算 8–10 人日、≤1 人日/月；P99 增量 ≤50ms 仅目标待压测；依赖（P1/P6），误拒或回滚代价中，存量特权配置需改造或进台账 | ✅ 推荐：唯一过 HC1–HC4（HC2 条件），选定（O2）、带控制采用 |
+
+### 为什么需要安全方案（一句话威胁）
+无强制准入时，攻击者或误配置在 Pod spec 写 privileged、hostPath 即可取得节点级能力、逃逸宿主机并横向移动；12 条未建模路径连承担控制登记都没有。
+
+### 必须满足的硬约束/红线（不过即淘汰）
+| 编号 | 硬约束/红线 | 来源 |
+|---|---|---|
+| HC1 | 生产命名空间 6 条 modeled 必须由准入强制拒绝；12 条 unmodeled 逐条登记承担控制、Owner、复审日 | `decision-matrix.md` §1 HC1；`decision-brief.md` §2 |
+| HC2 | staging 误拒演练完成、例外可修正误拒，关键组件不因策略不可用 | `decision-matrix.md` §1 HC2；`decision-brief.md` §4 |
+| HC3 | ≤10 人日、不新增托管控制面、2026-12-18 冻结前可交付 | `decision-matrix.md` §1 HC3；`decision-brief.md` §2 |
+| HC4 | 覆盖数字由 `coverage.py --check` 复跑；unmodeled 进 out_of_scope；无 Lean 不得越级主张 | `decision-matrix.md` §1 HC4；`decision-brief.md` §2 |
+
+### 方案成立的前提条件（缺了会怎样）
+| 编号 | 前提条件/关键假设 | 不成立会怎样 | 状态 |
+|---|---|---|---|
+| （H-1） | 所有 Pod 创建/更新都过 kube-apiserver 准入链，无静态 Pod、关闭插件、聚合层或直写 etcd 绕过 | （PO-1）失效，6/18“被阻止”结论失效，触发 kill criteria，回到（O0） | 待验证：关键假设（E1）自证，审计未采集（E0→E1） |
+| （H-2） | 准入故障为 fail-closed（VAP/webhook 不可用即拒，failurePolicy=Fail），策略由 GitOps 锁定 | 可产生逃逸 Pod 且无审计阻断；fail-open 证实则主张 refuted、决策进排除档 | 未验证：关键假设仅（E0），断网演练未做 |
+| （H-5） | 12 条 unmodeled 承担控制真实存在且 Owner 接受 | （PO-2）部分失效，12 条无兜底，claim_status 降 unknown、决策降未验证档，不得称实现级验证通过 | 假设/未实测：仅设计登记，证据（E0/E1），deficit ② |
+| （H-6） | 上线前建例外台账：含 Owner、到期日（≤90 天）、补偿控制、双签与审计链接 | HC1 不满足，不得上线，decision 打回 pilot | 待补：未建立，仅（E0），deficit ① |
+| （P6） | 2026-12-18 前完成 staging 误拒与回滚演练并留证 | HC2 不满足，（O2）降 pilot | 待验证：尚未演练 |
+
+### 推荐结论与结论强度边界
+推荐目标架构（O2，准入拒绝 6 条 modeled+运行期不变量校验+例外台账）：现状（O0）无强制拒绝、最小改动（O1）只挡 6 条且 12 条无台账/例外流程，二者被 HC1/HC2/HC4 门槛淘汰；（O2）唯一四项全满足（HC2 条件满足），带控制采用（go-with-controls）。结论强度边界：条件性（conditional）理论最高档结论（模型级检查/模型内推演，未实机验证），仅在清单口径与模型边界内覆盖 6/18（measured=false），12 条 unmodeled 不在模型内；资产库定理不绑定本集群，不构成实现级验证，不能说“K8s 已安全”。关键前提：（P1）例外台账、（P6）误拒/回滚演练、（P7）培训 2026-12-18 前补齐，且承担控制证据由（E0/E1）升到（E2）；否则不得上线或降 pilot/重决。
+
 ## 0 TLDR（30 秒）
 
 - **结论**：只挡 privileged/hostPath 等 6 类字段逃逸；capabilities、seccomp、镜像供应链等 12 条向量未证（覆盖 6/18）。**未实机验证**，距实现级验证还缺 7 项（S1/S4/S5/S6/S7/S8/S9，§13.1）。

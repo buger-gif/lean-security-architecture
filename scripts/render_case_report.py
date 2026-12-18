@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""把示例案例或单个 case 目录渲染成可直接打开的单文件 HTML 结论工作台。
+"""把示例案例或单个 case 目录渲染成可直接打开的单文件 HTML 决策报告。
 
-decision.md 仍是唯一事实来源：本脚本只做排版，不改结论、不补内容；佐证文档按标签页
-引用。示例案例写到仓库根的 reports/（由 GitHub Pages 托管）；单个 case 用 --case-dir
-写到 <case>/html/index.html，链接改走相对路径，离线可开。
+decision.md 仍是唯一事实来源：本脚本只排版、不编造结论。深色 Hero 的结论与速览
+数字分别提取自 decision.md 的人话推荐块与 meta.json；正文第一块把推荐结论和
+各选项对比提到最前，再完整保留人话六块、模型/Lean/评分与证据。示例案例写到仓库根
+的 reports/（由 GitHub Pages 托管）；单个 case 用 --case-dir 写到
+<case>/html/index.html，链接改走相对路径，离线可开。
 
 用法：
     python3 scripts/render_case_report.py              # 生成 reports/*.html 与 index.html
@@ -30,7 +32,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
-    from first_look import is_first_look_heading
+    from first_look import (
+        first_look_html_failures,
+        first_look_failures,
+        is_first_look_heading,
+        parse_first_look,
+    )
 except ImportError:  # pragma: no cover - only when the checkout is incomplete
     def is_first_look_heading(title: str) -> bool:
         return False
@@ -213,7 +220,8 @@ def render_table(rows, base: LinkBase) -> str:
         cls = ' class="nw"' if tag == "td" and re.fullmatch(r"[A-Za-z]{1,4}[-–]?\d{1,4}", raw) else ""
         return "<%s%s%s>%s</%s>" % (tag, cls, style, inline(value, base), tag)
 
-    out = ['<div class="tbl-wrap"><table class="tbl"><thead><tr>']
+    out = ['<div class="tbl-wrap" role="region" aria-label="数据表格（可横向滚动）" tabindex="0">'
+           '<table class="tbl"><thead><tr>']
     out += [cell("th", c, i) for i, c in enumerate(head)]
     out.append("</tr></thead><tbody>")
     for row in rows[body_start:]:
@@ -643,19 +651,190 @@ def parse_markdown_file(path):
     return h1, [(title, body) for title, body in sections if any(b.strip() for b in body)]
 
 
-def section_html(section, base: LinkBase, extra_class: str = "") -> str:
-    number, heading, body = section
-    no = ('<span class="sec-no">%s</span>' % html.escape(number)) if number else ""
+# --------------------------------------------------------------------------
+# report rendering (dark hero + paper cards + sticky table of contents)
+# --------------------------------------------------------------------------
+
+def _first_look_source(parsed):
+    return "\n".join(
+        "## " + label + "\n" + "\n".join(body)
+        for _number, label, body in parsed.get("first_look", [])
+    )
+
+
+def _first_look_model(parsed, label: str):
+    source = _first_look_source(parsed)
+    problems = first_look_failures(source)
+    if problems:
+        raise ValueError(label + " 未通过人话先行门禁：" + "；".join(problems))
+    return parse_first_look(source)
+
+
+def _evidence_attrs(target: str, find: str = "") -> str:
+    """Attributes for a real button that jumps to an evidence block."""
+    attrs = ' data-goto="%s"' % html.escape(str(target), quote=True)
+    if find:
+        attrs += ' data-find="%s"' % html.escape(str(find), quote=True)
+    return attrs
+
+
+def _section_target_id(parsed, pattern: str, fallback: str) -> str:
+    """Resolve a summary chip to an actual section id from the document."""
+    regex = re.compile(pattern)
+    for index, (number, heading, _body) in enumerate(parsed.get("sections", []), start=1):
+        if regex.search(str(heading or "")):
+            return "sec-%s" % (number if number else "%02d" % index)
+    return fallback
+
+
+def _option_display_name(label: str, option_id: str) -> str:
+    """Remove the option code from a label because the card shows it separately."""
+    text = str(label or "").strip()
+    oid = str(option_id or "").strip()
+    if not oid:
+        return text or "选项"
+
+    def strip_code(match):
+        parts = re.split(r"[，,]", match.group(1), maxsplit=1)
+        if parts[0].strip() != oid:
+            return match.group(0)
+        rest = parts[1].strip() if len(parts) > 1 else ""
+        return "（%s）" % rest if rest else ""
+
+    text = re.sub(r"[（(]([^（）()]*)[）)]", strip_code, text)
+    if re.search(r"(?<![A-Za-z0-9])%s(?![0-9])" % re.escape(oid), text):
+        text = re.sub(
+            r"(?<![A-Za-z0-9])%s(?![0-9])\s*[，,、:：\-]?\s*" % re.escape(oid), "", text
+        )
+    return re.sub(r"\s+", " ", text).strip() or "选项"
+
+
+def render_option_cards(options, base: LinkBase) -> str:
+    """Render the plain-language option cards before the full comparison table.
+
+    Card labels and descriptions are the parsed one-line option cells verbatim;
+    only the option code is moved into a separate badge. The recommended card
+    comes from the same `recommended` + `recommended_id` match as the table row.
+    """
+    recommended_id = options.get("recommended_id")
+    cards = []
+    for row in options["rows"]:
+        option_id = str(row.get("id") or "")
+        is_recommended = bool(row.get("recommended")) and option_id == recommended_id
+        cls = "opt-card is-rec" if is_recommended else "opt-card"
+        badge = '<span class="opt-badge">推荐</span>' if is_recommended else ""
+        name = _option_display_name(str(row.get("label") or ""), option_id)
+        method = str(row.get("method") or "")
+        cards.append(
+            '<article class="%s" role="listitem" data-option-id="%s">'
+            '<div class="opt-head"><span class="opt-id">%s</span>'
+            '<span class="opt-name">%s</span>%s</div>'
+            '<p class="opt-desc">%s</p></article>'
+            % (
+                cls,
+                html.escape(option_id, quote=True),
+                html.escape(option_id),
+                inline(name, base),
+                badge,
+                inline(method, base),
+            )
+        )
     return (
-        '<section class="blk%s"><div class="blk-head"><div>'
-        '<span class="kicker">decision.md</span><h2 class="sec-head">%s%s</h2></div></div>'
-        '<div class="blk-body">%s</div></section>'
-        % (" " + extra_class if extra_class else "", no, html.escape(heading), render_blocks(body, base))
+        '<div class="opt-cards" role="list" aria-label="各选项一句人话版">%s</div>'
+        % "".join(cards)
+    )
+
+
+def render_options_table(options, base: LinkBase) -> str:
+    """Render the five-column comparison; highlight comes only from parsed data."""
+    headers = list(options["headers"])
+    rows = list(options["rows"])
+    columns = options["columns"]
+    # first_look exposes logical column positions (`option`, `method`, ...),
+    # while each parsed row stores the option cell under `label` (plus id).
+    row_keys = {"option": "label", "method": "method", "benefit": "benefit",
+                "cost": "cost", "recommendation": "recommendation"}
+    inverse = {index: row_keys[name] for name, index in columns.items()}
+    recommended_id = options.get("recommended_id")
+    out = [
+        '<div class="tbl-wrap options-wrap" role="region" aria-label="各选项对比" tabindex="0">',
+        '<table class="tbl options-table"><thead><tr>',
+    ]
+    for header in headers:
+        out.append("<th>%s</th>" % inline(str(header), base))
+    out.append("</tr></thead><tbody>")
+    for row in rows:
+        is_recommended = bool(row.get("recommended")) and row.get("id") == recommended_id
+        cls = ' class="is-recommended"' if is_recommended else ""
+        option_id = html.escape(str(row.get("id") or ""), quote=True)
+        out.append('<tr%s data-option-id="%s">' % (cls, option_id))
+        for index in range(len(headers)):
+            key = inverse.get(index)
+            value = str(row.get(key) or "") if key else ""
+            cell_cls = ' class="col-%s"' % key if key else ""
+            out.append("<td%s>%s</td>" % (cell_cls, inline(value, base)))
+        out.append("</tr>")
+    out.append("</tbody></table></div>")
+    return "".join(out)
+
+
+def render_first_look(parsed, base: LinkBase, label: str = "") -> str:
+    """Hoist recommendation + option comparison, then keep the other four blocks.
+
+    The six human blocks remain inside one `.first-look`; the recommendation and
+    comparison are simply ordered first. No wording or conclusion is generated.
+    """
+    model = _first_look_model(parsed, label)
+    components = model["components"]
+    heading = parsed["first_look"][0][1]
+    order = ["conclusion", "options", "product", "threat", "constraints", "premises"]
+    out = ['<section class="first-look" id="first-look" aria-labelledby="first-look-title">']
+    out.append('<h2 class="look-heading" id="first-look-title">%s</h2>' % inline(heading, base))
+    for role in order:
+        component = components.get(role)
+        if not component:
+            continue
+        title = component["title"]
+        content = component["content"]
+        if role == "options":
+            body = render_option_cards(model["options"], base) + render_options_table(model["options"], base)
+        elif role == "conclusion":
+            inner = render_blocks(content.split("\n"), base)
+            body = (
+                '<div class="verdict-box"><span class="verdict-kicker">结论</span>'
+                '<div class="verdict-text">%s</div></div>' % inner
+            )
+        else:
+            body = render_blocks(content.split("\n"), base)
+        out.append(
+            '<section class="look-block look-%s" id="look-%s" data-look="%s">'
+            '<h3 class="look-title">%s</h3><div class="look-content">%s</div></section>'
+            % (role, role, role, inline(title, base), body)
+        )
+    out.append("</section>")
+    fragment = "".join(out)
+    problems = first_look_html_failures(fragment, require_leading=True)
+    if problems:
+        raise ValueError((label + " 渲染后的首块未过门禁：") + "；".join(problems))
+    return fragment
+
+
+def _render_section(section, base: LinkBase, section_id: str, index: int) -> str:
+    number, heading, body = section
+    badge = number if number else "%02d" % index
+    return (
+        '<section class="report-section blk" id="%s">'
+        '<header class="section-head"><span class="section-no" aria-hidden="true">%s</span>'
+        '<div class="section-title-wrap"><span class="kicker">decision.md</span>'
+        '<h2 class="section-title">%s</h2></div></header>'
+        '<div class="section-body blk-body">%s</div></section>'
+        % (html.escape(section_id, quote=True), html.escape(badge), inline(heading, base),
+           render_blocks(body, base))
     )
 
 
 def doc_block(path, label: str, base: LinkBase, pick: str = None, limit: int = None) -> str:
-    """把一份佐证文档渲染成带来源标注的块；pick 用正则挑 H2 段。"""
+    """把一份佐证文档渲染成可展开的原始资料块；不在这里下结论。"""
     if not path.exists():
         return ""
     _, sections = parse_markdown_file(path)
@@ -671,561 +850,437 @@ def doc_block(path, label: str, base: LinkBase, pick: str = None, limit: int = N
             body.append('<h3 class="doc-h">%s</h3>' % inline(heading, base))
         body.append(render_blocks(lines, base))
     return (
-        '<article class="docblock"><div class="blk-head"><div>'
-        '<span class="kicker">源文件 · %s</span><h2>%s</h2></div></div>'
-        '<div class="docbody">%s</div></article>'
+        '<details class="doc-fold" data-print-open>'
+        '<summary><span class="doc-summary-main"><span class="kicker">源文件 · %s</span>'
+        '<span class="doc-title">%s</span></span><span class="doc-chevron" aria-hidden="true">＋</span></summary>'
+        '<article class="docbody">%s</article></details>'
         % (html.escape(path.name), html.escape(label), "".join(body))
+    )
+
+
+def _hero_stats(model, meta, targets=None) -> str:
+    options = model["options"]
+    targets = targets or {}
+    grade = grade_of(meta) or "—"
+    claim = meta.get("claim_status") or "unknown"
+    modeled, total = coverage(meta)
+    measured = bool((meta.get("coverage") or {}).get("measured"))
+    counts = model["counts"]
+    raw_rec_id = options.get("recommended_id")
+    rec_id = raw_rec_id or "—"
+    rec_label = ""
+    for row in options["rows"]:
+        if row.get("id") == options.get("recommended_id"):
+            rec_label = re.sub(r"[（(]\s*O[0-9]\s*[)）]", "", str(row.get("label") or "")).strip()
+            break
+    cap = GRADE_CAP.get(grade_of(meta), "未评级")
+    stats = [
+        (rec_id, "推荐选项", rec_label or "见推荐结论", targets.get("recommended"), str(raw_rec_id or "")),
+        ("%s 级" % grade if grade_of(meta) else "未评级", "结论强度",
+         "%s · %s" % (cap, CLAIM_TEXT.get(claim, claim)), targets.get("grade"), ""),
+        ("%d / %d" % (modeled, total), "覆盖范围",
+         "已建模向量 / 适用面 · %s" % ("已实机验证" if measured else "未实机验证"), targets.get("coverage"), ""),
+        (str(len(options["rows"])), "对比选项",
+         "%d 条硬约束 · %d 条前提" % (counts.get("constraints", 0), counts.get("premises", 0)),
+         targets.get("options"), ""),
+    ]
+    rendered = []
+    for value, name, note, target, find in stats:
+        inner = (
+            '<span class="stat-value">%s</span><span class="stat-label">%s</span>'
+            '<span class="stat-note">%s</span>'
+            % (html.escape(str(value)), html.escape(str(name)), html.escape(str(note)))
+        )
+        if target:
+            rendered.append(
+                '<button type="button" class="hero-stat hero-stat-link chip-link"%s>%s</button>'
+                % (_evidence_attrs(target, find), inner)
+            )
+        else:
+            rendered.append('<div class="hero-stat">%s</div>' % inner)
+    return '<div class="hero-stats">%s</div>' % "".join(rendered)
+
+
+SCRIPT = r"""
+(function () {
+  var doc = document.documentElement;
+  var bar = document.querySelector('.read-progress-bar');
+  var toTop = document.querySelector('.to-top');
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-toc-link]'));
+  var seen = {};
+  var sections = [];
+  links.forEach(function (link) {
+    var id = (link.getAttribute('href') || '').replace(/^#/, '');
+    var node = id ? document.getElementById(id) : null;
+    if (node && !seen[id]) { seen[id] = true; sections.push(node); }
+  });
+  var ticking = false;
+  function update() {
+    var y = window.scrollY || window.pageYOffset || doc.scrollTop || 0;
+    var max = Math.max(0, doc.scrollHeight - window.innerHeight);
+    var ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    if (bar) { bar.style.width = (ratio * 100).toFixed(2) + '%'; }
+    if (toTop) { toTop.classList.toggle('is-visible', y > 480); }
+    var active = sections.length ? sections[0].id : '';
+    // Read at the viewport midline. A chip/quick-figure landing centers its
+    // target, so the section it just revealed must be the one the TOC marks.
+    var probe = Math.max(140, window.innerHeight * 0.5);
+    sections.forEach(function (section) {
+      if (section.getBoundingClientRect().top <= probe) { active = section.id; }
+    });
+    if (max > 0 && y >= max - 2 && sections.length) { active = sections[sections.length - 1].id; }
+    links.forEach(function (link) {
+      var on = link.getAttribute('href') === '#' + active;
+      link.classList.toggle('is-active', on);
+      if (on) { link.setAttribute('aria-current', 'location'); }
+      else { link.removeAttribute('aria-current'); }
+    });
+    ticking = false;
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  links.forEach(function (link) {
+    link.addEventListener('click', function () {
+      var id = (link.getAttribute('href') || '').replace(/^#/, '');
+      links.forEach(function (other) {
+        var on = other.getAttribute('href') === '#' + id;
+        other.classList.toggle('is-active', on);
+        if (on) { other.setAttribute('aria-current', 'location'); }
+        else { other.removeAttribute('aria-current'); }
+      });
+    });
+  });
+  var evidenceButtons = Array.prototype.slice.call(document.querySelectorAll('[data-goto]'));
+  var landedNode = null;
+  var landedTimer = null;
+  function clearLanded() {
+    if (landedNode) { landedNode.classList.remove('chip-landed'); landedNode = null; }
+    if (landedTimer) { window.clearTimeout(landedTimer); landedTimer = null; }
+  }
+  function revealEvidence(button) {
+    var targetId = button.getAttribute('data-goto') || '';
+    var target = document.getElementById(targetId);
+    if (!target) { return; }
+    var find = button.getAttribute('data-find') || '';
+    var landing = target;
+    if (find) {
+      var optionMatch = null;
+      var optionNodes = target.querySelectorAll('[data-option-id]');
+      for (var i = 0; i < optionNodes.length; i++) {
+        if (optionNodes[i].getAttribute('data-option-id') === find) {
+          optionMatch = optionNodes[i];
+          break;
+        }
+      }
+      if (optionMatch) { landing = optionMatch; }
+      else {
+        var candidates = target.querySelectorAll('h2,h3,h4,h5,p,li,tr,summary,.opt-card,.look-title');
+        for (var j = 0; j < candidates.length; j++) {
+          if ((candidates[j].textContent || '').indexOf(find) !== -1) {
+            landing = candidates[j];
+            break;
+          }
+        }
+      }
+    }
+    clearLanded();
+    var highlight = target;
+    if (landing.closest) {
+      var nearest = landing.closest('.look-block, .report-section, .opt-card, .doc-fold, .options-table tr');
+      if (nearest) { highlight = nearest; }
+    }
+    highlight.classList.add('chip-landed');
+    landedNode = highlight;
+    landedTimer = window.setTimeout(function () { clearLanded(); }, 2600);
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    landing.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: find ? 'center' : 'start' });
+  }
+  evidenceButtons.forEach(function (button) {
+    button.addEventListener('click', function () { revealEvidence(button); });
+  });
+  var printBtn = document.querySelector('[data-print]');
+  if (printBtn) { printBtn.addEventListener('click', function () { window.print(); }); }
+  var opened = [];
+  window.addEventListener('beforeprint', function () {
+    document.querySelectorAll('details.doc-fold').forEach(function (item) {
+      if (!item.open) { item.open = true; opened.push(item); }
+    });
+  });
+  window.addEventListener('afterprint', function () {
+    opened.forEach(function (item) { item.open = false; });
+    opened = [];
+  });
+  update();
+})();
+"""
+
+
+def _page(title: str, body_class: str, content: str, css: str, with_script: bool = False) -> str:
+    script = "<script>" + SCRIPT + "</script>" if with_script else ""
+    return (
+        '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<meta name="generator" content="lean-security-architecture render_case_report.py">\n'
+        '<title>%s</title>\n<style>\n%s\n</style>\n</head>\n'
+        '<body class="%s">\n%s\n%s\n</body>\n</html>\n'
+        % (html.escape(title), css, html.escape(body_class), content, script)
     )
 
 
 def render_case_page(case, prev_case, next_case, css) -> str:
     cid = case["id"]
     base = case.get("links") or LinkBase("examples/" + cid, BLOB + "/")
-    index = case.get("index", True)
     meta = case["meta"]
     parsed = case["parsed"]
-    fields = parsed["fields"]
     header_meta = parsed["header_meta"]
     case_dir = case["dir"]
-    grade = grade_of(meta)
-    claim = meta.get("claim_status") or "unknown"
-    decision = meta.get("decision") or "unknown"
-    measured = bool((meta.get("coverage") or {}).get("measured"))
-    modeled, total = coverage(meta)
-    deficit_items = meta.get("deficit") or []
-    deficit = len(deficit_items)
-    options = len(meta.get("options") or [])
     title = meta.get("title") or parsed["title"] or cid
-    one = fields.get("一句话") or ""
-    if not one:
-        candidate = fields.get("决策") or ""
-        one = candidate if 0 < len(candidate) <= 140 else ""
-    cap = GRADE_CAP.get(grade, "未评级")
-    verify = "已实机验证" if measured else "未实机验证"
-    eyebrow = "安全架构评审 · 结论等级 %s · %s · %s" % (grade or "—", cap, verify)
+    model = _first_look_model(parsed, cid)
+    conclusion_html = render_blocks(model["components"]["conclusion"]["content"].split("\n"), base)
+    first_look = render_first_look(parsed, base, cid)
 
-    # ---- 六问卡片 -------------------------------------------------------
-    values = dict(parsed["values"])
-    order = list(parsed["order"])
-    if "结论状态" not in values and claim in CLAIM_TEXT:
-        bits = [CLAIM_TEXT[claim]]
-        if header_meta.get("有效至"):
-            bits.append("有效至 " + header_meta["有效至"])
-        if header_meta.get("未覆盖"):
-            bits.append("未覆盖 " + header_meta["未覆盖"])
-        values["结论状态"] = " · ".join(bits)
-        order.append("结论状态")
+    # ---- table of contents + linear decision.md sections -------------------
+    toc = ['<a class="toc-link is-active" href="#first-look" data-toc-link><span class="toc-num">00</span><span>结论与对比</span></a>']
+    sections_html = []
+    for index, (number, heading, body) in enumerate(parsed["sections"], start=1):
+        section_id = "sec-%s" % (number if number else "%02d" % index)
+        badge = number if number else "%02d" % index
+        toc.append(
+            '<a class="toc-link" href="#%s" data-toc-link><span class="toc-num">%s</span><span>%s</span></a>'
+            % (html.escape(section_id, quote=True), html.escape(badge), inline(heading, base))
+        )
+        sections_html.append(_render_section((number, heading, body), base, section_id, index))
 
-    cards = []
-    for idx, key in enumerate(order):
-        value = values.get(key) or ""
-        tone = TONE.get(key, "var(--tone-ink)")
-        cards.append(
-            '<article class="q-card" style="--tone:%s"><div class="q-head">'
-            '<span class="q-idx">%02d</span><span class="q-label">%s</span></div>'
-            '<p class="q-text">%s</p>'
-            '<div class="q-foot">source · <b>%s</b></div></article>'
-            % (tone, idx + 1, html.escape(key), field_html(value, base),
-               "decision.md" if key in parsed["values"] else "meta.json")
+    # ---- supporting files: preserved, but collapsed under evidence --------
+    doc_specs = [
+        (case_dir / "decision-matrix.md", "决策矩阵 · 权重、评分与敏感性", base, None, None),
+        (case_dir / "tradeoff.md", "取舍论证 · 收益、成本与机会成本", base, None, None),
+        (case_dir / "threat-model.md", "威胁模型 · 防线、滥用路径与未覆盖", base,
+         r"滥用|旁路|攻击链|向量|反例|未覆盖|不能挡|残余|绕过|逃逸|控制矩阵", None),
+        (case_dir / "assumptions.md", "假设清单与翻转条件", base, None, None),
+        (case_dir / "proof-certificate.md", "证明摘要与锚点", base,
+         r"结论|假设|锚点|覆盖|摘要", 4),
+        (case_dir / "review.md", "评审记录 · 状态与未关闭事项", base,
+         r"评审状态|结论|未关闭|分歧|发现|未检查|限制|签字|返工", None),
+        (case_dir / "lanes" / "ops.md", "运营线 · 探测、告警、退出卡", base.sub("lanes"), None, None),
+        (case_dir / "lanes" / "governance.md", "治理线 · 决策人、复审、合规", base.sub("lanes"), None, None),
+    ]
+    docs = [block for block in (doc_block(*spec) for spec in doc_specs) if block]
+    dossier_html = ""
+    has_dossier = bool(docs)
+    if docs:
+        toc.append('<a class="toc-link" href="#dossier" data-toc-link><span class="toc-num">档</span><span>佐证档案</span></a>')
+        dossier_html = (
+            '<section class="report-section dossier" id="dossier">'
+            '<header class="section-head"><span class="section-no" aria-hidden="true">档</span>'
+            '<div class="section-title-wrap"><span class="kicker">EVIDENCE &amp; APPENDICES</span>'
+            '<h2 class="section-title">佐证档案</h2></div></header>'
+            '<p class="section-lead">以下为源仓库中可供复核的支持性文档，默认折叠；'
+            '结论、强度边界与推荐仍只以 <code>decision.md</code> 为人话来源。</p>'
+            '<div class="doc-list">%s</div></section>' % "".join(docs)
         )
 
-    # 决策条：头部里不进六问的字段
-    strip_parts = []
-    for label in ("请批", "决策人", "复审", "有效至", "未覆盖"):
-        value = header_meta.get(label)
-        if value:
-            if label == "未覆盖":
-                m = re.match(r"^[0-9]+\s*/\s*[0-9]+", value)
-                if m:
-                    value = m.group(0).replace(" ", "")
-            strip_parts.append((label, value))
-    strip_html = ""
-    if strip_parts:
-        strip_html = '<div class="decision-strip">' + "".join(
-            '<div><b>%s</b><span>%s</span></div>' % (html.escape(label), field_html(value, base))
-            for label, value in strip_parts
-        ) + "</div>"
-
-    # ---- 面板 -----------------------------------------------------------
-    def decision_section(pattern):
-        for section in parsed["sections"]:
-            if re.search(pattern, section[1]):
-                return section_html(section, base)
-        return ""
-
-    stats = [
-        ('<b>%d/%d</b><span>已建模攻击路径</span>' % (modeled, total), ""),
-        ('<b>%s</b><span>%s</span>' % ("0" if not measured else "有", "实机验证证据"), "" if measured else "alert"),
-        ('<b>%d</b><span>未关闭缺口</span>' % deficit, "alert" if deficit else "ok"),
-        ('<b>%d</b><span>对比选项</span>' % options, ""),
-    ]
-    stats_html = '<div class="stats compact">%s</div>' % "".join(
-        '<div class="stat %s">%s</div>' % (cls, body) for body, cls in stats
+    # ---- dark hero: title, recommendation, strength and data-driven stats ---
+    coverage_target = _section_target_id(
+        parsed, r"旁路|覆盖|未覆盖|威胁|风险|门禁与风险", "look-conclusion"
     )
-
-    first_look_html = "".join(
-        section_html(section, base, extra_class="first-look")
-        for section in parsed.get("first_look", [])
-    )
-
-    decision_parts = [
-        first_look_html,
-        '<section class="blk"><div class="blk-head"><div><span class="kicker">安全六问</span>'
-        '<h2>一页能查到的判断</h2></div><span class="hint">头部 / §0 / meta.json</span></div>'
-        + stats_html
-        + '<div class="q-grid">%s</div>' % "".join(cards)
-        + strip_html
-        + "</section>",
-        decision_section(r"解决谁|解决什么|解决"),
-    ]
-
-    tradeoff_parts = [
-        decision_section(r"选项|方案|替代|分阶段"),
-        doc_block(case_dir / "decision-matrix.md", "决策矩阵 · 权重、评分与敏感性", base),
-        doc_block(case_dir / "tradeoff.md", "取舍论证 · 收益、成本与机会成本", base),
-    ]
-
-    bypass_parts = [
-        decision_section(r"三道门|凭什么"),
-        decision_section(r"旁路"),
-        doc_block(
-            case_dir / "threat-model.md",
-            "威胁模型 · 滥用路径、反例入口与未覆盖",
-            base,
-            pick=r"滥用|旁路|攻击链|向量|反例|未覆盖|不能挡|残余|绕过|逃逸|控制矩阵",
-        ),
-    ]
-
-    governance_parts = [
-        decision_section(r"退出|条件|接受|签字|担责"),
-        doc_block(case_dir / "lanes" / "ops.md", "运营线 · 探测、告警、退出卡", base.sub("lanes")),
-        doc_block(case_dir / "lanes" / "governance.md", "治理线 · 决策人、复审、合规", base.sub("lanes")),
-        doc_block(case_dir / "review.md", "评审 · 状态、发现与未关闭事项", base, pick=r"评审状态|结论|未关闭|分歧|发现|未检查|限制|签字|返工"),
-    ]
-
-    cov_items = [
-        ("已建模 / 威胁总数", "%d / %d" % (modeled, total), "coverage.modeled / total"),
-        ("实机验证证据", "有" if measured else "无", "coverage.measured"),
-        ("未关闭缺口", "%d 项" % deficit, "deficit[]"),
-        ("对比选项", "%d 个" % options, "options[]"),
-    ]
-    cov_html = (
-        '<section class="blk"><div class="blk-head"><div><span class="kicker">meta.json</span>'
-        '<h2>覆盖与证据</h2></div><span class="hint">%s</span></div><div class="cov-grid">%s</div>'
-        '<p class="hint" style="margin-top:10px">覆盖按案例的 vectors 台账计数；“有证据”指实机验证，目前九个案例都是 0；缺口逐项销账，不按百分比折算。</p></section>'
-        % (
-            html.escape("复审依据"),
-            "".join(
-                '<div class="cov-cell"><span>%s</span><b>%s</b><em>%s</em></div>'
-                % (html.escape(label), html.escape(value), html.escape(note))
-                for label, value, note in cov_items
-            ),
-        )
-    )
-
-    if deficit_items:
-        rows = "".join(
-            "<tr><td>%s</td><td>%s</td><td>%s</td></tr>"
-            % (
-                inline(item.get("gap") or "（未登记说明）", base),
-                html.escape(item.get("owner") or "—"),
-                html.escape(item.get("due") or "—"),
-            )
-            for item in deficit_items
-        )
-        deficit_html = (
-            '<section class="blk"><div class="blk-head"><div><span class="kicker">meta.json · deficit</span>'
-            '<h2>未关闭缺口</h2></div><span class="hint">共 %d 项，关一项销一项</span></div>'
-            '<div class="tbl-wrap"><table class="tbl deficit-tbl"><thead><tr><th>缺口</th><th>责任人</th><th>截止</th></tr></thead><tbody>%s</tbody></table></div></section>'
-            % (deficit, rows)
-        )
-    else:
-        deficit_html = '<section class="blk"><p class="empty">没有登记未关闭缺口。</p></section>'
-
-    evidence_parts = [
-        cov_html,
-        deficit_html,
-        decision_section(r"附录"),
-        doc_block(case_dir / "assumptions.md", "假设清单与推翻条件", base),
-        doc_block(case_dir / "proof-certificate.md", "证明摘要与锚点", base, pick=r"结论|假设|锚点|覆盖|摘要", limit=4),
-    ]
-
-    source_parts = [
-        section_html(section, base)
-        for section in parsed.get("source_sections", parsed["sections"])
-    ]
-
-    tabs_def = [
-        ("decision", "决策", decision_parts),
-        ("tradeoff", "权衡", tradeoff_parts),
-        ("bypass", "旁路", bypass_parts),
-        ("governance", "治理", governance_parts),
-        ("evidence", "证据", evidence_parts),
-        ("source", "原文", source_parts),
-    ]
-
-    counts = {"decision": len(cards)}
-    panels = []
-    for key, label, parts in tabs_def:
-        parts = [p for p in parts if p]
-        counts.setdefault(key, len(parts))
-        inner = "".join(parts) or '<section class="blk"><p class="empty">本案例没有可展示的 %s 内容，回源文件查看。</p></section>' % html.escape(label)
-        panels.append(
-            '<section class="tabpanel%s" id="panel-%s" data-panel="%s">%s</section>'
-            % (" active" if key == "decision" else "", key, key, inner)
-        )
-
-    tab_html = "".join(
-        '<button class="tab%s" data-tab="%s" type="button">%s%s</button>'
-        % (
-            " active" if key == "decision" else "",
-            key,
-            label,
-            ('<span class="n">%d</span>' % counts[key]) if key in ("decision", "source") else "",
-        )
-        for key, label, _ in tabs_def
-    )
-
-    rail_labels = {
-        "decision": "先看这一页、六问、结论条",
-        "tradeoff": "决策矩阵、取舍、敏感性",
-        "bypass": "三道门、滥用路径、反例",
-        "governance": "运营线、治理线、退出卡",
-        "evidence": "覆盖、缺口、假设、锚点",
-        "source": "decision.md 逐节全文",
+    action_targets = {
+        "claim": "look-conclusion",
+        "decision": "look-conclusion",
+        "grade": "look-conclusion",
+        "recommended": "look-options",
+        "coverage": coverage_target,
+        "uncovered": coverage_target,
+        "options": "look-options",
     }
-    rail_items = "".join(
-        '<button class="rail-item%s" data-goto="%s" type="button"><b>%s</b><span>%s</span></button>'
-        % (" active" if key == "decision" else "", key, label, rail_labels[key])
-        for key, label, _ in tabs_def
-    )
-
-    deficit_list = "".join(
-        '<li><span>%s</span><em>%s</em></li>'
-        % (
-            inline(item.get("gap") or "（未登记说明）", base),
-            html.escape(" · ".join(x for x in (item.get("owner"), item.get("due")) if x) or "—"),
+    decision = meta.get("decision") or parsed["machine"].get("decision") or ""
+    decision_label = DECISION_TEXT.get(decision, decision)
+    raw_claim = str(meta.get("claim_status") or parsed["machine"].get("claim_status") or "").strip()
+    chips = []
+    if raw_claim:
+        chips.append(
+            '<button type="button" class="hero-chip chip-link"%s>claim %s</button>'
+            % (_evidence_attrs(action_targets["claim"]), html.escape(raw_claim))
         )
-        for item in deficit_items
-    ) or '<li><span>无未关闭缺口</span></li>'
-
-    facts = [
-        ("结论状态", values.get("结论状态") or "未声明"),
-        ("claim", claim),
-        ("decision", decision + (" · " + DECISION_TEXT[decision] if decision in DECISION_TEXT else "")),
-        ("结论等级", "%s · %s" % (grade or "—", cap)),
-        ("覆盖", "%d/%d · %s" % (modeled, total, "已实机验证" if measured else "未实机验证")),
-        ("有效期", header_meta.get("有效至") or "未声明"),
-    ]
-    facts_html = "".join(
-        '<div class="ins-block"><span>%s</span><b>%s</b></div>'
-        % (html.escape(label), inline(value, base) if value else "—")
-        for label, value in facts
+    if decision_label:
+        chips.append(
+            '<button type="button" class="hero-chip chip-link"%s><span class="chip-dot"></span>决策：%s</button>'
+            % (_evidence_attrs(action_targets["decision"]), html.escape(decision_label))
+        )
+    if header_meta.get("有效至"):
+        chips.append('<span class="hero-chip chip-static">有效至 %s</span>' % html.escape(str(header_meta["有效至"])))
+    if header_meta.get("未覆盖"):
+        chips.append(
+            '<button type="button" class="hero-chip chip-link"%s>未覆盖 %s</button>'
+            % (_evidence_attrs(action_targets["uncovered"], "未覆盖"), html.escape(str(header_meta["未覆盖"])))
+        )
+    chips_html = '<div class="hero-chips">%s</div>' % "".join(chips) if chips else ""
+    hero = (
+        '<div class="read-progress" aria-hidden="true"><span class="read-progress-bar"></span></div>'
+        '<a class="skip-link" href="#first-look">跳到结论与选项对比</a>'
+        '<header class="hero" id="top">'
+        '<div class="hero-glow" aria-hidden="true"></div><div class="hero-grid-bg" aria-hidden="true"></div>'
+        '<div class="hero-inner">'
+        '<div class="hero-top"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">Σ</span>'
+        '<span class="brand-text">DECISION BRIEF<small>安全架构决策报告</small></span></a>'
+        '<div class="hero-tools"><a class="hero-link" href="#first-look">先看结论与对比</a>'
+        '<button class="print-btn" type="button" data-print>打印 / 导出 PDF</button></div></div>'
+        '<div class="hero-main"><p class="hero-eyebrow"><span class="eyebrow-dot"></span>安全架构评审 · 结论先行'
+        '<span class="eyebrow-id">%s</span></p>'
+        '<h1 class="hero-title">%s</h1>'
+        '<div class="hero-verdict-wrap"><div class="verdict-label">推荐结论与边界</div>'
+        '<div class="hero-verdict">%s</div></div>'
+        '%s%s</div></div></header>'
+        % (html.escape(cid), inline(title, base), conclusion_html, chips_html,
+           _hero_stats(model, meta, action_targets))
     )
 
-    src_names = ["decision.md", "README.md", "threat-model.md", "assumptions.md",
-                 "proof-certificate.md", "review.md", "meta.json"]
-    def source_links(names, span: bool) -> str:
-        out = []
-        for name in names:
-            url = base.url(name)
-            if not url or not (case_dir / name).exists():
-                continue
-            if span:
-                out.append('<a href="%s"><span>%s</span></a>' % (url, name))
-            else:
-                out.append('<a href="%s">%s</a>' % (url, name))
-        return "".join(out)
-
-    ins_src = source_links(src_names, True)
-    rail_src = source_links(
-        ("decision.md", "threat-model.md", "tradeoff.md", "decision-matrix.md",
-         "lanes/ops.md", "lanes/governance.md", "review.md", "meta.json"),
-        False,
+    toc_html = (
+        '<aside class="toc" aria-label="报告目录"><div class="toc-head"><span class="toc-kicker">CONTENTS</span>'
+        '<span class="toc-caption">目录 · 随滚动高亮</span></div><nav class="toc-nav">%s</nav>'
+        '<div class="toc-progress-hint"><span class="toc-dot"></span>阅读进度见顶部与底部</div></aside>' % "".join(toc)
     )
 
-    chips = [
-        '<span class="chip">claim <b>%s</b></span>' % html.escape(claim),
-        '<span class="chip">decision <b>%s</b></span>' % html.escape(decision),
-        '<span class="chip">覆盖 <b>%d/%d</b></span>' % (modeled, total),
-        '<span class="chip">缺口 <b>%d</b></span>' % deficit,
-        '<span class="chip">选项 <b>%d</b></span>' % options,
-    ]
+    source_url = base.url("decision.md")
+    footer_links = []
+    if source_url:
+        footer_links.append('<a href="%s">查看 decision.md 源文件</a>' % html.escape(source_url, quote=True))
+    footer_links.append('<a href="#top">返回顶部 ↑</a>')
+    if footer_links:
+        footer = ('<footer class="report-footer"><p>本页由 <code>scripts/render_case_report.py</code> 从 '
+                  '<code>decision.md</code> 与 <code>meta.json</code> 排版生成，只呈现原文，不新增结论。'
+                  '结论成立范围、强度边界与证据以源文档为准。</p><div class="footer-links">%s</div></footer>'
+                  % "".join(footer_links))
+    else:
+        footer = ('<footer class="report-footer"><p>本页由 <code>scripts/render_case_report.py</code> 从 '
+                  '<code>decision.md</code> 与 <code>meta.json</code> 排版生成，只呈现原文，不新增结论。</p></footer>')
 
-    nav = '<nav class="board-foot no-print">'
-    if index:
-        nav += '<a href="index.html">← 全部案例</a>'
+    pager = []
     if prev_case:
-        nav += '<a href="%s.html">上一案例 · %s</a>' % (
-            prev_case["id"],
-            html.escape(prev_case["meta"].get("title") or prev_case["id"]),
-        )
+        pager.append('<a class="pager-link" href="%s.html"><span>← 上一篇</span><strong>%s</strong></a>'
+                     % (html.escape(prev_case["id"]), html.escape(prev_case["meta"].get("title") or prev_case["id"])))
     if next_case:
-        nav += '<a href="%s.html">下一案例 · %s</a>' % (
-            next_case["id"],
-            html.escape(next_case["meta"].get("title") or next_case["id"]),
-        )
-    nav += '<span class="grow"></span>'
-    if base.url("decision.md"):
-        nav += '<a href="%s">源文件 decision.md ↗</a>' % html.escape(base.url("decision.md"), quote=True)
-    nav += "</nav>"
+        pager.append('<a class="pager-link pager-next" href="%s.html"><span>下一篇 →</span><strong>%s</strong></a>'
+                     % (html.escape(next_case["id"]), html.escape(next_case["meta"].get("title") or next_case["id"])))
+    if pager and case.get("index", True):
+        footer += '<nav class="pager" aria-label="报告翻页">%s</nav>' % "".join(pager)
 
-    home_href = "index.html" if index else "#"
-    all_cases = '<a href="index.html">全部案例</a>' if index else ""
-    src_url = base.url("decision.md") or "#"
-
-    head = (
-        '<div class="board-head"><div class="eyebrow"><span class="pulse"></span>%s</div>'
-        "<h1>%s</h1>%s<div class=\"chips\">%s</div></div>"
-        % (
-            html.escape(eyebrow),
-            html.escape(title),
-            ('<p class="oneliner">%s</p>' % field_html(one, base)) if one else "",
-            "".join(chips),
-        )
+    content = (
+        hero
+        + '<div class="paper"><div class="paper-inner">'
+        + toc_html
+        + '<main class="main" id="main">'
+        + first_look
+        + "".join(sections_html)
+        + dossier_html
+        + footer
+        + '</main></div></div>'
+        + '<a class="to-top" href="#top" aria-label="回到顶部" title="回到顶部"><span aria-hidden="true">↑</span></a>'
     )
+    return _page(str(title) + " · 决策报告", "report-page", content, css, with_script=True)
 
-    return """<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>{title} · 结论工作台</title>
-<meta name="description" content="{desc}">
-<style>{css}</style>
-</head>
-<body class="caseview">
-<header class="appbar">
-  <a class="brand" href="{home_href}"><span class="mark">LSA</span><span>案例工作台</span></a>
-  <div class="case-id"><b>{cid}</b><span>{title}</span></div>
-  <nav class="tabbar no-print" role="tablist">{tabs}</nav>
-  <div class="app-act no-print">
-    {all_cases}
-    <a href="{src_url}">源文件 ↗</a>
-    <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
-  </div>
-</header>
-<div class="shell">
-  <aside class="rail">
-    <div class="rail-sum">
-      <div class="rail-seal"><div class="seal mini"><div class="seal-in"><div class="seal-grade">{grade}</div><div class="seal-cap">等级</div></div></div></div>
-      <div class="rail-facts">
-        <div><span>claim</span><b>{claim}</b></div>
-        <div><span>decision</span><b>{decision}</b></div>
-        <div><span>覆盖</span><b>{modeled}/{total}</b></div>
-        <div><span>缺口</span><b>{deficit}</b></div>
-      </div>
-    </div>
-    <div class="rail-title">阅读路径</div>
-    {rail_items}
-    <div class="rail-title">源文件</div>
-    <div class="rail-src">{rail_src}</div>
-    <div class="rail-note">结论以 decision.md 为准；本页只做排版，不改写、不补结论。数字来自 meta.json。</div>
-  </aside>
-  <main class="board">
-    {head}
-    <div class="board-scroll" id="board-scroll">
-      {panels}
-    </div>
-    {nav}
-  </main>
-  <aside class="inspector">
-    <div class="ins-title">判断依据</div>
-    {facts}
-    <div class="ins-title">缺口跟踪（{deficit} 项）</div>
-    <ul class="deficit">{deficit_list}</ul>
-    <div class="ins-title">相关文档</div>
-    <div class="ins-src">{ins_src}</div>
-    <div class="ins-note">读法：先看「决策」最上面的「先看这一页（人话版）」——产品要做什么、硬约束红线、成立前提；再看六问，再进「权衡」看为什么不是别的选项，「旁路」看哪条路还在，「治理」看谁在运营、什么条件退出、到期谁复审。</div>
-  </aside>
-</div>
-<script>
-(function () {{
-  var tabs = document.querySelectorAll('.tab');
-  var panels = document.querySelectorAll('.tabpanel');
-  var rails = document.querySelectorAll('.rail-item');
-  var scroller = document.getElementById('board-scroll');
-  function activate(name, updateHash) {{
-    tabs.forEach(function (t) {{ t.classList.toggle('active', t.dataset.tab === name); }});
-    panels.forEach(function (p) {{ p.classList.toggle('active', p.dataset.panel === name); }});
-    rails.forEach(function (r) {{ r.classList.toggle('active', r.dataset.goto === name); }});
-    if (scroller) {{ scroller.scrollTop = 0; }}
-    if (updateHash) {{
-      if (history.replaceState) {{ history.replaceState(null, '', '#' + name); }}
-      else {{ location.hash = name; }}
-    }}
-  }}
-  tabs.forEach(function (t) {{ t.addEventListener('click', function () {{ activate(t.dataset.tab, true); }}); }});
-  rails.forEach(function (r) {{ r.addEventListener('click', function () {{ activate(r.dataset.goto, true); }}); }});
-  var initial = (location.hash || '').replace('#', '');
-  if (initial && document.getElementById('panel-' + initial)) {{ activate(initial, false); }}
-}})();
-</script>
-</body>
-</html>
-""".format(
-        title=html.escape(title),
-        desc=html.escape((one or title)[:120]),
-        css=css,
-        cid=cid,
-        home_href=home_href,
-        all_cases=all_cases,
-        src_url=src_url,
-        tabs=tab_html,
-        grade=html.escape(grade or "—"),
-        claim=html.escape(claim),
-        decision=html.escape(decision),
-        modeled=modeled,
-        total=total,
-        deficit=deficit,
-        rail_items=rail_items,
-        rail_src=rail_src,
-        head=head,
-        panels="".join(panels),
-        nav=nav,
-        facts=facts_html,
-        deficit_list=deficit_list,
-        ins_src=ins_src,
-    )
+
+def _conclusion_excerpt(meta, parsed, base: LinkBase, limit: int = 150) -> str:
+    try:
+        model = _first_look_model(parsed, str(meta.get("case_id") or ""))
+    except ValueError:
+        return ""
+    rendered = render_blocks(model["components"]["conclusion"]["content"].split("\n"), base)
+    plain = html.unescape(re.sub(r"<[^>]+>", "", rendered))
+    plain = re.sub(r"\s+", " ", plain).strip()
+    if len(plain) > limit:
+        plain = plain[: limit - 1].rstrip() + "…"
+    return plain
+
 
 def render_index(cases, css) -> str:
-    grades = {}
-    claims = {}
-    decisions = {}
-    modeled = total_paths = 0
-    measured = 0
-    deficits = 0
+    total = len(cases)
+    decision_counts = {}
+    grade_a = 0
+    grade_b = 0
     for case in cases:
         meta = case["meta"]
-        g = grade_of(meta) or "—"
-        grades[g] = grades.get(g, 0) + 1
-        claims[meta.get("claim_status") or "unknown"] = claims.get(meta.get("claim_status") or "unknown", 0) + 1
-        decisions[meta.get("decision") or "unknown"] = decisions.get(meta.get("decision") or "unknown", 0) + 1
-        m, t = coverage(meta)
-        modeled += m
-        total_paths += t
-        measured += 1 if (meta.get("coverage") or {}).get("measured") else 0
-        deficits += len(meta.get("deficit") or [])
-
+        key = str(meta.get("decision") or "unknown")
+        decision_counts[key] = decision_counts.get(key, 0) + 1
+        if grade_of(meta) == "A":
+            grade_a += 1
+        elif grade_of(meta) == "B":
+            grade_b += 1
+    controls = decision_counts.get("go-with-controls", 0)
+    pilots = decision_counts.get("pilot", 0)
+    stats = [
+        (str(total), "公开示例报告", "全部由 decision.md 与 meta.json 生成"),
+        (str(controls), "带条件采用", "go-with-controls · 结论附带边界"),
+        (str(pilots), "先试点验证", "pilot · 未把试点写成全面结论"),
+        (str(grade_a), "A 级论证", "理论最高档 %d 篇 · 仅论证参考 %d 篇" % (grade_a, grade_b)),
+    ]
+    stats_html = "".join(
+        '<div class="hero-stat"><div class="stat-value">%s</div><div class="stat-label">%s</div>'
+        '<div class="stat-note">%s</div></div>' % (html.escape(v), html.escape(l), html.escape(n))
+        for v, l, n in stats
+    )
+    hero = (
+        '<a class="skip-link" href="#library">跳到报告列表</a>'
+        '<header class="hero hero-index" id="top">'
+        '<div class="hero-glow" aria-hidden="true"></div><div class="hero-grid-bg" aria-hidden="true"></div>'
+        '<div class="hero-inner"><div class="hero-top"><a class="brand" href="#top">'
+        '<span class="brand-mark" aria-hidden="true">Σ</span><span class="brand-text">DECISION BRIEF'
+        '<small>安全架构决策报告库</small></span></a>'
+        '<div class="hero-tools"><a class="hero-link" href="#library">全部报告</a></div></div>'
+        '<div class="hero-main"><p class="hero-eyebrow"><span class="eyebrow-dot"></span>PUBLIC EXAMPLES · 通用报告模板</p>'
+        '<h1 class="hero-title">先看结论与对比，<br>再查模型与证据。</h1>'
+        '<p class="index-lead">每份决策报告都从推荐结论、强度边界和各选项对比开始。'
+        '往下才是安全六问、模型、Lean、评分与证据；结论只来自原文。</p>'
+        '<div class="hero-stats index-stats">%s</div></div></div></header>' % stats_html
+    )
     cards = []
     for case in cases:
         cid = case["id"]
         meta = case["meta"]
         parsed = case["parsed"]
-        g = grade_of(meta) or "—"
-        m, t = coverage(meta)
-        pct = int(round(100.0 * m / t)) if t else 0
-        one = parsed["fields"].get("一句话") or parsed["fields"].get("决策") or ""
+        base = case.get("links") or LinkBase("examples/" + cid, BLOB + "/")
+        grade = grade_of(meta) or "—"
+        decision = str(meta.get("decision") or "")
+        claim = str(meta.get("claim_status") or "unknown")
+        modeled, total_cov = coverage(meta)
+        measured = bool((meta.get("coverage") or {}).get("measured"))
+        title = meta.get("title") or parsed["title"] or cid
+        excerpt = _conclusion_excerpt(meta, parsed, base)
         cards.append(
-            """<a class="case-card" href="{cid}.html">
-  <div class="case-top"><span class="case-grade g-{g}">{g}</span><span class="case-id">{cid}</span></div>
-  <p class="case-title">{title}</p>
-  <p class="case-line">{one}</p>
-  <div class="case-meta">
-    <span class="chip">claim <b>{claim}</b></span>
-    <span class="chip">decision <b>{decision}</b></span>
-    <span class="chip">覆盖 <b>{m}/{t}</b></span>
-    <span class="meter"><span class="bar"><i style="width:{pct}%"></i></span>{pct}%</span>
-  </div>
-  <span class="case-open">打开工作台</span>
-</a>"""
-            .format(
-                cid=cid,
-                g=html.escape(g),
-                title=html.escape(meta.get("title") or cid),
-                one=field_html(
-                    (one[:120] + "…") if len(one) > 120 else one,
-                    LinkBase("examples/" + cid, BLOB + "/"),
-                ),
-                claim=html.escape(meta.get("claim_status") or "unknown"),
-                decision=html.escape(meta.get("decision") or "unknown"),
-                m=m,
-                t=t,
-                pct=pct,
+            '<a class="case-card" href="%s.html">'
+            '<div class="case-card-top"><span class="grade-badge grade-%s">%s 级 · %s</span>'
+            '<span class="decision-badge">%s</span></div>'
+            '<h3 class="case-title">%s</h3>'
+            '<p class="case-excerpt">%s</p>'
+            '<div class="case-meta"><span>已建模 %d / %d</span><span>%s</span><span>%s</span></div>'
+            '<div class="case-card-foot"><span class="case-id">%s</span><span class="read-more">查看报告 <b aria-hidden="true">→</b></span></div>'
+            '</a>'
+            % (
+                html.escape(cid), html.escape(grade), html.escape(grade),
+                html.escape(GRADE_CAP.get(grade, "未评级")), html.escape(DECISION_TEXT.get(decision, decision or "未注明")),
+                inline(str(title), base), html.escape(excerpt or "结论与选项对比见报告正文。"),
+                modeled, total_cov, html.escape(CLAIM_TEXT.get(claim, claim)),
+                "已实机验证" if measured else "未实机验证", html.escape(cid),
             )
         )
-
-    decision_line = " · ".join("%s %d" % (DECISION_TEXT.get(k, k), v) for k, v in sorted(decisions.items()))
-    grade_line = " · ".join("%s×%d" % (k, v) for k, v in sorted(grades.items()))
-    stats = [
-        ('<b>%d</b><span>示例案例</span>' % len(cases), ""),
-        ('<b>%d/%d</b><span>已建模攻击路径</span>' % (modeled, total_paths), ""),
-        ('<b>%d</b><span>实机验证案例</span>' % measured, "alert" if measured == 0 else "ok"),
-        ('<b>%d</b><span>未覆盖缺口合计</span>' % deficits, "alert"),
-    ]
-
-    return """<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>案例结论库 · Lean 安全架构</title>
-<meta name="description" content="每个示例案例的结论工作台（HTML 版）：决策、权衡、旁路、治理、证据。源文件为 decision.md。">
-<style>{css}</style>
-</head>
-<body>
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="index.html"><span class="mark">LSA</span><span>案例工作台</span></a>
-    <span class="top-id">reports/ · 工作台索引</span>
-    <div class="top-actions no-print">
-      <a class="ghost-btn" href="{blob_root}">仓库 ↗</a>
-      <button class="print-btn" type="button" onclick="window.print()">打印 / PDF</button>
-    </div>
-  </div>
-</header>
-<main class="wrap">
-  <section class="index-hero">
-    <div class="eyebrow"><span class="pulse"></span>Lean 安全架构 · 示例案例 · HTML 结论工作台</div>
-    <h1>九个案例，六条阅读路径</h1>
-    <p class="lead">共 {n} 个示例案例。每页是一张评审工作台：<b>决策</b> 看六问与结论条，<b>权衡</b> 看选项评分与敏感性，<b>旁路</b> 看攻击路径与反例入口，<b>治理</b> 看运营线、退出条件与复审，<b>证据</b> 看覆盖与未关闭缺口。内容直接来自 <code>decision.md</code> 与佐证文档，计数来自 <code>meta.json</code>。</p>
-    <div class="chips">
-      <span class="chip">等级 {grades}</span>
-      <span class="chip">claim {claims}</span>
-      <span class="chip">decision {decision_line}</span>
-    </div>
-  </section>
-
-  <section class="stats">{stats}</section>
-
-  <section>
-    <div class="section-head">
-      <div><span class="kicker">案例库</span><h2>九个案例，逐个打开工作台</h2></div>
-      <div class="hint">从「决策」进入，按 权衡 → 旁路 → 治理 读；页面上的每个数字都能回到源文件核对。</div>
-    </div>
-    <div class="case-grid">{cards}</div>
-  </section>
-
-  <section class="notes">
-    <div class="note-card"><h3>怎么读</h3><p>先进「决策」读六问，再看「权衡」为什么不是别的选项，「旁路」哪条路还在，「治理」谁运营、什么条件退出。</p><p>「原文」保留源文件的 §1–§6、附录与表格，编号不变，方便对照引用。</p></div>
-    <div class="note-card"><h3>等级是什么</h3><p><b>S</b> 实际验证通过 · <b>A</b> 理论最高档 · <b>B</b> 仅论证参考 · <b>C</b> 已排除。等级只是内部证据台账，不作为对外结论；对外看 claim_status 与 decision。</p></div>
-    <div class="note-card"><h3>会过期</h3><p>每个案例带有效期与推翻条件。页面不缓存结论，每次更新由 <code>decision.md</code> 重新生成；<code>--check</code> 在 CI 里校验 HTML 与源文件是否一致。</p></div>
-  </section>
-
-  <footer class="foot">
-    <span>由 <code>scripts/render_case_report.py</code> 生成 · 样式复用 <code>assets/templates/report/case-report.css</code></span>
-    <span class="grow"></span>
-    <a href="{blob_root}">GitHub 仓库 ↗</a>
-  </footer>
-</main>
-</body>
-</html>
-""".format(
-        css=css,
-        blob_root="https://github.com/" + REPO_SLUG,
-        n=len(cases),
-        grades=html.escape(grade_line),
-        claims=html.escape(" · ".join("%s×%d" % (k, v) for k, v in sorted(claims.items()))),
-        decision_line=html.escape(decision_line),
-        stats="".join('<div class="stat %s">%s</div>' % (cls, body) for body, cls in stats),
-        cards="".join(cards),
+    content = (
+        hero
+        + '<main class="library" id="library"><header class="library-head">'
+        '<span class="kicker">REPORT LIBRARY</span><h2>全部决策报告</h2>'
+        '<p>按公开示例顺序排列。每篇报告零外部依赖，可直接打开、打印或导出 PDF。</p></header>'
+        + '<div class="case-grid">%s</div>' % "".join(cards)
+        + '<footer class="report-footer library-footer"><p>由 <code>scripts/render_case_report.py</code> 从公开示例的 '
+        '<code>decision.md</code>、<code>meta.json</code> 与支持性文档生成；样式中不含任何内部业务内容。</p></footer></main>'
+        + '<a class="to-top" href="#top" aria-label="回到顶部" title="回到顶部"><span aria-hidden="true">↑</span></a>'
     )
+    return _page("安全架构决策报告库", "index-page", content, css, with_script=True)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Render case decision pages to HTML.")
+    parser = argparse.ArgumentParser(description="Render case decision reports to HTML.")
     parser.add_argument("--check", action="store_true", help="fail when the rendered pages are out of date")
     parser.add_argument("--case", help="render a single example case id")
     parser.add_argument("--case-dir", help="render one case directory to its html/ report")
@@ -1241,30 +1296,34 @@ def main(argv=None):
     css = CSS_PATH.read_text(encoding="utf-8")
 
     local = bool(args.case_dir)
-    if local:
-        case = load_case_dir(Path(args.case_dir))
-        if case is None:
-            print("not a case directory (need meta.json and decision.md): %s" % args.case_dir, file=sys.stderr)
-            return 2
-        out_dir = Path(args.out) if args.out else case["dir"] / "html"
-        rel = os.path.relpath(case["dir"], out_dir)
-        prefix = "" if rel == "." else Path(rel).as_posix().rstrip("/") + "/"
-        case["links"] = LinkBase("", prefix, allow_parent=True)
-        rendered = {"index.html": render_case_page(case, None, None, css)}
-    else:
-        cases = load_cases(args.case)
-        if not cases:
-            print("no cases found", file=sys.stderr)
-            return 2
-        out_dir = Path(args.out) if args.out else REPORTS
-        rendered = {}
-        for i, case in enumerate(cases):
-            prev_case = cases[i - 1] if i > 0 else None
-            next_case = cases[i + 1] if i + 1 < len(cases) else None
-            rendered[case["id"] + ".html"] = render_case_page(case, prev_case, next_case, css)
-        if not args.case:
-            rendered["index.html"] = render_index(cases, css)
-        rendered[".nojekyll"] = ""
+    try:
+        if local:
+            case = load_case_dir(Path(args.case_dir))
+            if case is None:
+                print("not a case directory (need meta.json and decision.md): %s" % args.case_dir, file=sys.stderr)
+                return 2
+            out_dir = Path(args.out) if args.out else case["dir"] / "html"
+            rel = os.path.relpath(case["dir"], out_dir)
+            prefix = "" if rel == "." else Path(rel).as_posix().rstrip("/") + "/"
+            case["links"] = LinkBase("", prefix, allow_parent=True)
+            rendered = {"index.html": render_case_page(case, None, None, css)}
+        else:
+            cases = load_cases(args.case)
+            if not cases:
+                print("no cases found", file=sys.stderr)
+                return 2
+            out_dir = Path(args.out) if args.out else REPORTS
+            rendered = {}
+            for i, case in enumerate(cases):
+                prev_case = cases[i - 1] if i > 0 else None
+                next_case = cases[i + 1] if i + 1 < len(cases) else None
+                rendered[case["id"] + ".html"] = render_case_page(case, prev_case, next_case, css)
+            if not args.case:
+                rendered["index.html"] = render_index(cases, css)
+            rendered[".nojekyll"] = ""
+    except ValueError as exc:
+        print("render failed: %s" % exc, file=sys.stderr)
+        return 2
 
     stale = []
     for name, content in rendered.items():
@@ -1276,17 +1335,17 @@ def main(argv=None):
             out_dir.mkdir(parents=True, exist_ok=True)
             if not path.exists() or path.read_text(encoding="utf-8") != content:
                 path.write_text(content, encoding="utf-8")
-                print("wrote %s" % path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path)
+                try:
+                    shown = path.resolve().relative_to(REPO_ROOT)
+                except ValueError:
+                    shown = path
+                print("wrote %s" % shown)
 
     if args.check:
         if stale:
-            # 模板 CSS 是内联进每个页面的：改 CSS 后所有页面都会 stale，这是预期
-            # 行为（而不是漏检）。重渲后请再跑 scripts/check_report_html.py，
-            # 确认 .board/.board-scroll 的结构不变量还在。
             print("out of date: %s" % ", ".join(stale), file=sys.stderr)
             print("re-run without --check to regenerate, then run "
-                  "`python3 scripts/check_report_html.py --legacy-gallery --self-test`",
-                  file=sys.stderr)
+                  "`python3 scripts/check_report_html.py --self-test`", file=sys.stderr)
             return 1
         print("up to date (%d files)" % len(rendered))
     return 0

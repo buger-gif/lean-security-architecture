@@ -23,7 +23,8 @@
 #   --lean          force the Lean steps (the default); kept as an explicit
 #                   alias for scripts that pass a mode flag
 #   --full          additionally run tests/run_negative.py,
-#                   tests/run_security_tests.py and coverage.py --check
+#                   tests/run_security_tests.py, tests/run_report_delivery_tests.py
+#                   and coverage.py --check
 #   --json          one machine-readable JSON line per step on stdout
 #   --case <dir>    validate one case directory via scripts/check_case.py and
 #                   exit with its status code (repository checks are skipped);
@@ -395,11 +396,11 @@ _step_catalog() {
 }
 
 # 报告页与模板的静态一致性：render --check 抓 stale，check_report_html 抓
-# 「CSS 允许 .board 长高」这类会让 .board-scroll 失去滚动的结构性回归
-# （tidy -q -e 对中文 UTF-8 有假阳性，不在这里当验收）。
+# 「表格容器不横向滚动」「打印隐藏浏览控件」「首屏没有结论/对比」等新模板
+# 结构性回归（tidy -q -e 对中文 UTF-8 有假阳性，不在这里当验收）。
 _step_report_html() {
   ( cd "$REPO_ROOT" && "$PYTHON" scripts/render_case_report.py --check ) &&
-    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --legacy-gallery --self-test )
+    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --self-test )
 }
 
 # 对话级方案（不建 case 的“出个方案”）的选型契约：≥3 候选含 O0、硬约束、
@@ -470,6 +471,12 @@ _step_negative() {
 
 _step_security_tests() {
   ( cd "$REPO_ROOT" && "$PYTHON" tests/run_security_tests.py )
+}
+
+# 默认自动交付回归：临时 case 副本上验证缺 HTML 自动生成、过期自动刷新、
+# 渲染失败则 --case 直接失败，防止流程退回“收尾问一句要不要”。
+_step_report_delivery_tests() {
+  ( cd "$REPO_ROOT" && "$PYTHON" tests/run_report_delivery_tests.py )
 }
 
 _step_coverage() {
@@ -723,18 +730,31 @@ if [ -n "$CASE_DIR" ]; then
       >"$TMP_DIR/case-reports.log" 2>&1
     case_budget_rc=$?
   fi
-  # case 的 html 槽位若已渲染（render_case_report.py --case-dir），复用模板 CSS
-  # 的结构不变量做 smoke；未渲染时静默跳过，不阻塞旧 case。
-  case_html_rc=0
-  if [ -f "$case_abs/html/index.html" ]; then
-    ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --case-dir "$case_abs" ) \
-      >"$TMP_DIR/case-html.log" 2>&1
-    case_html_rc=$?
-  fi
   if [ "$case_build" -eq 1 ]; then
     if ! _step_integrity_verify >"$TMP_DIR/case-integrity.log" 2>&1; then
       cat "$TMP_DIR/case-integrity.log" >&2
       case_integrity_rc=1
+    fi
+  fi
+  # 结论定稿（check_case 通过）后默认生成 HTML，不再由操作者手选或收尾询问。
+  # 渲染是受保护快照之后的纯派生动作：源文件/模板/脚本已先验完整性；每次运行
+  # 都重新渲染（缺失自动创建，结论或 meta 改动后自动刷新过期产物），再验新鲜度
+  # 并跑结构/人话先行严格校验。check_case 未通过说明结论尚未定稿，不产出交付页。
+  case_html_rc=0
+  case_render_rc=0
+  case_html_cmd="$PYTHON scripts/render_case_report.py --case-dir $case_abs && $PYTHON scripts/check_report_html.py --case-dir $case_abs"
+  if [ "$case_rc" -eq 0 ]; then
+    ( cd "$REPO_ROOT" &&
+        "$PYTHON" scripts/render_case_report.py --case-dir "$case_abs" &&
+        "$PYTHON" scripts/render_case_report.py --check --case-dir "$case_abs" ) \
+      >"$TMP_DIR/case-html.log" 2>&1
+    case_render_rc=$?
+    if [ "$case_render_rc" -eq 0 ]; then
+      ( cd "$REPO_ROOT" && "$PYTHON" scripts/check_report_html.py --case-dir "$case_abs" ) \
+        >>"$TMP_DIR/case-html.log" 2>&1
+      case_html_rc=$?
+    else
+      case_html_rc=$case_render_rc
     fi
   fi
   final_rc=$case_rc
@@ -774,8 +794,9 @@ if [ -n "$CASE_DIR" ]; then
       _emit_json case_integrity "$([ "$case_integrity_rc" -eq 0 ] && printf 1 || printf 0)" "$case_integrity_rc" "case protected-file integrity" 0
     fi
     _emit_json case_report_budget "$([ "$case_budget_rc" -eq 0 ] && printf 1 || printf 0)" "$case_budget_rc" "report_metrics --budget (case reports)" 0
-    if [ -f "$case_abs/html/index.html" ]; then
-      _emit_json case_report_html "$([ "$case_html_rc" -eq 0 ] && printf 1 || printf 0)" "$case_html_rc" "check_report_html.py --case-dir (case html)" 0
+    if [ "$case_rc" -eq 0 ]; then
+      _emit_json case_report_html "$([ "$case_html_rc" -eq 0 ] && printf 1 || printf 0)" "$case_html_rc" "$case_html_cmd" 0
+      _emit_json case_report_render "$([ "$case_render_rc" -eq 0 ] && printf 1 || printf 0)" "$case_render_rc" "render_case_report.py --case-dir (automatic)" 0
     fi
     _emit_json check_case "$([ "$case_rc" -eq 0 ] && printf 1 || printf 0)" "$case_rc" "$case_cmd" 0
     exit "$final_rc"
@@ -851,6 +872,7 @@ fi
 if [ "$FULL" -eq 1 ]; then
   run_step negative "python3 tests/run_negative.py" _step_negative
   run_step security_tests "python3 tests/run_security_tests.py" _step_security_tests
+  run_step report_delivery_tests "python3 tests/run_report_delivery_tests.py (default auto HTML)" _step_report_delivery_tests
   run_step coverage "python3 scripts/coverage.py --check" _step_coverage
 fi
 
